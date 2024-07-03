@@ -83,7 +83,7 @@ def get_nomination_event_db(
         filter(and_(
             NominationEvent.event_id == event_db.id,
             NominationEvent.nomination_id == nomination_db.id,
-            NominationEvent.type == type_
+            NominationEvent.type == type_.value
         )
     ).first()
     return nomination_event_db

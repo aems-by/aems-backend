@@ -10,6 +10,7 @@ from db.schemas.bracket.bracket_tournament import BracketMatchesSchema
 from db.schemas.group_tournament.group_matches import GroupMatchesSchema
 from db.schemas.match.bracket_match_schema import BracketMatchSchema
 from db.schemas.match.group_match_schema import GroupMatchSchema
+from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.team.team_get import TeamGetSchema
 
 
@@ -27,10 +28,13 @@ def get_group_matches_db(nomination_event_db: type(NominationEvent)):
                     match_id=match_db.id,
                     team1=TeamGetSchema(id=match_db.team1.id, name=match_db.team1.name) if match_db.team1 else None,
                     team2=TeamGetSchema(id=match_db.team2.id, name=match_db.team2.name) if match_db.team2 else None,
-                    winner=TeamGetSchema(id=match_db.winner.id, name=match_db.winner.name) if match_db.winner else None,
+
+                    team1_score=match_db.team1_score,
+                    team2_score=match_db.team2_score,
+
                     last_result_creator_email=
-                    match_db.last_result_creator.email
-                    if match_db.last_result_creator else None,
+                        match_db.last_result_creator.email
+                        if match_db.last_result_creator else None,
                     match_queue_number=match_db.match_queue_number
                 ) for match_db in group_db.matches
             ]
@@ -52,10 +56,10 @@ def get_bracket_matches_db(nomination_event_db: type(NominationEvent)):
     return result
 
 
-def set_group_match_result_db(db: Session, judge_db: type(User), match_db: type(Match), team_db: type(Team)):
-    if team_db:
-        match_db.winner = team_db
+def set_group_match_result_db(db: Session, judge_db: type(User), match_db: type(Match), data: SetGroupMatchResultSchema):
     match_db.last_result_creator = judge_db
+    match_db.team1_score = data.team1_score
+    match_db.team2_score = data.team2_score
     db.add(match_db)
     db.commit()
 

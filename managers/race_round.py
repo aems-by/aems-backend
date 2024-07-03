@@ -45,7 +45,6 @@ class RaceRoundManager:
             for race_round_db in nomination_event_db.race_rounds
             if race_round_db.team == team_db
         ]
-        print(nomination_event_db.race_rounds)
         if len(race_rounds_of_nomination_event_with_team) == nomination_event_db.race_round_length:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
