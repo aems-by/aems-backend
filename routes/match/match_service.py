@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.schemas.match.set_bracket_match_result_schema import SetBracketMatchResultSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
 from managers.event import EventManager
@@ -46,7 +47,7 @@ class MatchService:
         self.__match_manager.set_group_match_result(user_db, match_db, data)
         return {"message": self.__match_result_set_message}
 
-    def set_bracket_match_result(self, response: Response, token: str, data: SetGroupMatchResultSchema):
+    def set_bracket_match_result(self, response: Response, token: str, data: SetBracketMatchResultSchema):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response,

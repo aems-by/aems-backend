@@ -85,7 +85,6 @@ class TournamentManager:
             )
 
     def raise_exception_if_group_stage_finished(self, nomination_event_db: type(NominationEvent)):
-        print(type(nomination_event_db))
         if nomination_event_db.group_stage_finished:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,

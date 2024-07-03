@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from starlette.responses import Response
 from sqlalchemy.orm import Session
 
+from db.schemas.match.set_bracket_match_result_schema import SetBracketMatchResultSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
 from dependencies.dependencies import authorized_only, get_db
