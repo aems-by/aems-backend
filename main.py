@@ -1,20 +1,14 @@
 from fastapi import FastAPI
-from fastapi.encoders import jsonable_encoder
-from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from starlette import status
-from starlette.requests import Request
-from starlette.responses import JSONResponse
 
 from config import get_settings
 from db import database
 from routes.annotation.annotation import annotation
-
 from routes.auth.auth import auth
 from routes.event.events import events
 from routes.match.match import match
-from routes.nomination_event.nomination_event import nomination_event
 from routes.nomination.nomination import nominations
+from routes.nomination_event.nomination_event import nomination_event
 from routes.nomination_event_judge.nomination_event_judge import nomination_event_judge
 from routes.participant.participants import participants
 from routes.race_round.race_round import race_rounds
@@ -25,25 +19,10 @@ from routes.team_participant_nomination_event.team_participant_nomination_event 
 from routes.tournaments.tournaments import tournaments
 from routes.user.users import users
 
-
 settings = get_settings()
 
 
 app = FastAPI()
-
-from db.models.nominatuin_event_judge import NominationEventJudge
-from db.models.group import Group
-from db.models.bracket import Bracket
-from db.models.group_team import GroupTeam
-from db.models.bracket_team import BracketTeam
-from db.models.match import Match
-from db.models.race_round import RaceRound
-from db.models.software import Software
-from db.models.equipment import Equipment
-from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
-from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
-from db.models.annotations import Annotation
-
 
 database.Base.metadata.create_all(bind=database.engine)
 

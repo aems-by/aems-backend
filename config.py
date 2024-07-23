@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_token_expiration_time_days: int = 2
 
-    frontend_domain: str = "127.0.0.1"
+    public_key: str = "supersecret"
 
     db: str = "postgresql"
     db_name: str = "tournament_db"
