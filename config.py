@@ -22,24 +22,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file='.env')
 
 
-# class Settings(BaseSettings):
-#     app_secret_key: str = "supersecret"
-#
-#     jwt_token_secret: str = "supersecret"
-#     jwt_algorithm: str = "supersecret"
-#     jwt_token_expiration_time_days: int = 2
-#
-#     frontend_domain: str = "supersecret"
-#
-#     db: str = "supersecret"
-#     db_name: str = "supersecret"
-#     db_user: str = "supersecret"
-#     db_password: str = "supersecret"
-#     db_host: str = "supersecret"
-#
-#     model_config = SettingsConfigDict(env_file='.env')
-
-
 @lru_cache
 def get_settings():
     return Settings()
