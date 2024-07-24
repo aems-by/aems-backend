@@ -1,23 +1,25 @@
-FROM alpine:latest
+FROM python:3.12-alpine
 
-RUN apk update && \
-    apk add --no-cache build-base libffi-dev openssl-dev zlib-dev wget
+# enviroment
+ENV APP_SECRET_KEY=
 
-RUN wget https://www.python.org/ftp/python/3.12.0/Python-3.12.0.tgz && \
-    tar -xf Python-3.12.0.tgz && \
-    rm Python-3.12.0.tgz
+ENV JWT_TOKEN_SECRET=
+ENV JWT_ALGORITHM=
+ENV JWT_TOKEN_EXPIRATION_TIME_DAYS=
 
-WORKDIR /Python-3.12.0
-RUN sed -i -e 's/^#undef HAVE_BROKEN_POSIX_SEM$/#define HAVE_BROKEN_POSIX_SEM 1/' ./Modules/_multiprocessing/multiprocessing.h
-RUN ./configure --enable-optimizations --with-ensurepip=install && \
-    make -j $(nproc) && \
-    make install
-RUN rm -rf /Python-3.12.0
-RUN python3.12 --version
-RUN ln -s /usr/local/bin/python3.12 /usr/local/bin/python
+ENV PUBLIC_KEY=
 
-COPY . /src
-RUN pip3 install -r /src/requirements.txt
+ENV DB=
+ENV DB_NAME=
+ENV DB_USER=
+ENV DB_PASSWORD=
+ENV DB_HOST=
+
 WORKDIR /src
+COPY requirements.txt .
+RUN pip3 install -r requirements.txt
+
+COPY . .
+
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
