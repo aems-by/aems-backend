@@ -24,8 +24,6 @@ settings = get_settings()
 
 app = FastAPI()
 
-database.Base.metadata.create_all(bind=database.engine)
-
 from db.models.event import Event
 from db.models.user import User
 from db.models.group import Group
@@ -46,6 +44,9 @@ from db.models.software import Software
 from db.models.equipment import Equipment
 from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
 from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
+
+
+database.Base.metadata.create_all(bind=database.engine)
 
 origins = ['http://localhost:3000', 'http://127.0.0.1:3000',
            'https://localhost:3000', 'https://127.0.0.1:3000',

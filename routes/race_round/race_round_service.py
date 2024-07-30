@@ -1,18 +1,14 @@
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.nomination_event.nomination_event_type import NominationEventType
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
-from db.schemas.race_round.race_round_create import RaceRoundCreateSchema
-from db.schemas.race_round.race_round_update import RaceRoundUpdateSchema
+from db.schemas.race_round.race_round_create import RaceRoundSetSchema
 from managers.nomination_event import NominationEventManager
 from managers.participant import ParticipantManager
 from managers.race_round import RaceRoundManager
 from managers.team import TeamManager
 from managers.team_nomination_event import TeamNominationEventManager
 from managers.team_participant import TeamParticipantManager
-from managers.token import TokenManager
 from utils.retriever_util import Retriever
 
 
@@ -35,16 +31,10 @@ class RaceRoundService:
             self,
             response: Response,
             token: str,
-            event_name: str,
-            nomination_name: str
+            nomination_event: TimeNominationEventSchema
     ):
-        nomination_event = NominationEventSchema(
-            event_name=event_name,
-            nomination_name=nomination_name,
-            type=NominationEventType.time
-        )
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response,
                 token,
                 nomination_event
@@ -55,7 +45,8 @@ class RaceRoundService:
         )
         return self.__race_round_manager.get_race_rounds(nomination_event_db)
 
-    def set_race_rounds(self, response: Response, token: str, race_round: RaceRoundCreateSchema):
+    def set_race_rounds(self, response: Response, token: str, race_round: RaceRoundSetSchema):
+
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response,
@@ -66,18 +57,10 @@ class RaceRoundService:
             nomination_event_db,
             user_db
         )
-
-        team_name = self.__team_manager.get_team_name_from_team_name_or_participant_email(race_round.team_name)
-        team_db = self.__team_manager.get_by_name_or_raise_if_not_found(team_name)
-
-        self.__team_nomination_event_manager.raise_exception_if_team_not_in_event_nomination(
-            team_db,
-            nomination_event_db
+        self.__nomination_event_manager.raise_exception_if_race_tournament_finished(nomination_event_db)
+        race_round_db = self.__race_round_manager.get_race_round_by_id_or_raise_exception_if_not_found(
+            nomination_event_db,
+            race_round.race_round_id
         )
-
-        self.__race_round_manager.raise_exception_if_round_overlast(nomination_event_db, team_db)
-        self.__race_round_manager.set_race_rounds(nomination_event_db, team_db, race_round.result)
+        self.__race_round_manager.set_race_round(race_round_db, race_round)
         return {"message": self.__race_round_result_set_message}
-
-    def update_race_rounds(self, response: Response, token: str, race_round: RaceRoundUpdateSchema):
-        pass

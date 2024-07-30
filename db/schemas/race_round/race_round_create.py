@@ -1,14 +1,17 @@
+import re
+
 from pydantic import field_validator, Field, EmailStr
 
 from db.schemas.race_round.race_round import RaceRoundSchema
 
 
-class RaceRoundCreateSchema(RaceRoundSchema):
-    team_name: str = Field(min_length=3)
-    result: float
+class RaceRoundSetSchema(RaceRoundSchema):
+    race_round_id: int
+    result: str
 
     @field_validator("result")
     def validate(cls, value):
-        if value < 0:
-            raise ValueError("Value must positive")
+        pattern = r'^\d+:\d+\.\d+$'
+        if not re.match(pattern, value):
+            raise ValueError("Value error")
         return value

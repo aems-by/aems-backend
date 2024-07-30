@@ -51,6 +51,7 @@ class NominationEventManager:
         self.__participant_already_in_nomination_event = "participant already in nomination event"
         self.__user_not_in_judge_command_error = "user not in judge command"
         self.__invalid_race_round_length = "race round length should be at least 1"
+        self.__race_tournament_finished_error = "race tournament finished"
 
     def get_nomination_event_pdf(self, data: list[type(Event), type(Nomination), type(NominationEvent)]):
 
@@ -153,8 +154,10 @@ class NominationEventManager:
             nomination_db: type(Nomination),
             event_db: type(Event),
             user_db,
+            type_: NominationEventType,
+            race_round_amount: int | None
     ):
-        append_event_nomination_db(self.__db, nomination_db, event_db, user_db)
+        append_event_nomination_db(self.__db, nomination_db, event_db, user_db, type_, race_round_amount)
 
     def delete(self, nomination_event_db: type(NominationEvent)):
         delete_nomination_event_db(self.__db, nomination_event_db)
@@ -258,9 +261,16 @@ class NominationEventManager:
                 detail={"error": self.__user_not_in_judge_command_error}
             )
 
-    def raise_exception_if_nomination_event_time_race_round_length_invalid(self, race_round_length: int):
-        if race_round_length is None or race_round_length <= 0:
+    def raise_exception_if_nomination_event_time_race_round_amount_invalid(self, race_round_amount: int):
+        if race_round_amount is None or race_round_amount <= 0:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__invalid_race_round_length}
+            )
+
+    def raise_exception_if_race_tournament_finished(self, nomination_event_db: type(NominationEvent)):
+        if nomination_event_db.race_round_stage_finished:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__race_tournament_finished_error}
             )
