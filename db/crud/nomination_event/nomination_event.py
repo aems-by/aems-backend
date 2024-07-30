@@ -60,17 +60,19 @@ def append_event_nomination_db(
         nomination_db: type(Nomination),
         event_db: type(Event),
         user_db: type(User),
+        type_: NominationEventType,
+        race_round_amount: int | None
 ):
     nomination_event_db = NominationEvent(
         event_id=event_db.id,
         nomination_id=nomination_db.id,
         registration_finished=False,
-        type="olympic",
+        type=type_,
+        race_round_amount=race_round_amount
     )
     nomination_event_db.judges.append(user_db)
     db.add(nomination_event_db)
     db.commit()
-    db.refresh(event_db)
 
 
 def get_nomination_event_db(

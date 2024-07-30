@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, Body
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
+from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
 from dependencies.dependencies import authorized_only, get_db
 from routes.tournaments.tournaments_service import TournamentService
@@ -66,3 +68,15 @@ async def finish_play_off_stage(
 ):
     service = TournamentService(db)
     return service.finish_play_off_stage(response, token, nomination_event)
+
+
+@tournaments.post(URLs.start_time_stage.value)
+async def start_time_stage(
+        response: Response,
+        nomination_event: TimeNominationEventSchema,
+        token: str = Depends(authorized_only),
+        db: Session = Depends(get_db)
+):
+    service = TournamentService(db)
+    return service.start_time_tournament(response, token, nomination_event)
+

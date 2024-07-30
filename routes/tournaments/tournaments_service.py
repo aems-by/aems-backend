@@ -1,6 +1,7 @@
 from starlette.responses import Response
 
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
+from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
 from managers.event import EventManager
 from managers.nomination import NominationManager
@@ -33,6 +34,7 @@ class TournamentService:
         self.__group_stage_finished_message = "group stage finished"
         self.__play_off_tournament_started = "play off stage started"
         self.__play_off_stage_finished_message = "play off stage finished"
+        self.__time_tournament_started = "time stage started"
 
     def start_group_stage(
             self,
@@ -103,3 +105,14 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_play_off_stage_finished(nomination_event_db)
         self.__tournament_manager.finish_play_off_stage(nomination_event_db)
         return {"message": self.__play_off_stage_finished_message}
+
+    def start_time_tournament(self, response: Response, token: str, nomination_event: TimeNominationEventSchema):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response,
+                token,
+                nomination_event
+            )
+        self.__nomination_event_manager.raise_exception_if_tournament_started(nomination_event_db)
+        self.__tournament_manager.start_time_stage(nomination_event_db)
+        return {"message": self.__time_tournament_started}

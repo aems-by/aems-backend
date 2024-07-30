@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.nomination_event.nomination_event import close_registration_nomination_event_db
+from db.crud.race_round.race_round import start_time_stage_db
 from db.crud.team.team import team_check_existence_in_tournament_db
 from db.crud.tournament.tournaments import get_groups_of_tournament_db, get_count_of_participants_of_tournament_db, \
     is_all_matches_finished_db, \
@@ -34,12 +35,20 @@ class TournamentManager:
             nomination_event_db: type(NominationEvent),
             group_count: int
     ):
+        self.validate_group_count(group_count, nomination_event_db)
         close_registration_nomination_event_db(
             self.__db,
             nomination_event_db
        )
-        self.validate_group_count(group_count, nomination_event_db)
         start_group_stage_db(self.__db, nomination_event_db, group_count)
+
+    def start_time_stage(self, nomination_event_db):
+        close_registration_nomination_event_db(
+            self.__db,
+            nomination_event_db
+        )
+        start_time_stage_db(self.__db, nomination_event_db)
+
 
     def get_groups_of_tournament(self, nomination_event_db: type(NominationEvent)):
         return get_groups_of_tournament_db(nomination_event_db)
@@ -123,3 +132,4 @@ class TournamentManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__play_off_stage_already_finished_error}
             )
+

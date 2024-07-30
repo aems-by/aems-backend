@@ -3,6 +3,7 @@ from starlette.responses import Response
 
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
+from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.nomination_event import NominationEventManager
@@ -46,7 +47,7 @@ class Retriever:
             self,
             response: Response,
             token: str,
-            nomination_event: OlympycNominationEventSchema
+            nomination_event: OlympycNominationEventSchema | TimeNominationEventSchema
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
             self.get_decoded_token_user_nomination_event_nomination_event(

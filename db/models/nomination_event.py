@@ -49,7 +49,7 @@ class NominationEvent(Base):
         back_populates="nomination_events",
         secondary="team_participant_nomination_event",
     )
-
+    race_round_amount: int = Column(Integer, nullable=True)
     race_rounds: Mapped[list["RaceRound"]] = relationship("RaceRound", back_populates="nomination_event")
 
     __table_args__ = (UniqueConstraint('event_id', 'nomination_id', 'type', name='_event_id__nomination_id__type'),)
