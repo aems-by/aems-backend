@@ -127,3 +127,11 @@ class TournamentService:
             )
         self.__tournament_manager.finish_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_finished}
+
+    def get_race_rounds_best_results(self, response: Response, token: str, nomination_event: TimeNominationEventSchema):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response,
+                token,
+                nomination_event
+            )

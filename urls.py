@@ -87,6 +87,7 @@ class URLs(Enum):
     finish_play_off_stage = "/finish_play_off_stage"
     start_time_stage = "/start_time_stage"
     finish_time_stage = "/finish_time_stage"
+    get_best_race_round_results = "/race_round_best_result"
 
     #user
     user_prefix = "/api/user"
