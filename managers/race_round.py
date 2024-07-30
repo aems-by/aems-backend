@@ -27,14 +27,14 @@ class RaceRoundManager:
         result = {}
         for race_round_db in race_rounds_db:
             result[race_round_db.team.name] = result.get(race_round_db.team.name, {})
-            result[race_round_db.team.name]["race_rounds"] =\
+            result[race_round_db.team.name]["race_rounds"] = \
                 result[race_round_db.team.name].get("race_rounds", []) + \
-                     [
-                         RaceRoundResultSchema(
-                            id=race_round_db.id,
-                            result=race_round_db.result if race_round_db.result else None,
-                        )
-                     ]
+                [
+                    RaceRoundResultSchema(
+                        id=race_round_db.id,
+                        result=race_round_db.result if race_round_db.result else None,
+                    )
+                ]
         data = []
         for key in result.keys():
             data.append(
@@ -44,13 +44,22 @@ class RaceRoundManager:
                     "best_attempt": min(
                         [result for result in result.get(key)["race_rounds"]],
                         key=lambda x:
-                            int(x.result.split(':')[0]) * 60 +
-                            int(x.result.split(':')[1].split('.')[0]) +
-                            float(x.result.split(':')[1].split('.')[1]) / 1000
+                        int(x.result.split(':')[0]) * 60 +
+                        int(x.result.split(':')[1].split('.')[0]) +
+                        float(x.result.split(':')[1].split('.')[1]) / 1000
                         if x.result else float('inf')
                     )
                 }
             )
+
+        data = sorted(data, key=lambda x:
+        int(x["best_attempt"].result.split(':')[0]) * 60 +
+        int(x["best_attempt"].result.split(':')[1].split('.')[0]) +
+        float(x["best_attempt"].result.split(':')[1].split('.')[1]) / 1000
+        if x["best_attempt"].result else float('inf'))
+
+        for i in range(len(data)):
+            data[i]["place"] = i + 1
 
         return data
 
