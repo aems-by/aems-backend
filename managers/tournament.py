@@ -139,7 +139,7 @@ class TournamentManager:
             )
 
     def raise_exception_if_not_all_rounds_finished(self, nomination_event_db: type(NominationEvent)):
-        if not all([race_round_db.result is not None for race_round_db in nomination_event_db.race_round]):
+        if not all([race_round_db.result is not None for race_round_db in nomination_event_db.race_rounds]):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__not_all_race_rounds_finished}

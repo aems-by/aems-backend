@@ -7,7 +7,7 @@ from db.crud.race_round.race_round import get_race_rounds_db, set_race_round_res
 from db.models.nomination_event import NominationEvent
 from db.models.race_round import RaceRound
 from db.models.team import Team
-from db.schemas.race_round.race_roun_result import RaceRoundResultSchema
+from db.schemas.race_round.race_round_result import RaceRoundResultSchema
 from db.schemas.race_round.race_round_create import RaceRoundSetSchema
 from db.schemas.race_round.race_round_update import RaceRoundUpdateSchema
 
@@ -32,7 +32,7 @@ class RaceRoundManager:
                      [
                          RaceRoundResultSchema(
                             id=race_round_db.id,
-                            result=race_round_db.result,
+                            result=race_round_db.result if race_round_db.result else None,
                         )
                      ]
         data = []
@@ -43,7 +43,11 @@ class RaceRoundManager:
                     "attempts": sorted(result.get(key)["race_rounds"], key=lambda x: x.id),
                     "best_attempt": min(
                         [result for result in result.get(key)["race_rounds"]],
-                        key=lambda x: x.result if x.result else float('inf')
+                        key=lambda x:
+                            int(x.result.split(':')[0]) * 60 +
+                            int(x.result.split(':')[1].split('.')[0]) +
+                            float(x.result.split(':')[1].split('.')[1]) / 1000
+                        if x.result else float('inf')
                     )
                 }
             )

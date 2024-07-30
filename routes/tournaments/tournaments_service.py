@@ -35,6 +35,7 @@ class TournamentService:
         self.__play_off_tournament_started = "play off stage started"
         self.__play_off_stage_finished_message = "play off stage finished"
         self.__time_tournament_started = "time stage started"
+        self.__time_tournament_finished = "time stage finished"
 
     def start_group_stage(
             self,
@@ -125,4 +126,4 @@ class TournamentService:
                 nomination_event
             )
         self.__tournament_manager.finish_time_stage(nomination_event_db)
-        return {"message": self.__time_tournament_started}
+        return {"message": self.__time_tournament_finished}

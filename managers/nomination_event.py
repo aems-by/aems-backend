@@ -51,6 +51,7 @@ class NominationEventManager:
         self.__participant_already_in_nomination_event = "participant already in nomination event"
         self.__user_not_in_judge_command_error = "user not in judge command"
         self.__invalid_race_round_length = "race round length should be at least 1"
+        self.__race_tournament_finished_error = "race tournament finished"
 
     def get_nomination_event_pdf(self, data: list[type(Event), type(Nomination), type(NominationEvent)]):
 
@@ -265,4 +266,11 @@ class NominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__invalid_race_round_length}
+            )
+
+    def raise_exception_if_race_tournament_finished(self, nomination_event_db: type(NominationEvent)):
+        if nomination_event_db.race_round_stage_finished:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__race_tournament_finished_error}
             )

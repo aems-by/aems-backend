@@ -1,11 +1,9 @@
 from typing import TYPE_CHECKING
 
-from pydantic import EmailStr
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, Boolean, Numeric
+from sqlalchemy import Column, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship, Mapped
 
 from db.database import Base
-
 
 if TYPE_CHECKING:
     from db.models.nomination_event import NominationEvent
@@ -20,7 +18,7 @@ class RaceRound(Base):
     team_id: int = Column(Integer, ForeignKey("team.id"), nullable=False)
     team: Mapped["Team"] = relationship("Team", back_populates="race_rounds")
 
-    result = Column(Numeric(precision=10, scale=3), nullable=True)
+    result = Column(String, nullable=True)
 
     nomination_event_id: int = Column(Integer, ForeignKey("nomination_event.id"), nullable=False)
     nomination_event: Mapped["NominationEvent"] = relationship(
