@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from db.models.group import Group
     from db.models.bracket import Bracket
     from db.models.race_round import RaceRound
+    from db.models.criteria import Criteria
 
 
 class NominationEvent(Base):
@@ -50,6 +51,13 @@ class NominationEvent(Base):
         back_populates="nomination_events",
         secondary="team_participant_nomination_event",
     )
+
+    criterias: Mapped[list["Criteria"]] = relationship(
+        "Criteria",
+        back_populates="nomination_events",
+        secondary="criteria_nomination_event",
+    )
+
     race_round_amount: int = Column(Integer, nullable=True)
     race_rounds: Mapped[list["RaceRound"]] = relationship("RaceRound", back_populates="nomination_event")
 
