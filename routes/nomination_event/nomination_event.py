@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_eventappend import NominationEventAppendSchema
 from dependencies.dependencies import authorized_only, get_db

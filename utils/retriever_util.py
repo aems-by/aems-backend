@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.schemas.nomination_event.criteria_nomination_event import CriteriaNominationEventSchema
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
@@ -47,7 +48,7 @@ class Retriever:
             self,
             response: Response,
             token: str,
-            nomination_event: OlympycNominationEventSchema | TimeNominationEventSchema
+            nomination_event: OlympycNominationEventSchema | TimeNominationEventSchema | CriteriaNominationEventSchema
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
             self.get_decoded_token_user_nomination_event_nomination_event(

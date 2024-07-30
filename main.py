@@ -5,6 +5,7 @@ from config import get_settings
 from db import database
 from routes.annotation.annotation import annotation
 from routes.auth.auth import auth
+from routes.criteria.criteria import criteria
 from routes.event.events import events
 from routes.match.match import match
 from routes.nomination.nomination import nominations
@@ -45,7 +46,6 @@ from db.models.equipment import Equipment
 from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
 from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
 from db.models.criteria import Criteria
-from db.models.criteria_nomination_event import CriteriaNominationEvent
 
 database.Base.metadata.create_all(bind=database.engine)
 
@@ -92,3 +92,4 @@ app.include_router(nomination_event)
 app.include_router(match)
 app.include_router(race_rounds)
 app.include_router(annotation)
+app.include_router(criteria)

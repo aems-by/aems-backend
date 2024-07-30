@@ -25,6 +25,7 @@ from db.models.software import Software
 from db.models.equipment import Equipment
 from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
 from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
+from db.models.criteria import Criteria
 
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
 

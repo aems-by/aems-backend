@@ -52,11 +52,7 @@ class NominationEvent(Base):
         secondary="team_participant_nomination_event",
     )
 
-    criterias: Mapped[list["Criteria"]] = relationship(
-        "Criteria",
-        back_populates="nomination_events",
-        secondary="criteria_nomination_event",
-    )
+    criterias: Mapped[list["Criteria"]] = relationship("Criteria", back_populates="nomination_event")
 
     race_round_amount: int = Column(Integer, nullable=True)
     race_rounds: Mapped[list["RaceRound"]] = relationship("RaceRound", back_populates="nomination_event")

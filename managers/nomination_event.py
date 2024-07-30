@@ -21,9 +21,11 @@ from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
 from db.models.user import User
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_participant_count import NominationEventParticipantCountSchema
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from managers.criteria_manager import CriteriaManager
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.team import TeamManager
@@ -39,6 +41,7 @@ class NominationEventManager:
         self.__team_manager = TeamManager(db)
         self.__nomination_manager = NominationManager(db)
         self.__event_manager = EventManager(db)
+        self.__criteria_manager = CriteriaManager(db)
 
         self.__nomination_event_does_not_exist_error = "nomination event does not exist"
         self.__nomination_event_already_exist_error = "nomination event already exist"
@@ -155,9 +158,12 @@ class NominationEventManager:
             event_db: type(Event),
             user_db,
             type_: NominationEventType,
-            race_round_amount: int | None
+            race_round_amount: int | None,
+            criterias
     ):
-        append_event_nomination_db(self.__db, nomination_db, event_db, user_db, type_, race_round_amount)
+        if type_ == NominationEventType.criteria:
+            self.__criteria_manager.raise_exception_if_criteria_names_not_unique(criterias)
+        append_event_nomination_db(self.__db, nomination_db, event_db, user_db, type_, race_round_amount, criterias)
 
     def delete(self, nomination_event_db: type(NominationEvent)):
         delete_nomination_event_db(self.__db, nomination_event_db)

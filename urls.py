@@ -96,4 +96,8 @@ class URLs(Enum):
     create_admin = "/create_admin"
     create_user = "/create_user"
 
+    #criteria
+    criteria = "/api/criteria"
+    criteria_tags = ["/api/criteria"]
 
+    create_criterias = "/create_criterias"

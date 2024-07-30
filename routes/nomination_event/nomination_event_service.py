@@ -114,13 +114,15 @@ class NominationEventService:
             self.__nomination_event_manager.raise_exception_if_nomination_event_time_race_round_amount_invalid(
                 nomination_event.race_round_amount
             )
+
         self.__event_manager.raise_exception_if_owner_wrong(event_db, user_db.id)
         self.__nomination_event_manager.append(
             nomination_db,
             event_db,
             user_db,
             nomination_event.type,
-            nomination_event.race_round_amount
+            nomination_event.race_round_amount,
+            nomination_event.criterias
         )
         return {"message": self.__nominations_appended_message}
 

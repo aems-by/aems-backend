@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from db.crud.event.event import get_all_events_by_owner_db, get_all_events_db
 from db.crud.nomination.nomination import get_all_nominations_db
+from db.models.criteria import Criteria
 from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
@@ -17,6 +18,7 @@ from db.models.team import Team
 from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.models.user import User
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_full_info_schema import NominationEventFullInfoSchema
 from db.schemas.nomination_event.nomination_event_participant_count import NominationEventParticipantCountSchema
@@ -55,13 +57,25 @@ def get_nominations_event_participant_count_db(
     return result
 
 
+def set_nomination_event_criterias(db: Session, criterias: list[CriteriaCreateSchema], nomination_event_id: int):
+    for criteria in criterias:
+        criteria_db = Criteria(
+            name=criteria.name,
+            max_score=criteria.max_score,
+            team_id=None,
+            nomination_event_id=nomination_event_id
+        )
+        db.add(criteria_db)
+
+
 def append_event_nomination_db(
         db: Session,
         nomination_db: type(Nomination),
         event_db: type(Event),
         user_db: type(User),
         type_: NominationEventType,
-        race_round_amount: int | None
+        race_round_amount: int | None,
+        criterias,
 ):
     nomination_event_db = NominationEvent(
         event_id=event_db.id,
@@ -72,6 +86,11 @@ def append_event_nomination_db(
     )
     nomination_event_db.judges.append(user_db)
     db.add(nomination_event_db)
+    db.commit()
+    db.refresh(nomination_event_db)
+
+    if type_ == NominationEventType.criteria:
+        set_nomination_event_criterias(db, criterias, nomination_event_db.id)
     db.commit()
 
 
