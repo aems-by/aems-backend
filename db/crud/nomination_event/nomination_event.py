@@ -62,7 +62,6 @@ def set_nomination_event_criterias(db: Session, criterias: list[CriteriaCreateSc
         criteria_db = Criteria(
             name=criteria.name,
             max_score=criteria.max_score,
-            team_id=None,
             nomination_event_id=nomination_event_id
         )
         db.add(criteria_db)

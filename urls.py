@@ -87,6 +87,8 @@ class URLs(Enum):
     finish_play_off_stage = "/finish_play_off_stage"
     start_time_stage = "/start_time_stage"
     finish_time_stage = "/finish_time_stage"
+    start_criteria_stage = "/start_criteria_stage"
+    finish_criteria_stage = "/finish_criteria_state"
 
     #user
     user_prefix = "/api/user"
@@ -101,3 +103,4 @@ class URLs(Enum):
     criteria_tags = ["/api/criteria"]
 
     create_criterias = "/create_criterias"
+    criteria_results = "/criteria_results"

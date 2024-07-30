@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
+from db.crud.criteria.criteria import start_criteria_stage_db, finish_criteria_stage_db
 from db.crud.nomination_event.nomination_event import close_registration_nomination_event_db
 from db.crud.race_round.race_round import start_time_stage_db, finish_time_stage_db
 from db.crud.team.team import team_check_existence_in_tournament_db
@@ -66,6 +67,17 @@ class TournamentManager:
 
     def finish_play_off_stage(self, nomination_event_db):
         finish_play_off_stage_db(self.__db, nomination_event_db)
+
+    def start_criteria_stage(self, nomination_event_db):
+        close_registration_nomination_event_db(
+            self.__db,
+            nomination_event_db
+        )
+        start_criteria_stage_db(self.__db, nomination_event_db)
+
+    def finish_criteria_stage(self, nomination_event_db):
+        self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
+        finish_criteria_stage_db(self.__db, nomination_event_db)
 
     def validate_group_count(self, group_count: int, nomination_event_db: type(NominationEvent)):
         team_count = get_count_of_participants_of_tournament_db(nomination_event_db)
@@ -144,5 +156,3 @@ class TournamentManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__not_all_race_rounds_finished}
             )
-
-

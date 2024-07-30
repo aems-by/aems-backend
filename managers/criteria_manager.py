@@ -2,9 +2,11 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
+from db.crud.criteria.criteria import get_nomination_event_criteria_results
 from db.models.nomination_event import NominationEvent
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.criteria.criteria_get import CriteriaGetSchema
+from db.schemas.nomination_event.criteria_nomination_event import CriteriaNominationEventSchema
 
 
 class CriteriaManager:
@@ -25,3 +27,6 @@ class CriteriaManager:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error": self.__criterias_names_not_unique_error}
             )
+
+    def get_nomination_event_criteria_results(self, nomination_event_db: CriteriaNominationEventSchema):
+        return get_nomination_event_criteria_results(self.__db, nomination_event_db)

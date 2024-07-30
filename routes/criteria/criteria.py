@@ -20,3 +20,13 @@ async def get_nomination_event_criterias(
     service = CriteriaService(db)
     return service.get_nomination_event_criterias(response, token, nomination_event)
 
+
+@criteria.get(URLs.criteria_results.value)
+async def get_nomination_event_teams_criteria_results(
+        response: Response,
+        nomination_event: CriteriaNominationEventSchema = Depends(),
+        token: str = Depends(authorized_only),
+        db: Session = Depends(get_db)
+):
+    service = CriteriaService(db)
+    return service.get_nomination_event_criteria_results(response, token, nomination_event)

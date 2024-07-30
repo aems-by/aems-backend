@@ -7,7 +7,6 @@ from db.database import Base
 
 if TYPE_CHECKING:
     from db.models.nomination_event import NominationEvent
-    from db.models.race_round import RaceRound
 
 
 class TeamParticipant(Base):

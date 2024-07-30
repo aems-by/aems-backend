@@ -1,5 +1,6 @@
 from starlette.responses import Response
 
+from db.schemas.nomination_event.criteria_nomination_event import CriteriaNominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
@@ -36,6 +37,8 @@ class TournamentService:
         self.__play_off_stage_finished_message = "play off stage finished"
         self.__time_tournament_started = "time stage started"
         self.__time_tournament_finished = "time stage finished"
+        self.__criteria_tournament_started = "criteria tournament started"
+        self.__criteria_tournament_finished = "criteria tournament finished"
 
     def start_group_stage(
             self,
@@ -127,3 +130,34 @@ class TournamentService:
             )
         self.__tournament_manager.finish_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_finished}
+
+    def start_criteria_tournament(
+            self,
+            response: Response,
+            token: str,
+            nomination_event: CriteriaNominationEventSchema
+    ):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response,
+                token,
+                nomination_event
+            )
+        self.__nomination_event_manager.raise_exception_if_tournament_started(nomination_event_db)
+        self.__tournament_manager.start_criteria_stage(nomination_event_db)
+        return {"message": self.__criteria_tournament_started}
+
+    def finish_criteria_tournament(
+            self,
+            response: Response,
+            token: str,
+            nomination_event: CriteriaNominationEventSchema,
+    ):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response,
+                token,
+                nomination_event
+            )
+        self.__tournament_manager.finish_criteria_stage(nomination_event_db)
+        return {"message": self.__criteria_tournament_finished}

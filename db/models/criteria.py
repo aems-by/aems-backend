@@ -16,13 +16,13 @@ class Criteria(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     name: str = Column(String, unique=False, nullable=False)
-    score: int = Column(Integer, unique=False, nullable=True)
     max_score: int = Column(Integer, unique=False, nullable=False)
 
-    team_id: int = Column(Integer, ForeignKey("team.id"), nullable=True)
-    team: Mapped["Team"] = relationship("Team", back_populates="criterias")
-
-    result = Column(String, nullable=True)
+    teams: Mapped[list["Team"]] = relationship(
+        "Team",
+        back_populates="criterias",
+        secondary="criteria_team",
+    )
 
     nomination_event_id: int = Column(Integer, ForeignKey("nomination_event.id"), nullable=False)
     nomination_event: Mapped["NominationEvent"] = relationship(
