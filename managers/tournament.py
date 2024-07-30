@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.nomination_event.nomination_event import close_registration_nomination_event_db
-from db.crud.race_round.race_round import start_time_stage_db
+from db.crud.race_round.race_round import start_time_stage_db, finish_time_stage_db
 from db.crud.team.team import team_check_existence_in_tournament_db
 from db.crud.tournament.tournaments import get_groups_of_tournament_db, get_count_of_participants_of_tournament_db, \
     is_all_matches_finished_db, \
@@ -29,6 +29,7 @@ class TournamentManager:
         self.__play_off_stage_not_finished_error = "play off stage not finished"
         self.__play_off_stage_already_finished_error = "play off stage already finished"
         self.__play_off_stage_not_started = "play off stage not started"
+        self.__not_all_race_rounds_finished = "not all race_rounds_finished"
 
     def start_group_stage(
             self,
@@ -49,11 +50,15 @@ class TournamentManager:
         )
         start_time_stage_db(self.__db, nomination_event_db)
 
+    def finish_time_stage(self, nomination_event_db):
+        self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
+        finish_time_stage_db(self.__db, nomination_event_db)
 
     def get_groups_of_tournament(self, nomination_event_db: type(NominationEvent)):
         return get_groups_of_tournament_db(nomination_event_db)
 
     def finish_group_stage(self, nomination_event_db):
+        self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
         finish_group_stage_db(self.__db, nomination_event_db)
 
     def start_play_off_tournament(self, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]):
@@ -132,4 +137,12 @@ class TournamentManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__play_off_stage_already_finished_error}
             )
+
+    def raise_exception_if_not_all_rounds_finished(self, nomination_event_db: type(NominationEvent)):
+        if not all([race_round_db.result is not None for race_round_db in nomination_event_db.race_round]):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__not_all_race_rounds_finished}
+            )
+
 

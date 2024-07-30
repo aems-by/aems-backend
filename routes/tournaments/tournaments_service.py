@@ -116,3 +116,13 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(nomination_event_db)
         self.__tournament_manager.start_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_started}
+
+    def finish_time_tournament(self, response: Response, token: str, nomination_event: TimeNominationEventSchema):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response,
+                token,
+                nomination_event
+            )
+        self.__tournament_manager.finish_time_stage(nomination_event_db)
+        return {"message": self.__time_tournament_started}

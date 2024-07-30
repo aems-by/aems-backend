@@ -3,8 +3,8 @@ from pydantic import field_validator, Field, EmailStr
 from db.schemas.race_round.race_round import RaceRoundSchema
 
 
-class RaceRoundCreateSchema(RaceRoundSchema):
-    team_name: str = Field(min_length=3)
+class RaceRoundSetSchema(RaceRoundSchema):
+    race_round_id: int
     result: float
 
     @field_validator("result")

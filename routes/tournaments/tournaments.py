@@ -80,3 +80,13 @@ async def start_time_stage(
     service = TournamentService(db)
     return service.start_time_tournament(response, token, nomination_event)
 
+
+@tournaments.post(URLs.start_time_stage.value)
+async def finish_time_stage(
+        response: Response,
+        nomination_event: TimeNominationEventSchema,
+        token: str = Depends(authorized_only),
+        db: Session = Depends(get_db)
+):
+    service = TournamentService(db)
+    return service.start_time_tournament(response, token, nomination_event)
