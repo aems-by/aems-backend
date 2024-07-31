@@ -9,4 +9,4 @@ class NominationEventAppendSchema(BaseModel):
     nomination_name: str
     type: NominationEventType | None
     race_round_amount: int | None = None
-    criterias: list[CriteriaCreateSchema] | None = None,
+    criterias: list[CriteriaCreateSchema] | None = (None,)

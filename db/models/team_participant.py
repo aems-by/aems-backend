@@ -20,7 +20,9 @@ class TeamParticipant(Base):
     nomination_events: Mapped[list["NominationEvent"]] = relationship(
         "NominationEvent",
         back_populates="team_participants",
-        secondary="team_participant_nomination_event"
+        secondary="team_participant_nomination_event",
     )
 
-    __table_args__ = (UniqueConstraint('team_id', 'participant_id', name='_team_id__participant_id'),)
+    __table_args__ = (
+        UniqueConstraint("team_id", "participant_id", name="_team_id__participant_id"),
+    )

@@ -19,4 +19,6 @@ class CriteriaTeam(Base):
     team_id: Mapped[int] = mapped_column(ForeignKey("team.id"))
     criteria_id: Mapped[int] = mapped_column(ForeignKey("criteria.id"))
 
-    __table_args__ = (UniqueConstraint('team_id', 'criteria_id', name='_team_id__criteria_id'),)
+    __table_args__ = (
+        UniqueConstraint("team_id", "criteria_id", name="_team_id__criteria_id"),
+    )

@@ -15,20 +15,22 @@ class TeamParticipantNominationEvent(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    team_participant_id: Mapped["int"] = mapped_column(ForeignKey("team_participant.id"))
-    nomination_event_id: Mapped["int"] = mapped_column(ForeignKey("nomination_event.id"))
+    team_participant_id: Mapped["int"] = mapped_column(
+        ForeignKey("team_participant.id")
+    )
+    nomination_event_id: Mapped["int"] = mapped_column(
+        ForeignKey("nomination_event.id")
+    )
 
-    softwares: Mapped[list["Software"]] = \
-        relationship(
-            "Software",
-            back_populates="team_participants_nomination_events",
-            secondary="team_participants_nomination_event_software",
-            cascade="all,delete",
-        )
-    equipments: Mapped[list["Equipment"]] = \
-        relationship(
-            "Equipment",
-            back_populates="team_participants_nomination_events",
-            secondary="team_participants_nomination_event_equipment",
-            cascade="all,delete",
-        )
+    softwares: Mapped[list["Software"]] = relationship(
+        "Software",
+        back_populates="team_participants_nomination_events",
+        secondary="team_participants_nomination_event_software",
+        cascade="all,delete",
+    )
+    equipments: Mapped[list["Equipment"]] = relationship(
+        "Equipment",
+        back_populates="team_participants_nomination_events",
+        secondary="team_participants_nomination_event_equipment",
+        cascade="all,delete",
+    )

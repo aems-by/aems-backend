@@ -2,20 +2,20 @@ from enum import Enum
 
 
 class URLs(Enum):
-    #auth
+    # auth
     auth_prefix = "/api/auth"
     auth_tags = ["auth"]
     login = "/login"
     logout = "/logout"
 
-    #event
+    # event
     event_prefix = "/api/event"
     event_tags = ["event"]
     get_event_by_id = "/event/get_by_id"
     event = "/event"
     get_event_with_nominations = "/events_with_nominations"
 
-    #match
+    # match
     match_prefix = "/api/match"
     match_tags = ["match"]
     get_group_matches = "/get_group_matches"
@@ -23,16 +23,20 @@ class URLs(Enum):
     set_group_match_result = "/set_group_match_result"
     set_bracket_match_result = "/set_bracket_match_result"
 
-    #nomination
+    # nomination
     nomination_prefix = "/api/nomination"
     nomination_tags = ["nomination"]
     nomination = "/nomination"
     get_nominations_related_to_event = "/get_nominations_related_to_event"
     get_nominations_not_related_to_event = "/get_nominations_not_related_to_event"
-    get_nominations_related_to_event_starts_with = "/get_nominations_related_to_event_starts_with"
-    get_nominations_not_related_to_event_starts_with = "/get_nominations_not_related_to_event_starts_with"
+    get_nominations_related_to_event_starts_with = (
+        "/get_nominations_related_to_event_starts_with"
+    )
+    get_nominations_not_related_to_event_starts_with = (
+        "/get_nominations_not_related_to_event_starts_with"
+    )
 
-    #nomination_event
+    # nomination_event
     nomination_event_prefix = "/api/nomination_event"
     nomination_event_tags = ["nomination_event"]
     nomination_event_pdf = "/nomination_event_pdf"
@@ -43,41 +47,41 @@ class URLs(Enum):
     close_registration = "/close_registration"
     open_registration = "/open_registration"
 
-    #nomination_event_judge
+    # nomination_event_judge
     nomination_evnet_judge = "/api/nomination_event_judge"
     nomination_event_judge_tags = ["nomination_event_judge"]
     nomination_event_judge = "/nomination_event_judge"
 
-    #participant
+    # participant
     participant_prefix = "/api/participant"
     participant_tags = ["participant"]
     participant = "/participant"
 
-    #race_round
+    # race_round
     race_round_prefix = "/api/race_round"
     race_round_tags = ["race_round"]
     race_round = "/race_round"
 
-    #team
+    # team
     team_prefix = "/api/team"
     team_tags = ["team"]
     teams = "/teams"
 
-    #team_participant
+    # team_participant
     team_participant_prefix = "/api/team_participant"
     team_participant_tags = ["team_participant"]
     team_participant = "/team_participant"
 
-    #team_nomination_event
+    # team_nomination_event
     team_nomination_event_prefix = "/api/team_nomination_event"
     team_nomination_event_tags = ["team_nomination_event"]
     team_nomination_event = "/team_participant"
 
-    #team_participant_nomination_event
+    # team_participant_nomination_event
     team_participant_nomination_event_prefix = "/api/team_participant_nomination_event"
     team_participant_nomination_event_tags = ["team_participant_nomination_event"]
 
-    #tournament
+    # tournament
     tournaments_prefix = "/api/tournaments"
     tournaments_tags = ["tournaments"]
     get_groups_of_tournament = "/get_groups_of_tournament"
@@ -90,7 +94,7 @@ class URLs(Enum):
     start_criteria_stage = "/start_criteria_stage"
     finish_criteria_stage = "/finish_criteria_state"
 
-    #user
+    # user
     user_prefix = "/api/user"
     user_tags = ["user"]
     profile = "/profile"
@@ -98,7 +102,7 @@ class URLs(Enum):
     create_admin = "/create_admin"
     create_user = "/create_user"
 
-    #criteria
+    # criteria
     criteria = "/api/criteria"
     criteria_tags = ["/api/criteria"]
 

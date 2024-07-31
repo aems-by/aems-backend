@@ -20,9 +20,11 @@ class RaceRound(Base):
 
     result = Column(String, nullable=True)
 
-    nomination_event_id: int = Column(Integer, ForeignKey("nomination_event.id"), nullable=False)
+    nomination_event_id: int = Column(
+        Integer, ForeignKey("nomination_event.id"), nullable=False
+    )
     nomination_event: Mapped["NominationEvent"] = relationship(
         "NominationEvent",
         back_populates="race_rounds",
-        foreign_keys="[RaceRound.nomination_event_id]"
+        foreign_keys="[RaceRound.nomination_event_id]",
     )

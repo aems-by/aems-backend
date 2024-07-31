@@ -15,11 +15,13 @@ class EditUserSchema(BaseModel):
     class Config:
         from_attributes = True
 
-    @field_validator('phone')
+    @field_validator("phone")
     def validate_unique_phone_number(cls, value: str):
         if value is None:
             return value
-        pattern = re.compile(r'^\+\d{3}-\d{2}-\d{3}-\d{2}-\d{2}$')
+        pattern = re.compile(r"^\+\d{3}-\d{2}-\d{3}-\d{2}-\d{2}$")
         if pattern.match(value) is not None:
             return value
-        raise ValueError(f"phone format is invalid; valid example :: +375-22-222-22-22, {value}")
+        raise ValueError(
+            f"phone format is invalid; valid example :: +375-22-222-22-22, {value}"
+        )

@@ -11,16 +11,18 @@ from dependencies.dependencies import get_db, authorized_only
 from routes.participant.participants_service import ParticipantsService
 from urls import URLs
 
-participants = APIRouter(prefix=URLs.participant_prefix.value, tags=URLs.participant_tags.value)
+participants = APIRouter(
+    prefix=URLs.participant_prefix.value, tags=URLs.participant_tags.value
+)
 
 
 @participants.get(URLs.participant.value)
 async def get_my_participants(
-        response: Response,
-        offset: Annotated[int, Query(gte=0, lt=50)] = 0,
-        limit: Annotated[int, Query(lt=50, gt=0)] = 10,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    offset: Annotated[int, Query(gte=0, lt=50)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 10,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> list[ParticipantGetSchema]:
     service = ParticipantsService(db)
     return service.list_by_owner(response, token, offset, limit)
@@ -28,10 +30,10 @@ async def get_my_participants(
 
 @participants.post(URLs.participant.value)
 async def create_participant(
-        response: Response,
-        participant: ParticipantCreateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    participant: ParticipantCreateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = ParticipantsService(db)
     return service.create(response, token, participant)
@@ -39,10 +41,10 @@ async def create_participant(
 
 @participants.put(URLs.participant.value)
 async def update_participant(
-        response: Response,
-        participant_data: ParticipantUpdateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    participant_data: ParticipantUpdateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ):
     service = ParticipantsService(db)
     return service.update(response, token, participant_data)

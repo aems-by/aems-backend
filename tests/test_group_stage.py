@@ -5,7 +5,9 @@ import httpx
 from httpx import Cookies
 from sqlalchemy import func
 
-from .config import *
+from db.models.participant import Participant
+from main import app
+from .config import TestClient, db
 
 client = TestClient(app)
 
@@ -39,8 +41,8 @@ class MacrosHandler:
 
     def __get_nomination_event_data(self):
         return {
-            'event_id': self.__get_event_id_by_name(),
-            'nomination_id': self.__get_nomination_id_by_name()
+            "event_id": self.__get_event_id_by_name(),
+            "nomination_id": self.__get_nomination_id_by_name(),
         }
 
     def __get_append_team_participant_data(self, i):
@@ -48,133 +50,149 @@ class MacrosHandler:
             "nomination_event": {
                 "event_id": self.__get_event_id_by_name(),
                 "nomination_id": self.__get_nomination_id_by_name(),
-                "type": self.nomination_data["type"]
+                "type": self.nomination_data["type"],
             },
             "team_id": i,
             "team_participants": [
                 {
                     "participant_id": i,
-                    "softwares": [
-                        {
-                            "name": "string"
-                        }
-                    ],
-                    "equipments": [
-                        {
-                            "name": "string"
-                        }
-                    ]
+                    "softwares": [{"name": "string"}],
+                    "equipments": [{"name": "string"}],
                 }
-            ]
+            ],
         }
 
     def __get_event_id_by_name(self):
-        response = self.client.get(url='http://127.0.0.1:8000/api/event/event?offset=0&limit=10', cookies=self.cookie)
-        events = [json.loads(item) for item in response.text.strip('][').split(', ')]
+        response = self.client.get(
+            url="http://127.0.0.1:8000/api/event/event?offset=0&limit=10",
+            cookies=self.cookie,
+        )
+        events = [json.loads(item) for item in response.text.strip("][").split(", ")]
         event = list(filter(lambda x: x["name"] == self.event_data["name"], events))[0]
         return event["id"]
 
     def __get_nomination_id_by_name(self):
-        response = self.client.get(url='http://127.0.0.1:8000/api/event/event?offset=0&limit=10', cookies=self.cookie)
-        nominations = [json.loads(item) for item in response.text.strip('][').split(', ')]
-        nomination = list(filter(lambda x: x["name"] == self.nomination_data["name"], nominations))[0]
+        response = self.client.get(
+            url="http://127.0.0.1:8000/api/event/event?offset=0&limit=10",
+            cookies=self.cookie,
+        )
+        nominations = [
+            json.loads(item) for item in response.text.strip("][").split(", ")
+        ]
+        nomination = list(
+            filter(lambda x: x["name"] == self.nomination_data["name"], nominations)
+        )[0]
         return nomination["id"]
 
     def create_admin(self):
-        print('create admin :: ', end='')
-        response = self.client.get(url='http://127.0.0.1:8000/api/user/create_admin')
+        print("create admin :: ", end="")
+        response = self.client.get(url="http://127.0.0.1:8000/api/user/create_admin")
         print(response.text)
 
     def login(self):
-        print('login :: ', end='')
-        response = self.client.post(url='http://127.0.0.1:8000/api/auth/login', json=self.user_data)
-        token = response.cookies.get('token')
+        print("login :: ", end="")
+        response = self.client.post(
+            url="http://127.0.0.1:8000/api/auth/login", json=self.user_data
+        )
+        token = response.cookies.get("token")
         cookie = Cookies()
-        cookie.set(name="token", value=token, domain='127.0.0.1', path='/')
+        cookie.set(name="token", value=token, domain="127.0.0.1", path="/")
         self.cookie = cookie
         print(response.text)
 
     def create_event(self):
-        print('create event :: ', end='')
-        response = self.client.post(url='http://127.0.0.1:8000/api/event/event', json=self.event_data, cookies=self.cookie)
+        print("create event :: ", end="")
+        response = self.client.post(
+            url="http://127.0.0.1:8000/api/event/event",
+            json=self.event_data,
+            cookies=self.cookie,
+        )
         print(response.text)
 
     def append_nomination(self):
-        print('append nomination :: ', end='')
+        print("append nomination :: ", end="")
         event_id = self.__get_event_id_by_name()
         response = self.client.post(
-            url='http://127.0.0.1:8000/api/nomination_event/append_nomination_for_event',
+            url="http://127.0.0.1:8000/api/nomination_event/append_nomination_for_event",
             json={
                 "event_id": event_id,
                 "nomination_name": self.nomination_data["name"],
-                "type": self.nomination_data["type"]
+                "type": self.nomination_data["type"],
             },
-            cookies=self.cookie
+            cookies=self.cookie,
         )
         print(response.text)
 
     def create_participants(self):
-        print('create participants :: ')
+        print("create participants :: ")
         last_id = db.query(func.max(Participant.id)).scalar()
         self.participant_id = last_id if last_id else 0 + 1
-        for i in range(self.participant_id, self.participant_id + self.__participant_count):
+        for i in range(
+            self.participant_id, self.participant_id + self.__participant_count
+        ):
             response = client.post(
-                url='http://127.0.0.1:8000/api/participant/participant',
-                json=self.__get_participant_data(i)
+                url="http://127.0.0.1:8000/api/participant/participant",
+                json=self.__get_participant_data(i),
             )
             print(i, response.text)
 
     def append_team_participants_to_nomination_event(self):
-        print('team participant append to event nomination :: ', end='')
-        for i in range(self.participant_id, self.participant_id + self.__participant_count):
+        print("team participant append to event nomination :: ", end="")
+        for i in range(
+            self.participant_id, self.participant_id + self.__participant_count
+        ):
             response = client.post(
-                url='http://127.0.0.1:8000/api/team_participant_nomination_event/team_participant',
-                json=self.__get_append_team_participant_data(i)
+                url="http://127.0.0.1:8000/api/team_participant_nomination_event/team_participant",
+                json=self.__get_append_team_participant_data(i),
             )
             print(response.text)
 
     def start_group_stage(self):
-        print('start group stage :: ', end='')
+        print("start group stage :: ", end="")
         response = client.post(
-            url='http://127.0.0.1:8000/api/tournaments/start_group_stage',
+            url="http://127.0.0.1:8000/api/tournaments/start_group_stage",
             json={
-              "nomination_event": self.__get_nomination_event_data(),
-              "group_count": self.__group_count
-            }
+                "nomination_event": self.__get_nomination_event_data(),
+                "group_count": self.__group_count,
+            },
         )
         print(response.text)
 
-
     def get_group_matches(self):
-        print('get group matches :: ')
+        print("get group matches :: ")
         event_id = self.__get_event_id_by_name()
         nomination_id = self.__get_nomination_id_by_name()
         response = self.client.get(
-            url=f'http://127.0.0.1:8000/api/match/get_group_matches?event_id={event_id}&nomination_id={nomination_id}'
+            url=f"http://127.0.0.1:8000/api/match/get_group_matches?event_id={event_id}&nomination_id={nomination_id}"
         )
         # print(response.text)
         for i, item in enumerate(response.json()):
-            [self.__group_matches_ids.append(match['match_id']) for match in item['matches']]
+            [
+                self.__group_matches_ids.append(match["match_id"])
+                for match in item["matches"]
+            ]
         print(self.__group_matches_ids)
 
-
     def set_group_matches_result(self):
-        print('set group matches results :: ')
+        print("set group matches results :: ")
         for match_id in self.__group_matches_ids:
-            response = self.client.post(url='http://127.0.0.1:8000/api/match/set_group_match_result', json={
-                'nomination_event': self.__get_nomination_event_data(),
-                'match_id': match_id,
-                'team1_score': randint(0, 3),
-                'team2_score': randint(0, 3),
-            })
+            response = self.client.post(
+                url="http://127.0.0.1:8000/api/match/set_group_match_result",
+                json={
+                    "nomination_event": self.__get_nomination_event_data(),
+                    "match_id": match_id,
+                    "team1_score": randint(0, 3),
+                    "team2_score": randint(0, 3),
+                },
+            )
             print(response.text)
 
     def finish_group_stage(self):
-        print('finish group stage :: ', end='')
+        print("finish group stage :: ", end="")
         response = self.client.post(
-            url='http://127.0.0.1:8000/api/tournaments/finish_group_stage',
-            json=self.__get_nomination_event_data()
-                            )
+            url="http://127.0.0.1:8000/api/tournaments/finish_group_stage",
+            json=self.__get_nomination_event_data(),
+        )
         print(response.text)
 
 

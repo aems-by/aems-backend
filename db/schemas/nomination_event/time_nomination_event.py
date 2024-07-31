@@ -9,7 +9,4 @@ class TimeNominationEventSchema(BaseModel):
     nomination_id: int
 
     def to_nomination_event_schema(self):
-        return NominationEventSchema(
-            **self.model_dump(),
-            type=NominationEventType.time
-        )
+        return NominationEventSchema(**self.model_dump(), type=NominationEventType.time)

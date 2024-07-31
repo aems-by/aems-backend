@@ -10,6 +10,5 @@ class CriteriaNominationEventSchema(BaseModel):
 
     def to_nomination_event_schema(self):
         return NominationEventSchema(
-            **self.model_dump(),
-            type=NominationEventType.criteria
+            **self.model_dump(), type=NominationEventType.criteria
         )

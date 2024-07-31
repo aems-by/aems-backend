@@ -18,7 +18,9 @@ class UsersService:
         self.__user_created_message = "user created"
         self.__user_data_updated_message = "user data updated"
 
-    def create_user(self, response: Response, user: UserCreateSchema, token: str) -> dict[str, str]:
+    def create_user(
+        self, response: Response, user: UserCreateSchema, token: str
+    ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         self.__user_manager.create_user(user)
@@ -26,7 +28,9 @@ class UsersService:
 
     def get_user_data(self, response: Response, token: str) -> UserSchema:
         decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
         self.__token_manager.get_or_raise_if_not_found(response, token)
         return user_db
 

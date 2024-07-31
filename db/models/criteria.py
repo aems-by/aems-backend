@@ -24,11 +24,17 @@ class Criteria(Base):
         secondary="criteria_team",
     )
 
-    nomination_event_id: int = Column(Integer, ForeignKey("nomination_event.id"), nullable=False)
+    nomination_event_id: int = Column(
+        Integer, ForeignKey("nomination_event.id"), nullable=False
+    )
     nomination_event: Mapped["NominationEvent"] = relationship(
         "NominationEvent",
         back_populates="criterias",
-        foreign_keys="[Criteria.nomination_event_id]"
+        foreign_keys="[Criteria.nomination_event_id]",
     )
 
-    __table_args__ = (UniqueConstraint('name', 'nomination_event_id', name='_name__nomination_event_id'),)
+    __table_args__ = (
+        UniqueConstraint(
+            "name", "nomination_event_id", name="_name__nomination_event_id"
+        ),
+    )

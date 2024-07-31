@@ -7,7 +7,9 @@ from db.database import Base
 
 
 if TYPE_CHECKING:
-    from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+    from db.models.team_participant_nomination_event import (
+        TeamParticipantNominationEvent,
+    )
 
 
 class Software(Base):
@@ -17,9 +19,10 @@ class Software(Base):
 
     software = Column(String, unique=True)
 
-    team_participants_nomination_events: Mapped[list["TeamParticipantNominationEvent"]] =\
-        relationship(
-            "TeamParticipantNominationEvent",
-            back_populates="softwares",
-            secondary="team_participants_nomination_event_software"
-        )
+    team_participants_nomination_events: Mapped[
+        list["TeamParticipantNominationEvent"]
+    ] = relationship(
+        "TeamParticipantNominationEvent",
+        back_populates="softwares",
+        secondary="team_participants_nomination_event_software",
+    )

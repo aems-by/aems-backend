@@ -8,9 +8,7 @@ from db.schemas.nomination.nomination_get import NominationGetSchema
 
 
 def create_missing_items(
-        db: Session,
-        model_name: type(Nomination),
-        items: list[NominationGetSchema]
+    db: Session, model_name: type(Nomination), items: list[NominationGetSchema]
 ) -> list[type(Nomination)] | None:
     if not items:
         return None
@@ -26,9 +24,10 @@ def create_missing_items(
     created_items_names = {item.name for item in new_items}
 
     existing_items = [
-        item for item in db.query(model_name).filter(
-            model_name.name.in_(received_items_names - created_items_names)
-        ).all()
+        item
+        for item in db.query(model_name)
+        .filter(model_name.name.in_(received_items_names - created_items_names))
+        .all()
     ]
 
     for db_item in new_items:
@@ -57,7 +56,7 @@ def round_robin(teams: list[Team | None]):
 
 
 def get_person_age(birth_date: datetime.datetime):
-    year, month, day = map(int, str(birth_date).split('-'))
+    year, month, day = map(int, str(birth_date).split("-"))
     today = datetime.date.today()
     age = today.year - year - ((today.month, today.day) < (month, day))
     return age

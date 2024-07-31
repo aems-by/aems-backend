@@ -4,8 +4,14 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
-from db.crud.team.team import get_teams_db, get_teams_by_owner_db, create_team_db, update_team_db, get_team_by_name_db, \
-    get_team_by_id_db
+from db.crud.team.team import (
+    get_teams_db,
+    get_teams_by_owner_db,
+    create_team_db,
+    update_team_db,
+    get_team_by_name_db,
+    get_team_by_id_db,
+)
 from db.models.team import Team
 from db.models.user import User
 from db.schemas.team.team_create import TeamCreateSchema
@@ -24,8 +30,12 @@ class TeamManager:
         self.__team_name_taken_error = "team name taken"
         self.__team_not_found_error = "team not found"
         self.__wrong_team_owner_error = "this team is not yours"
-        self.__cant_append_participant_to_default_team_error = "you cant not append participant to default team"
-        self.__cant_create_team_marked_as_default_error = "you cant not name team as default"
+        self.__cant_append_participant_to_default_team_error = (
+            "you cant not append participant to default team"
+        )
+        self.__cant_create_team_marked_as_default_error = (
+            "you cant not name team as default"
+        )
         self.__team_contains_email_address_error = "team cannot contain email address"
         self.__default_team_error = "default team is unchangeable"
 
@@ -46,7 +56,9 @@ class TeamManager:
             for participant_id in team.participants_ids
         ]
         [
-            self.__participant_manager.raise_exception_if_owner_wrong(participant_db, user_db)
+            self.__participant_manager.raise_exception_if_owner_wrong(
+                participant_db, user_db
+            )
             for participant_db in participants_db
         ]
 
@@ -69,11 +81,15 @@ class TeamManager:
             emails.add(participant_db.email)
         return emails
 
-    def get_team_name_from_team_name_or_participant_email(self, team_name_or_participant_email):
+    def get_team_name_from_team_name_or_participant_email(
+        self, team_name_or_participant_email
+    ):
         team_db = get_team_by_name_db(self.__db, team_name_or_participant_email)
         if team_db:
             return team_db.name
-        participant_db = self.__participant_manager.get_by_email_or_raise_if_not_found(team_name_or_participant_email)
+        participant_db = self.__participant_manager.get_by_email_or_raise_if_not_found(
+            team_name_or_participant_email
+        )
         if participant_db:
             return f"default_team_{participant_db.email}"
 
@@ -90,38 +106,38 @@ class TeamManager:
         if team_db is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": self.__team_not_found_error}
+                detail={"error": self.__team_not_found_error},
             )
 
     def raise_exception_if_owner_wrong(self, team_db: type(Team), user_id: int):
         if team_db.creator_id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__wrong_team_owner_error}
+                detail={"error": self.__wrong_team_owner_error},
             )
 
     def raise_exception_if_name_taken(self, team_db: type(Team)):
         if team_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__team_name_taken_error}
+                detail={"error": self.__team_name_taken_error},
             )
 
     def raise_exception_if_name_invalid(self, team_name: str):
-        if '@' in parseaddr(team_name)[1]:
+        if "@" in parseaddr(team_name)[1]:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__team_contains_email_address_error}
+                detail={"error": self.__team_contains_email_address_error},
             )
         if "default_team" in team_name:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__cant_create_team_marked_as_default_error}
+                detail={"error": self.__cant_create_team_marked_as_default_error},
             )
 
     def raise_exception_if_team_default(self, team_name: str):
         if "default_team" in team_name:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__default_team_error}
+                detail={"error": self.__default_team_error},
             )

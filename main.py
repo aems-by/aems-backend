@@ -16,14 +16,11 @@ from routes.race_round.race_round import race_rounds
 from routes.team.teams import teams
 from routes.team_nomination_event.team_nomination_event import team_nomination_event
 from routes.team_participant.team_participant import team_participant
-from routes.team_participant_nomination_event.team_participant_nomination_event import team_participant_nomination_event
+from routes.team_participant_nomination_event.team_participant_nomination_event import (
+    team_participant_nomination_event,
+)
 from routes.tournaments.tournaments import tournaments
 from routes.user.users import users
-
-settings = get_settings()
-
-
-app = FastAPI()
 
 from db.models.event import Event
 from db.models.user import User
@@ -35,7 +32,6 @@ from db.models.team_participant import TeamParticipant
 from db.models.token import Token
 from db.models.team import Team
 from db.models.participant import Participant
-from db.models.group import Group
 from db.models.group_team import GroupTeam
 from db.models.bracket_team import BracketTeam
 from db.models.match import Match
@@ -43,18 +39,32 @@ from db.models.race_round import RaceRound
 from db.models.annotations import Annotation
 from db.models.software import Software
 from db.models.equipment import Equipment
-from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
-from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
 
+settings = get_settings()
+
+
+app = FastAPI()
+
+
 database.Base.metadata.create_all(bind=database.engine)
 
-origins = ['http://localhost:3000', 'http://127.0.0.1:3000',
-           'https://localhost:3000', 'https://127.0.0.1:3000',
-            'http://localhost:3001', 'http://127.0.0.1:3001',
-           'http://127.0.0.1:9000',
-        ]
+origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://localhost:3000",
+    "https://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:9000",
+]
 
 app.add_middleware(
     CORSMiddleware,
@@ -73,7 +83,8 @@ app.add_middleware(
 #         content=jsonable_encoder({"detail": {"error": details[0]['msg']}}),
 #     )
 
-@app.get('/')
+
+@app.get("/")
 async def main():
     return {"message": "hello world test"}
 

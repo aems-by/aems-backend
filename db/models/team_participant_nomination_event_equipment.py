@@ -9,12 +9,15 @@ class TeamParticipantNominationEventEquipment(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    team_participant_nomination_event_id: Mapped[int] =\
-        mapped_column(ForeignKey("team_participant_nomination_event.id"))
+    team_participant_nomination_event_id: Mapped[int] = mapped_column(
+        ForeignKey("team_participant_nomination_event.id")
+    )
     equipment_id: Mapped[int] = mapped_column(ForeignKey("equipment.id"))
 
-    __table_args__ = (UniqueConstraint(
-        'equipment_id',
-        'team_participant_nomination_event_id',
-        name='_team_participant_nomination_event_id_equipment_id'
-    ),)
+    __table_args__ = (
+        UniqueConstraint(
+            "equipment_id",
+            "team_participant_nomination_event_id",
+            name="_team_participant_nomination_event_id_equipment_id",
+        ),
+    )

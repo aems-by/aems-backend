@@ -3,12 +3,20 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.criteria.criteria import start_criteria_stage_db, finish_criteria_stage_db
-from db.crud.nomination_event.nomination_event import close_registration_nomination_event_db
+from db.crud.nomination_event.nomination_event import (
+    close_registration_nomination_event_db,
+)
 from db.crud.race_round.race_round import start_time_stage_db, finish_time_stage_db
 from db.crud.team.team import team_check_existence_in_tournament_db
-from db.crud.tournament.tournaments import get_groups_of_tournament_db, get_count_of_participants_of_tournament_db, \
-    is_all_matches_finished_db, \
-    finish_group_stage_db, start_play_off_tournament_db, finish_play_off_stage_db, start_group_stage_db
+from db.crud.tournament.tournaments import (
+    get_groups_of_tournament_db,
+    get_count_of_participants_of_tournament_db,
+    is_all_matches_finished_db,
+    finish_group_stage_db,
+    start_play_off_tournament_db,
+    finish_play_off_stage_db,
+    start_group_stage_db,
+)
 from db.models.nomination_event import NominationEvent
 from db.schemas.team.team import TeamSchema
 
@@ -34,22 +42,14 @@ class TournamentManager:
         self.__criteria_stage_finished = "criteria stage finished"
 
     def start_group_stage(
-            self,
-            nomination_event_db: type(NominationEvent),
-            group_count: int
+        self, nomination_event_db: type(NominationEvent), group_count: int
     ):
         self.validate_group_count(group_count, nomination_event_db)
-        close_registration_nomination_event_db(
-            self.__db,
-            nomination_event_db
-       )
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
         start_group_stage_db(self.__db, nomination_event_db, group_count)
 
     def start_time_stage(self, nomination_event_db):
-        close_registration_nomination_event_db(
-            self.__db,
-            nomination_event_db
-        )
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
         start_time_stage_db(self.__db, nomination_event_db)
 
     def finish_time_stage(self, nomination_event_db):
@@ -63,24 +63,25 @@ class TournamentManager:
         self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
         finish_group_stage_db(self.__db, nomination_event_db)
 
-    def start_play_off_tournament(self, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]):
+    def start_play_off_tournament(
+        self, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]
+    ):
         start_play_off_tournament_db(self.__db, nomination_event_db, teams)
 
     def finish_play_off_stage(self, nomination_event_db):
         finish_play_off_stage_db(self.__db, nomination_event_db)
 
     def start_criteria_stage(self, nomination_event_db):
-        close_registration_nomination_event_db(
-            self.__db,
-            nomination_event_db
-        )
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
         start_criteria_stage_db(self.__db, nomination_event_db)
 
     def finish_criteria_stage(self, nomination_event_db):
         self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
         finish_criteria_stage_db(self.__db, nomination_event_db)
 
-    def validate_group_count(self, group_count: int, nomination_event_db: type(NominationEvent)):
+    def validate_group_count(
+        self, group_count: int, nomination_event_db: type(NominationEvent)
+    ):
         team_count = get_count_of_participants_of_tournament_db(nomination_event_db)
         max_group_amount = int(team_count / 2)
         if team_count <= 3 and group_count >= 2:
@@ -93,74 +94,95 @@ class TournamentManager:
     def raise_exception_if_group_count_wrong(self):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail={"error": self.__invalid_group_count_error}
+            detail={"error": self.__invalid_group_count_error},
         )
 
-    def raise_exception_if_not_all_matches_finished(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_not_all_matches_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         all_matches_finished = is_all_matches_finished_db(nomination_event_db)
         if not all_matches_finished:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__not_all_matches_finished_error}
+                detail={"error": self.__not_all_matches_finished_error},
             )
 
-    def raise_exception_if_group_stage_not_finished(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_group_stage_not_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         if not nomination_event_db.group_stage_finished:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__group_stage_not_finished_error}
+                detail={"error": self.__group_stage_not_finished_error},
             )
 
-    def raise_exception_if_group_stage_finished(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_group_stage_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         if nomination_event_db.group_stage_finished:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__group_stage_finished_error}
+                detail={"error": self.__group_stage_finished_error},
             )
 
     def raise_exception_if_teams_not_in_tournament(
-            self,
-            teams: list[TeamSchema],
-            nomination_event_db: type(NominationEvent)
+        self, teams: list[TeamSchema], nomination_event_db: type(NominationEvent)
     ):
-        teams_in_tournament = team_check_existence_in_tournament_db(teams, nomination_event_db)
+        teams_in_tournament = team_check_existence_in_tournament_db(
+            teams, nomination_event_db
+        )
         if not teams_in_tournament:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__wrong_teams_provided}
+                detail={"error": self.__wrong_teams_provided},
             )
 
-    def raise_exception_if_play_off_stage_started(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_play_off_stage_started(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         if nomination_event_db.bracket is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__play_off_stage_already_started}
+                detail={"error": self.__play_off_stage_already_started},
             )
 
-    def raise_exception_if_play_off_stage_not_started(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_play_off_stage_not_started(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         if nomination_event_db.bracket is None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__play_off_stage_not_started}
+                detail={"error": self.__play_off_stage_not_started},
             )
 
-    def raise_exception_if_play_off_stage_finished(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_play_off_stage_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         if nomination_event_db.play_off_stage_finished:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__play_off_stage_already_finished_error}
+                detail={"error": self.__play_off_stage_already_finished_error},
             )
 
-    def raise_exception_if_not_all_rounds_finished(self, nomination_event_db: type(NominationEvent)):
-        if not all([race_round_db.result is not None for race_round_db in nomination_event_db.race_rounds]):
+    def raise_exception_if_not_all_rounds_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
+        if not all(
+            [
+                race_round_db.result is not None
+                for race_round_db in nomination_event_db.race_rounds
+            ]
+        ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__not_all_race_rounds_finished}
+                detail={"error": self.__not_all_race_rounds_finished},
             )
 
-    def raise_exception_if_criteria_stage_finished(self, nomination_event_db: type(NominationEvent)):
+    def raise_exception_if_criteria_stage_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
         if nomination_event_db.criteria_stage_finished:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__criteria_stage_finished}
+                detail={"error": self.__criteria_stage_finished},
             )

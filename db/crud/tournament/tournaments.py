@@ -6,15 +6,22 @@ from db.models.group import Group
 from db.models.match import Match
 from db.models.nomination_event import NominationEvent
 from db.models.team import Team
-from db.schemas.group_tournament.get_groups_of_tournament import GetGroupsOfTournamentSchema
+from db.schemas.group_tournament.get_groups_of_tournament import (
+    GetGroupsOfTournamentSchema,
+)
 from db.schemas.group_tournament.group import GroupSchema
 from db.schemas.team.team import TeamSchema
 from db.schemas.team.team_get import TeamGetSchema
 
 
-def start_group_stage_db(db: Session, nomination_event_db: type(NominationEvent), group_count: int):
+def start_group_stage_db(
+    db: Session, nomination_event_db: type(NominationEvent), group_count: int
+):
     nomination_event_db.tournament_started = True
-    team_ids = set(team_participant_db.team_id for team_participant_db in nomination_event_db.team_participants)
+    team_ids = set(
+        team_participant_db.team_id
+        for team_participant_db in nomination_event_db.team_participants
+    )
     teams_db = db.query(Team).filter(Team.id.in_(team_ids)).all()
     groups = [Group() for i in range(group_count)]
     index = 0
@@ -31,10 +38,10 @@ def start_group_stage_db(db: Session, nomination_event_db: type(NominationEvent)
             if match_data[1] is None and match_data[0] is not None:
                 winner = match_data[0]
             match_db = Match(
-                match_queue_number=i+1,
+                match_queue_number=i + 1,
                 team1=match_data[0],
                 team2=match_data[1],
-                winner=winner
+                winner=winner,
             )
             group.matches.append(match_db)
             db.add(match_db)
@@ -45,7 +52,7 @@ def start_group_stage_db(db: Session, nomination_event_db: type(NominationEvent)
 
 
 def get_count_of_participants_of_tournament_db(
-        nomination_event_db: type(NominationEvent)
+    nomination_event_db: type(NominationEvent),
 ):
     count = len(nomination_event_db.team_participants)
     return count
@@ -60,9 +67,11 @@ def get_groups_of_tournament_db(nomination_event_db: type(NominationEvent)):
                     TeamGetSchema(
                         id=team_db.id,
                         name=team_db.name,
-                    ) for team_db in group_db.teams
-                ]
-            ) for group_db in nomination_event_db.groups
+                    )
+                    for team_db in group_db.teams
+                ],
+            )
+            for group_db in nomination_event_db.groups
         ]
     )
     return result
@@ -71,7 +80,11 @@ def get_groups_of_tournament_db(nomination_event_db: type(NominationEvent)):
 def is_all_matches_finished_db(nomination_event_db: type(NominationEvent)):
     for group in nomination_event_db.groups:
         for match in group.matches:
-            if match.last_result_creator is None and match.team1 is not None and match.team2 is not None:
+            if (
+                match.last_result_creator is None
+                and match.team1 is not None
+                and match.team2 is not None
+            ):
                 return False
     if nomination_event_db.bracket:
         for match in nomination_event_db.bracket.matches:
@@ -94,23 +107,26 @@ def finish_play_off_stage_db(db: Session, nomination_event_db: type(NominationEv
     db.commit()
 
 
-def start_play_off_tournament_db(db: Session, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]):
+def start_play_off_tournament_db(
+    db: Session, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]
+):
     team_score = {}
     for group in nomination_event_db.groups:
         for match in group.matches:
             if match.team1:
-                team_score[match.team1.id] = team_score.get(match.team1.id, 0) + match.team1_score
+                team_score[match.team1.id] = (
+                    team_score.get(match.team1.id, 0) + match.team1_score
+                )
             if match.team2:
-                team_score[match.team2.id] = team_score.get(match.team2.id, 0) + match.team2_score
+                team_score[match.team2.id] = (
+                    team_score.get(match.team2.id, 0) + match.team2_score
+                )
 
     received_team_ids = set([team.id for team in teams])
     teams_to_create_matches = sorted(
-        [
-            (k, team_score[k])
-            for k in team_score.keys() if k in received_team_ids
-        ],
+        [(k, team_score[k]) for k in team_score.keys() if k in received_team_ids],
         key=lambda item: item[1],
-        reverse=True
+        reverse=True,
     )
     team_count = 2
     while team_count < len(teams):
@@ -138,7 +154,7 @@ def start_play_off_tournament_db(db: Session, nomination_event_db: type(Nominati
 
         match_db = Match(
             team1_id=team1_id if team1_id is not None else None,
-            team2_id=team2_id if team2_id is not None else None
+            team2_id=team2_id if team2_id is not None else None,
         )
         match_db.bracket = bracket_db
         match_db.team1 = team_id_entity[team1_id] if team1_id is not None else None
@@ -161,9 +177,6 @@ def start_play_off_tournament_db(db: Session, nomination_event_db: type(Nominati
             tmp_matches.append(match_db)
         matches = tmp_matches.copy()
 
-
     db.add(bracket_db)
     db.add(nomination_event_db)
     db.commit()
-
-

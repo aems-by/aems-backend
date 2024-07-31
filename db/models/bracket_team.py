@@ -12,4 +12,6 @@ class BracketTeam(Base):
     team_id: Mapped[int] = mapped_column(ForeignKey("team.id"))
     bracket_id: Mapped[int] = mapped_column(ForeignKey("tournament_bracket.id"))
 
-    __table_args__ = (UniqueConstraint('team_id', 'bracket_id', name='_team_id__bracket_id'),)
+    __table_args__ = (
+        UniqueConstraint("team_id", "bracket_id", name="_team_id__bracket_id"),
+    )

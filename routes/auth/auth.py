@@ -13,9 +13,7 @@ auth = APIRouter(prefix=URLs.auth_prefix.value, tags=URLs.auth_tags.value)
 
 @auth.post(URLs.login.value)
 async def login(
-        response: Response,
-        user: UserLoginSchema,
-        db: Session = Depends(get_db)
+    response: Response, user: UserLoginSchema, db: Session = Depends(get_db)
 ) -> dict[str, str]:
     service = AuthService(db)
     return service.login(response, user)
@@ -23,9 +21,9 @@ async def login(
 
 @auth.post(URLs.logout.value)
 async def logout(
-        response: Response,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = AuthService(db)
     return service.logout(response, token)

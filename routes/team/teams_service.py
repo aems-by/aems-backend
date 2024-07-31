@@ -27,17 +27,20 @@ class TeamsService:
         self.__software_and_equipment_set_message = "software & equipment was set"
         self.__team_updated_message = "team updated"
 
-    def create_team(self, response, token: str, team: TeamCreateSchema) -> dict[str, str]:
+    def create_team(
+        self, response, token: str, team: TeamCreateSchema
+    ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
-
-        self.__team_manager.create(
-            team,
-            user_db
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
         )
+
+        self.__team_manager.create(team, user_db)
         return {"message": self.__team_created_message}
 
-    def list_by_owner(self, response: Response, token: str, offset: int, limit: int) -> list[TeamParticipantsSchema]:
+    def list_by_owner(
+        self, response: Response, token: str, offset: int, limit: int
+    ) -> list[TeamParticipantsSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
         if decoded_token.role == UserRole.admin:
             return self.__team_manager.list(offset, limit)
@@ -48,7 +51,9 @@ class TeamsService:
         self.__team_manager.raise_exception_if_name_invalid(team_data.new_name)
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_data.id)
-        self.__team_manager.raise_exception_if_owner_wrong(team_db, decoded_token.user_id)
+        self.__team_manager.raise_exception_if_owner_wrong(
+            team_db, decoded_token.user_id
+        )
         self.__team_manager.raise_exception_if_team_default(team_db.name)
 
         existing_team_db = get_team_by_name_db(self.__db, team_data.new_name)

@@ -3,7 +3,6 @@ from sqlalchemy.orm import sessionmaker
 
 from config import get_settings
 from db.models.user import User
-from db.models.group import Group
 from db.models.bracket import Bracket
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
@@ -21,7 +20,7 @@ from main import app
 settings = get_settings()
 
 
-SQLALCHEMY_DATABASE_URL =f"{settings.db}://{settings.db_user}:{settings.db_password}@{settings.db_host}/{settings.db_name}"
+SQLALCHEMY_DATABASE_URL = f"{settings.db}://{settings.db_user}:{settings.db_password}@{settings.db_host}/{settings.db_name}"
 
 
 engine = create_engine(
@@ -31,4 +30,3 @@ engine = create_engine(
 
 Session = sessionmaker(bind=engine)
 db = Session()
-

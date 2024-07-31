@@ -7,4 +7,3 @@ class AnnotationGetSchema(BaseModel):
 
     class Config:
         from_attributes = True
-

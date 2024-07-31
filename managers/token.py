@@ -43,7 +43,7 @@ class TokenManager:
             response.delete_cookie(key="token")
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                headers={'set-cookie': response.headers["set-cookie"]},
+                headers={"set-cookie": response.headers["set-cookie"]},
                 detail={"error": self.__token_not_found_error},
             )
         return token_db
@@ -52,12 +52,15 @@ class TokenManager:
         to_encode = {
             "user_id": user_id,
             "role": role,
-            "exp":
-                datetime.datetime.now(tz=datetime.timezone.utc) +
-                datetime.timedelta(days=self.__jwt_token_expiration_time),
-            "milliseconds": (round(time.time() * 1000) % 1000)
+            "exp": datetime.datetime.now(tz=datetime.timezone.utc)
+            + datetime.timedelta(days=self.__jwt_token_expiration_time),
+            "milliseconds": (round(time.time() * 1000) % 1000),
         }
-        token = jwt.encode(payload=to_encode, key=self.__jwt_token_secret, algorithm=self.__jwt_algorithm)
+        token = jwt.encode(
+            payload=to_encode,
+            key=self.__jwt_token_secret,
+            algorithm=self.__jwt_algorithm,
+        )
         self.save_token_db(token, user_id)
         return token
 
@@ -65,9 +68,7 @@ class TokenManager:
         token_db = self.get_or_raise_if_not_found(response, token)
         try:
             decoded = jwt.decode(
-                token,
-                key=self.__jwt_token_secret,
-                algorithms=[self.__jwt_algorithm]
+                token, key=self.__jwt_token_secret, algorithms=[self.__jwt_algorithm]
             )
         except jwt.exceptions.ExpiredSignatureError:
             response.delete_cookie(key="token")
@@ -75,21 +76,21 @@ class TokenManager:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail={"error": self.__token_expired_error},
-                headers={'set-cookie': response.headers["set-cookie"]}
+                headers={"set-cookie": response.headers["set-cookie"]},
             )
         except jwt.InvalidSignatureError:
             response.delete_cookie(key="token")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail={"error": self.__token_signature_error},
-                headers={'set-cookie': response.headers["set-cookie"]}
+                headers={"set-cookie": response.headers["set-cookie"]},
             )
         except DecodeError:
             response.delete_cookie(key="token")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail={"error": self.__invalid_token_error},
-                headers={'set-cookie': response.headers["set-cookie"]}
+                headers={"set-cookie": response.headers["set-cookie"]},
             )
 
         decoded = TokenDecodedSchema(**decoded)

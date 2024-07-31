@@ -1,5 +1,5 @@
 from typing import cast
-from db.database import *
+from db.database import SessionLocal
 from sqlalchemy import and_, not_
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
@@ -7,7 +7,6 @@ from itertools import combinations
 
 from db.models.event import Event
 from db.models.user import User
-from db.models.group import Group
 from db.models.bracket import Bracket
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
@@ -23,8 +22,12 @@ from db.models.race_round import RaceRound
 from db.models.annotations import Annotation
 from db.models.software import Software
 from db.models.equipment import Equipment
-from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
-from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
 from db.models.criteria import Criteria
 
 from db.schemas.nomination_event.nomination_event_type import NominationEventType

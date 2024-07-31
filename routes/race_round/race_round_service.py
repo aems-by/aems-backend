@@ -28,39 +28,40 @@ class RaceRoundService:
         self.__race_round_result_set_message = "Race round result set"
 
     def get_race_rounds(
-            self,
-            response: Response,
-            token: str,
-            nomination_event: TimeNominationEventSchema
+        self,
+        response: Response,
+        token: str,
+        nomination_event: TimeNominationEventSchema,
     ):
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
-                response,
-                token,
-                nomination_event
+                response, token, nomination_event
             )
+        )
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db,
-            user_db
+            nomination_event_db, user_db
         )
         return self.__race_round_manager.get_race_rounds(nomination_event_db)
 
-    def set_race_rounds(self, response: Response, token: str, race_round: RaceRoundSetSchema):
+    def set_race_rounds(
+        self, response: Response, token: str, race_round: RaceRoundSetSchema
+    ):
 
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = \
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response,
                 token,
-                race_round.nomination_event.to_nomination_event_schema()
+                race_round.nomination_event.to_nomination_event_schema(),
             )
-        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db,
-            user_db
         )
-        self.__nomination_event_manager.raise_exception_if_race_tournament_finished(nomination_event_db)
+        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
+            nomination_event_db, user_db
+        )
+        self.__nomination_event_manager.raise_exception_if_race_tournament_finished(
+            nomination_event_db
+        )
         race_round_db = self.__race_round_manager.get_race_round_by_id_or_raise_exception_if_not_found(
-            nomination_event_db,
-            race_round.race_round_id
+            nomination_event_db, race_round.race_round_id
         )
         self.__race_round_manager.set_race_round(race_round_db, race_round)
         return {"message": self.__race_round_result_set_message}

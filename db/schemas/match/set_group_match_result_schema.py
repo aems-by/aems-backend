@@ -1,6 +1,8 @@
 from pydantic import BaseModel, validator, field_validator
 
-from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
+from db.schemas.nomination_event.olympyc_nomination_event import (
+    OlympycNominationEventSchema,
+)
 
 
 class SetGroupMatchResultSchema(BaseModel):

@@ -10,6 +10,5 @@ class OlympycNominationEventSchema(BaseModel):
 
     def to_nomination_event_schema(self):
         return NominationEventSchema(
-            **self.model_dump(),
-            type=NominationEventType.olympyc
+            **self.model_dump(), type=NominationEventType.olympyc
         )

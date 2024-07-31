@@ -11,7 +11,7 @@ class RaceRoundSetSchema(RaceRoundSchema):
 
     @field_validator("result")
     def validate(cls, value):
-        pattern = r'^\d+:\d+\.\d+$'
+        pattern = r"^\d+:\d+\.\d+$"
         if not re.match(pattern, value):
             raise ValueError("Value error")
         return value

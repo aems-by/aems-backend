@@ -1,7 +1,9 @@
 from pydantic import BaseModel
 
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.team_participant.team_participant_append import TeamParticipantAppendSchema
+from db.schemas.team_participant.team_participant_append import (
+    TeamParticipantAppendSchema,
+)
 
 
 class TeamParticipantNominationEventAppendSchema(BaseModel):
@@ -13,6 +15,5 @@ class TeamParticipantNominationEventAppendSchema(BaseModel):
         return NominationEventSchema(
             event_id=self.nomination_event.event_id,
             nomination_id=self.nomination_event.nomination_id,
-            type=self.nomination_event.type
+            type=self.nomination_event.type,
         )
-

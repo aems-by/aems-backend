@@ -1,6 +1,8 @@
 from pydantic import BaseModel
 
-from db.schemas.nomination_event.criteria_nomination_event import CriteriaNominationEventSchema
+from db.schemas.nomination_event.criteria_nomination_event import (
+    CriteriaNominationEventSchema,
+)
 
 
 class CriteriaSetResultSchema(BaseModel):

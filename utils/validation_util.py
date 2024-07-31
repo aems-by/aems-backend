@@ -14,12 +14,19 @@ class Validator:
         self.__db = db
 
     def validate_user_entity_ownership(
-            self,
-            decoded_token: TokenDecodedSchema,
-            team_db: type(Team),
-            event_db: type(Event)
+        self,
+        decoded_token: TokenDecodedSchema,
+        team_db: type(Team),
+        event_db: type(Event),
     ):
-        if decoded_token.role == UserRole.specialist or decoded_token.role == UserRole.judge:
-            self.__team_manager.raise_exception_if_owner_wrong(team_db, decoded_token.user_id)
+        if (
+            decoded_token.role == UserRole.specialist
+            or decoded_token.role == UserRole.judge
+        ):
+            self.__team_manager.raise_exception_if_owner_wrong(
+                team_db, decoded_token.user_id
+            )
         if decoded_token.role == UserRole.judge:
-            self.__event_manager.raise_exception_if_owner_wrong(event_db, decoded_token.user_id)
+            self.__event_manager.raise_exception_if_owner_wrong(
+                event_db, decoded_token.user_id
+            )

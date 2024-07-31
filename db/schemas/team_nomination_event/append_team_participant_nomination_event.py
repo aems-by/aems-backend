@@ -17,5 +17,5 @@ class AppendTeamParticipantNominationEventSchema(BaseModel):
         return NominationEventSchema(
             event_name=self.event_name,
             nomination_name=self.nomination_name,
-            type=self.nomination_event_type
+            type=self.nomination_event_type,
         )

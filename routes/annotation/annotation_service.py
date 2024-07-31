@@ -25,9 +25,14 @@ class AnnotationService:
 
     def get_annotations(self, offset: int, limit: int) -> list[AnnotationGetSchema]:
         nominations_db = get_annotations_db(self.__db, offset, limit)
-        return [AnnotationGetSchema.from_orm(nomination_db) for nomination_db in nominations_db]
+        return [
+            AnnotationGetSchema.from_orm(nomination_db)
+            for nomination_db in nominations_db
+        ]
 
-    def create_annotation(self, response: Response, token: str, annotation_data: AnnotationCreateSchema):
+    def create_annotation(
+        self, response: Response, token: str, annotation_data: AnnotationCreateSchema
+    ):
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
@@ -36,23 +41,35 @@ class AnnotationService:
         self.__annotation_manager.create(decoded_token.user_id, annotation_data)
         return {"message": self.__annotation_created_message}
 
-    def update_annotation(self, response: Response, token: str, annotation_data: AnnotationUpdateSchema):
+    def update_annotation(
+        self, response: Response, token: str, annotation_data: AnnotationUpdateSchema
+    ):
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        annotation_db = self.__annotation_manager.get_by_id_and_user_id(annotation_data.id, decoded_token.user_id)
+        annotation_db = self.__annotation_manager.get_by_id_and_user_id(
+            annotation_data.id, decoded_token.user_id
+        )
         self.__annotation_manager.raise_exception_if_not_found(annotation_db)
 
-        annotation_with_new_text_db = self.__annotation_manager.get_by_text(annotation_data.new_text)
-        self.__annotation_manager.raise_exception_if_text_taken(annotation_with_new_text_db)
+        annotation_with_new_text_db = self.__annotation_manager.get_by_text(
+            annotation_data.new_text
+        )
+        self.__annotation_manager.raise_exception_if_text_taken(
+            annotation_with_new_text_db
+        )
         self.__annotation_manager.update(annotation_db, annotation_data)
         return {"message": self.__annotation_updated_message}
 
-    def delete_annotation(self, response: Response, token: str, annotation_data: AnnotationDeleteSchema):
+    def delete_annotation(
+        self, response: Response, token: str, annotation_data: AnnotationDeleteSchema
+    ):
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        annotation_db = self.__annotation_manager.get_by_id_and_user_id(annotation_data.id, decoded_token.user_id)
+        annotation_db = self.__annotation_manager.get_by_id_and_user_id(
+            annotation_data.id, decoded_token.user_id
+        )
         self.__annotation_manager.raise_exception_if_not_found(annotation_db)
 
         self.__annotation_manager.delete(annotation_db)

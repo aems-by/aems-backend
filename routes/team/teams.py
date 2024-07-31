@@ -16,10 +16,10 @@ teams = APIRouter(prefix=URLs.team_prefix.value, tags=URLs.team_tags.value)
 
 @teams.post(URLs.teams.value)
 async def create_team(
-        response: Response,
-        team: TeamCreateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    team: TeamCreateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = TeamsService(db)
     return service.create_team(response, token, team)
@@ -27,11 +27,11 @@ async def create_team(
 
 @teams.get(URLs.teams.value)
 async def get_teams(
-        response: Response,
-        offset: Annotated[int, Query(gte=0, lt=50)] = 0,
-        limit: Annotated[int, Query(lt=50, gt=0)] = 10,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    offset: Annotated[int, Query(gte=0, lt=50)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 10,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> list[TeamParticipantsSchema]:
     service = TeamsService(db)
     return service.list_by_owner(response, token, offset, limit)
@@ -39,10 +39,10 @@ async def get_teams(
 
 @teams.put(URLs.teams.value)
 async def update_team(
-        response: Response,
-        team_data: TeamUpdateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    team_data: TeamUpdateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ):
     service = TeamsService(db)
     return service.update(response, token, team_data)

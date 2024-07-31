@@ -16,9 +16,9 @@ annotation = APIRouter(prefix="/api/annotation", tags=["annotation"])
 
 @annotation.get("/read")
 async def read_annotations(
-        offset: Annotated[int, Query(gte=0)] = 0,
-        limit : Annotated[int, Query(lt=50)] = 49,
-        db: Session = Depends(get_db)
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50)] = 49,
+    db: Session = Depends(get_db),
 ) -> list[AnnotationGetSchema]:
     service = AnnotationService(db)
     return service.get_annotations(offset, limit)
@@ -26,10 +26,10 @@ async def read_annotations(
 
 @annotation.post("/create")
 async def create_annotation(
-        response: Response,
-        annotation_data:AnnotationCreateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    annotation_data: AnnotationCreateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = AnnotationService(db)
     return service.create_annotation(response, token, annotation_data)
@@ -37,10 +37,10 @@ async def create_annotation(
 
 @annotation.patch("/update")
 async def update_annotation(
-        response: Response,
-        annotation_data: AnnotationUpdateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    annotation_data: AnnotationUpdateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = AnnotationService(db)
     return service.update_annotation(response, token, annotation_data)
@@ -48,10 +48,10 @@ async def update_annotation(
 
 @annotation.delete("/delete")
 async def delete_annotation(
-        response: Response,
-        annotation_data: AnnotationDeleteSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    annotation_data: AnnotationDeleteSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = AnnotationService(db)
     return service.delete_annotation(response, token, annotation_data)

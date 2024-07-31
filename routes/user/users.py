@@ -16,9 +16,9 @@ users = APIRouter(prefix=URLs.user_prefix.value, tags=URLs.user_tags.value)
 
 @users.get(URLs.profile.value)
 async def get_my_profile(
-        response: Response,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ) -> UserSchema:
     service = UsersService(db)
     return service.get_user_data(response, token)
@@ -26,9 +26,9 @@ async def get_my_profile(
 
 @users.get(URLs.users.value)
 async def list_users(
-        response: Response,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ):
     service = UsersService(db)
     return service.list(response, token)
@@ -36,10 +36,11 @@ async def list_users(
 
 @users.patch(URLs.profile.value)
 async def edit_profile(
-        response: Response,
-        user_data: EditUserSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)):
+    response: Response,
+    user_data: EditUserSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
     service = UsersService(db)
     return service.edit_user_data(response, token, user_data)
 
@@ -63,10 +64,10 @@ async def create_super_admin(db: Session = Depends(get_db)):
 
 @users.post(URLs.create_user.value)
 async def create_user(
-        response: Response,
-        user: UserCreateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    user: UserCreateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ):
     service = UsersService(db)
     return service.create_user(response, user, token)

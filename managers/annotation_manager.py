@@ -2,8 +2,13 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
-from db.crud.annotation.annotation import get_annotation_by_name_db, create_annotation_db, get_annotation_by_id_db, \
-    update_annotation_db, delete_annotation_db
+from db.crud.annotation.annotation import (
+    get_annotation_by_name_db,
+    create_annotation_db,
+    get_annotation_by_id_db,
+    update_annotation_db,
+    delete_annotation_db,
+)
 from db.models.annotations import Annotation
 from db.schemas.annotation.annotation_create import AnnotationCreateSchema
 from db.schemas.annotation.annotation_update import AnnotationUpdateSchema
@@ -27,7 +32,9 @@ class AnnotationManager:
     def create(self, user_id: int, annotation_data: AnnotationCreateSchema):
         create_annotation_db(self.__db, user_id, annotation_data)
 
-    def update(self, annotation_db: Annotation, annotation_data: AnnotationUpdateSchema):
+    def update(
+        self, annotation_db: Annotation, annotation_data: AnnotationUpdateSchema
+    ):
         update_annotation_db(self.__db, annotation_db, annotation_data)
 
     def delete(self, annotation_db: Annotation):
@@ -37,12 +44,12 @@ class AnnotationManager:
         if annotation_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__annotation_name_taken_error}
+                detail={"error": self.__annotation_name_taken_error},
             )
 
     def raise_exception_if_not_found(self, annotation_db: Annotation | None):
         if annotation_db is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": self.__annotation_not_found_error}
+                detail={"error": self.__annotation_not_found_error},
             )
