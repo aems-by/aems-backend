@@ -90,13 +90,7 @@ def get_nomination_event_criteria_results(db: Session, nomination_event_db: type
 
     team_to_criteria_team = {}
 
-    total_data = {}
-
     for criteria_team_db in criterias_teams_db:
-
-        total_data[criteria_id_to_criteria_db[criteria_team_db.criteria_id].name] =\
-            total_data.get(criteria_id_to_criteria_db[criteria_team_db.criteria_id].name, 0) + \
-            (criteria_team_db.score if criteria_team_db.score is not None else 0)
 
         team_to_criteria_team[team_id_to_team_db[criteria_team_db.team_id]] = \
             team_to_criteria_team.get(team_id_to_team_db[criteria_team_db.team_id], []) +\
@@ -141,7 +135,18 @@ def get_nomination_event_criteria_results(db: Session, nomination_event_db: type
             }
         )
 
+    total_data = []
+
+    for item in team_data:
+        total_data.append(
+            {
+                "team_data": item["team_data"],
+                "participant_data": item["participant_data"],
+                "total_score": sum([criteria.score for criteria in item["criterias"]])
+            }
+        )
+
     return {
         "team_data": team_data,
-        "total_data": total_data#todo for each participant
+        "total_data": total_data
     }
