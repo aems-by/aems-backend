@@ -143,5 +143,5 @@ def get_nomination_event_criteria_results(db: Session, nomination_event_db: type
 
     return {
         "team_data": team_data,
-        "total_data": total_data
+        "total_data": total_data#todo for each participant
     }
