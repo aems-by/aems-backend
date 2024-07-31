@@ -1,12 +1,9 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.race_round.race_round_create import RaceRoundSetSchema
-from db.schemas.race_round.race_round_update import RaceRoundUpdateSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.race_round.race_round_service import RaceRoundService
 from urls import URLs

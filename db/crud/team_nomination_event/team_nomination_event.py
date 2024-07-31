@@ -29,5 +29,5 @@ def get_nomination_event_teams_db(db: Session, nomination_event_db: type(Nominat
         for team_id in
         db.query(TeamParticipant.team_id).filter(TeamParticipant.id.in_(set_team_participant_ids)).all()
     )
-    teams_db = db.query(Team).filter(Team.id.in_(team_ids))
+    teams_db = db.query(Team).filter(Team.id.in_(team_ids)).all()
     return teams_db
