@@ -1,23 +1,14 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
-from starlette.responses import Response
 
 from db.crud.race_round.race_round import (
-    get_race_rounds_db,
     set_race_round_result_db,
     get_race_rounds_full_info_db,
 )
-from db.crud.team_nomination_event.team_nomination_event import (
-    get_nomination_event_teams_db,
-)
 from db.models.nomination_event import NominationEvent
-from db.models.participant import Participant
 from db.models.race_round import RaceRound
-from db.models.team import Team
-from db.schemas.race_round.race_round_result import RaceRoundResultSchema
 from db.schemas.race_round.race_round_create import RaceRoundSetSchema
-from db.schemas.race_round.race_round_update import RaceRoundUpdateSchema
 
 
 class RaceRoundManager:
