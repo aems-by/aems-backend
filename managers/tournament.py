@@ -31,6 +31,7 @@ class TournamentManager:
         self.__play_off_stage_already_finished_error = "play off stage already finished"
         self.__play_off_stage_not_started = "play off stage not started"
         self.__not_all_race_rounds_finished = "not all race_rounds_finished"
+        self.__criteria_stage_finished = "criteria stage finished"
 
     def start_group_stage(
             self,
@@ -155,4 +156,11 @@ class TournamentManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__not_all_race_rounds_finished}
+            )
+
+    def raise_exception_if_criteria_stage_finished(self, nomination_event_db: type(NominationEvent)):
+        if nomination_event_db.criteria_stage_finished:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__criteria_stage_finished}
             )

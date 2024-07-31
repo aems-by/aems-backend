@@ -4,6 +4,7 @@ from db.schemas.nomination_event.criteria_nomination_event import CriteriaNomina
 from db.schemas.nomination_event.olympyc_nomination_event import OlympycNominationEventSchema
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
+from managers.criteria_manager import CriteriaManager
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.nomination_event import NominationEventManager
@@ -27,6 +28,7 @@ class TournamentService:
         self.__tournament_manager = TournamentManager(db)
         self.__team_manager = TeamManager(db)
         self.__user_manager = UserManager(db)
+        self.__criteria_manager = CriteriaManager(db)
 
         self.__validator = Validator(db)
         self.__retriever = Retriever(db)
@@ -159,5 +161,7 @@ class TournamentService:
                 token,
                 nomination_event
             )
+        self.__nomination_event_manager.raise_exception_if_tournament_not_started(nomination_event_db)
+        self.__criteria_manager.raise_exception_if_not_all_criterias_set(nomination_event_db)
         self.__tournament_manager.finish_criteria_stage(nomination_event_db)
         return {"message": self.__criteria_tournament_finished}

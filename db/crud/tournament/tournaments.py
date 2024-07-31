@@ -81,12 +81,14 @@ def is_all_matches_finished_db(nomination_event_db: type(NominationEvent)):
 
 
 def finish_group_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
+    nomination_event_db.tournament_started = False
     nomination_event_db.group_stage_finished = True
     db.add(nomination_event_db)
     db.commit()
 
 
 def finish_play_off_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
+    nomination_event_db.tournament_started = False
     nomination_event_db.play_off_stage_finished = True
     db.add(nomination_event_db)
     db.commit()

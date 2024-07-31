@@ -30,6 +30,7 @@ class NominationEvent(Base):
     group_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     play_off_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     race_round_stage_finished: bool = Column(Boolean, nullable=False, default=False)
+    criteria_stage_finished: bool = Column(Boolean, nullable=False, default=False)
 
     groups: Mapped[list["Group"]] = relationship(
         "Group",
