@@ -32,6 +32,7 @@ class UserManager:
         self.__educational_institution_is_none_error = (
             "educational institution cannot be none for non judge user"
         )
+        self.__passwords_dont_match_error = "passwords dont match"
 
     def list(self):
         users_db = get_users_db(self.__db)
@@ -67,7 +68,19 @@ class UserManager:
     def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         if self.get_user_by_id_or_raise_if_not_found(user_id).email != user_data.email:
             self.raise_exception_if_email_taken(user_data)
+        self.raise_exception_if_passwords_dont_match(
+            user_data.password, user_data.password_retyped
+        )
         edit_user_data_db(self.__db, user_data, user_id)
+
+    def raise_exception_if_passwords_dont_match(
+        self, password: str, password_retyped: str
+    ):
+        if password != password_retyped:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__passwords_dont_match_error},
+            )
 
     def raise_exception_if_email_taken(self, user: UserSchema | EditUserSchema):
         user_db = get_user_by_email_db(self.__db, user.email)
