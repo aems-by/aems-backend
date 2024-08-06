@@ -33,6 +33,7 @@ class UserManager:
             "educational institution cannot be none for non judge user"
         )
         self.__passwords_dont_match_error = "passwords dont match"
+        self.__current_password_is_none_error = "current password is missed"
 
     def list(self):
         users_db = get_users_db(self.__db)
@@ -68,10 +69,23 @@ class UserManager:
     def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         if self.get_user_by_id_or_raise_if_not_found(user_id).email != user_data.email:
             self.raise_exception_if_email_taken(user_data)
-        self.raise_exception_if_passwords_dont_match(
-            user_data.password, user_data.password_retyped
-        )
-        edit_user_data_db(self.__db, user_data, user_id)
+        update_user_password = False
+        if user_data.new_password:
+            self.raise_exception_if_current_password_is_none(user_data.current_password)
+            self.raise_exception_if_passwords_dont_match(
+                user_data.new_password, user_data.new_password_retyped
+            )
+            user_db = self.get_user_by_id_or_raise_if_not_found(user_id)
+            self.check_user_password(user_db, user_data.current_password)
+            update_user_password = True
+        edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+
+    def raise_exception_if_current_password_is_none(self, current_password: str):
+        if not current_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": self.__current_password_is_none_error},
+            )
 
     def raise_exception_if_passwords_dont_match(
         self, password: str, password_retyped: str

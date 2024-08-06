@@ -48,16 +48,15 @@ def get_user_by_id_db(db: Session, user_id: int) -> type(User) | None:
         return user_db
 
 
-def edit_user_data_db(db: Session, user_data: EditUserSchema, user_id: int):
+def edit_user_data_db(
+    db: Session, user_data: EditUserSchema, user_id: int, update_user_password: bool
+):
     user_db = (
         db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
     )
     user_db.email = user_data.email if user_data.email else user_db.email
-    user_db.hashed_password = (
-        pwd_context.hash(user_data.password)
-        if user_data.password
-        else user_db.hashed_password
-    )
+    if update_user_password:
+        user_db.hashed_password = pwd_context.hash(user_data.new_password)
     user_db.first_name = (
         user_data.first_name if user_data.first_name else user_db.first_name
     )
