@@ -15,12 +15,15 @@ from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_role import UserRole
+from managers.cypher_manager import CypherManager
 
 
 class UserManager:
 
     def __init__(self, db: Session):
         self.__db = db
+
+        self.__cypher_manager = CypherManager()
 
         self.__wrong_secret_error = "wrong secret"
         self.__email_taken_error = "email taken"
@@ -71,6 +74,17 @@ class UserManager:
             self.raise_exception_if_email_taken(user_data)
         update_user_password = False
         if user_data.new_password:
+
+            user_data.new_password = self.__cypher_manager.decrypt_password(
+                user_data.new_password
+            )
+            user_data.current_password = self.__cypher_manager.decrypt_password(
+                user_data.current_password
+            )
+            user_data.new_password_retyped = self.__cypher_manager.decrypt_password(
+                user_data.new_password_retyped
+            )
+
             self.raise_exception_if_current_password_is_none(user_data.current_password)
             self.raise_exception_if_passwords_dont_match(
                 user_data.new_password, user_data.new_password_retyped

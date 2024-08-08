@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
+
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from config import get_settings
 from db.schemas.user.user_login import UserLoginSchema
+from managers.cypher_manager import CypherManager
 from managers.token import TokenManager
 from managers.user import UserManager
-
 
 settings = get_settings()
 
@@ -16,6 +17,7 @@ class AuthService:
         self.__db = db
         self.__user_manager = UserManager(self.__db)
         self.__token_manager = TokenManager(self.__db)
+        self.__cypher_manager = CypherManager()
 
         self.__logged_in_message = "logged in"
         self.__logged_out_message = "logged out"
@@ -23,6 +25,9 @@ class AuthService:
     def login(self, response: Response, user_login: UserLoginSchema) -> dict[str, str]:
         user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(
             user_login.email
+        )
+        user_login.password = self.__cypher_manager.decrypt_password(
+            user_login.password
         )
         self.__user_manager.check_user_password(user_db, user_login.password)
         token = self.__token_manager.generate_token(user_db.id, user_db.role)

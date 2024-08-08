@@ -1,7 +1,6 @@
 import os
 
 from fastapi import HTTPException
-from fpdf import FPDF, fpdf
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
