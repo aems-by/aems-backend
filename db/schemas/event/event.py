@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 class EventSchema(BaseModel):
     id: int
     name: str = Field(min_length=5)
-    date: str = "2011-08-12T20:17:46.384+02:00"
+    date: str = "2011-08-12T20:17:46.384Z"
 
     class Config:
         from_attributes = True
