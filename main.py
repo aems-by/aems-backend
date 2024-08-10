@@ -1,3 +1,8 @@
+import logging
+from contextlib import asynccontextmanager
+
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,36 +27,54 @@ from routes.team_participant_nomination_event.team_participant_nomination_event 
 from routes.tournaments.tournaments import tournaments
 from routes.user.users import users
 
-from db.models.event import Event
-from db.models.user import User
-from db.models.group import Group
-from db.models.bracket import Bracket
-from db.models.nominatuin_event_judge import NominationEventJudge
-from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
-from db.models.team_participant import TeamParticipant
-from db.models.token import Token
-from db.models.team import Team
-from db.models.participant import Participant
-from db.models.group_team import GroupTeam
-from db.models.bracket_team import BracketTeam
-from db.models.match import Match
-from db.models.race_round import RaceRound
 from db.models.annotations import Annotation
-from db.models.software import Software
+from db.models.bracket import Bracket
+from db.models.bracket_team import BracketTeam
+from db.models.criteria import Criteria
+from db.models.criteria_team import CriteriaTeam
 from db.models.equipment import Equipment
-from db.models.team_participant_nomination_event_software import (
-    TeamParticipantNominationEventSoftware,
-)
+from db.models.event import Event
+from db.models.group import Group
+from db.models.group_team import GroupTeam
+from db.models.match import Match
+from db.models.nomination import Nomination
+from db.models.nomination_event import NominationEvent
+from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.participant import Participant
+from db.models.race_round import RaceRound
+from db.models.software import Software
+from db.models.team import Team
+from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.models.team_participant_nomination_event_equipment import (
     TeamParticipantNominationEventEquipment,
 )
-from db.models.criteria import Criteria
-from db.models.criteria_team import CriteriaTeam
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
+from db.models.token import Token
+from db.models.user import User
+
 
 settings = get_settings()
+log = logging.getLogger("uvicorn")
 
 
-app = FastAPI()
+def run_migrations():
+    alembic_cfg = Config("alembic.ini")
+    command.upgrade(alembic_cfg, "head")
+
+
+@asynccontextmanager
+async def lifespan(app_: FastAPI):
+    log.info("Starting up...")
+    log.info("run alembic upgrade head...")
+    run_migrations()
+    yield
+    log.info("Shutting down...")
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 database.Base.metadata.create_all(bind=database.engine)
@@ -73,15 +96,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-# @app.exception_handler(RequestValidationError)
-# async def validation_exception_handler(request: Request, exc: RequestValidationError):
-#     details = exc.errors()
-#     return JSONResponse(
-#         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-#         content=jsonable_encoder({"detail": {"error": details[0]['msg']}}),
-#     )
 
 
 @app.get("/")

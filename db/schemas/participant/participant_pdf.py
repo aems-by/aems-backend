@@ -8,7 +8,7 @@ class ParticipantPDFSchema(BaseModel):
     second_name: str
     third_name: str | None
     region: str
-    birth_date: datetime.date
+    birth_date: str
     educational_institution: str
     additional_educational_institution: str | None
     supervisor_first_name: str
