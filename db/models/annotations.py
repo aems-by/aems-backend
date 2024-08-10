@@ -15,7 +15,7 @@ class Annotation(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    text = Column(String, unique=True)
+    text = Column(String, unique=True, nullable=False)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
     owner: Mapped["User"] = relationship("User", back_populates="annotations")
