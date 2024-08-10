@@ -17,7 +17,7 @@ class Software(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    software = Column(String, unique=True, nullable=False)
+    software = Column(String, unique=True, nullable=True)
 
     team_participants_nomination_events: Mapped[
         list["TeamParticipantNominationEvent"]
