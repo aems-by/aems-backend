@@ -22,7 +22,7 @@ class Participant(Base):
     second_name: str = Column(String, nullable=False)
     third_name: str = Column(String, nullable=True)
     region: str = Column(String, nullable=False)
-    birth_date = Column(Date, nullable=False)
+    birth_date = Column(String, nullable=False)
     educational_institution: str = Column(String, nullable=False)
     additional_educational_institution: str = Column(String, nullable=True)
     supervisor_first_name: str = Column(String, nullable=False)

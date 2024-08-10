@@ -17,7 +17,7 @@ class Event(Base):
     name: str = Column(String, unique=True)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-    date: Date = Column(Date, nullable=False, default="2003-05-19")
+    date: Date = Column(String, nullable=False)
 
     owner: Mapped[list["User"]] = relationship("User", back_populates="events")
     nominations: Mapped[list["Nomination"]] = relationship(
