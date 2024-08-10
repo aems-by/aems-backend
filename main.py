@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from alembic import command
@@ -57,24 +58,8 @@ from db.models.user import User
 
 
 settings = get_settings()
-log = logging.getLogger("uvicorn")
 
-
-def run_migrations():
-    alembic_cfg = Config("alembic.ini")
-    command.upgrade(alembic_cfg, "head")
-
-
-@asynccontextmanager
-async def lifespan(app_: FastAPI):
-    log.info("Starting up...")
-    log.info("run alembic upgrade head...")
-    run_migrations()
-    yield
-    log.info("Shutting down...")
-
-
-app = FastAPI(lifespan=lifespan)
+app = FastAPI()
 
 
 database.Base.metadata.create_all(bind=database.engine)
@@ -119,3 +104,7 @@ app.include_router(match)
 app.include_router(race_rounds)
 app.include_router(annotation)
 app.include_router(criteria)
+
+if __name__ == "__main__":
+    os.system("alembic upgrade head")
+    os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
