@@ -19,7 +19,7 @@ class Team(Base):
     __tablename__ = "team"
 
     id: int = Column(Integer, primary_key=True)
-    name: str = Column(String, unique=True, nullable=True)
+    name: str = Column(String, unique=True, nullable=False)
 
     creator_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 
