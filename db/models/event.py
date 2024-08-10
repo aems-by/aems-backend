@@ -14,7 +14,7 @@ class Event(Base):
     __tablename__ = "event"
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
-    name: str = Column(String, unique=True)
+    name: str = Column(String, unique=True, nullable=False)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
     date: str = Column(String, nullable=False)
