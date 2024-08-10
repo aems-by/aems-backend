@@ -18,7 +18,7 @@ jobs:
           docker login -u $DOCKER_USER -p $DOCKER_PASSWORD
       - name: rsa_keys
         run: |
-          echo ${{ secrets.PUBLIC_RSA_KEY }} > public.pem && echo ${{ secrets.PRIVATE_RSA_KEY }} > private.pem
+          touch public.pem && touch private.pem && echo ${{ secrets.PUBLIC_RSA_KEY }} > public.pem && echo ${{ secrets.PRIVATE_RSA_KEY }} > private.pem
       - name: docker build
         run: |
           docker build . -t 1akiaki1/tournament_backend
