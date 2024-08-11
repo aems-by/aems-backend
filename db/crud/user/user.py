@@ -2,10 +2,11 @@ from typing import cast
 
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, and_
 from db.models.user import User
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user_create import UserCreateSchema
+from db.schemas.user.user_role import UserRole
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -28,9 +29,34 @@ def create_user_db(db: Session, user: UserCreateSchema) -> type(User):
     return user_db
 
 
-def get_users_db(db: Session):
-    users_db = db.query(User).all()
+def get_users_db(db: Session, offset: int, limit: int):
+    users_db = db.query(User).offset(offset).limit(limit).all()
     return users_db
+
+
+def get_judges_db(db: Session, offset: int, limit: int):
+    judges_db = (
+        db.query(User)
+        .filter(cast("ColumnElement[bool]", User.role == UserRole.judge))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return judges_db
+
+
+def get_judges_by_ids_db(db: Session, judges_ids: list[int]):
+    judges_db = (
+        db.query(User)
+        .filter(
+            and_(
+                cast("ColumnElement[bool]", User.role == UserRole.judge),
+                User.id.in_(judges_ids),
+            )
+        )
+        .all()
+    )
+    return judges_db
 
 
 def get_user_by_email_db(db: Session, email: str) -> type(User) | None:

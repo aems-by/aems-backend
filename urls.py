@@ -102,6 +102,7 @@ class URLs(Enum):
     users = "/users"
     create_admin = "/create_admin"
     create_user = "/create_user"
+    get_judges = "/judges"
 
     # criteria
     criteria = "/api/criteria"

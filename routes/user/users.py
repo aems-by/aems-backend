@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -27,11 +29,25 @@ async def get_my_profile(
 @users.get(URLs.users.value)
 async def list_users(
     response: Response,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.list(response, token)
+    return service.list(response, token, offset, limit)
+
+
+@users.get(URLs.get_judges.value)
+async def list_judges(
+    response: Response,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.get_judges(response, token, offset, limit)
 
 
 @users.patch(URLs.profile.value)
