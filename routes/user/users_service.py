@@ -35,9 +35,15 @@ class UsersService:
         self.__token_manager.get_or_raise_if_not_found(response, token)
         return user_db
 
-    def list(self, response: Response, token: str) -> list[UserSchema]:
+    def list(
+        self, response: Response, token: str, offset: int, limit: int
+    ) -> list[UserSchema]:
         self.__token_manager.decode_token(token, response)
-        return self.__user_manager.list()
+        return self.__user_manager.list(offset, limit)
+
+    def get_judges(self, response: Response, token: str, offset: int, limit: int):
+        self.__token_manager.decode_token(token, response)
+        return self.__user_manager.get_judges(offset, limit)
 
     def edit_user_data(self, response: Response, token: str, user_data: EditUserSchema):
         decoded_token = self.__token_manager.decode_token(token, response)

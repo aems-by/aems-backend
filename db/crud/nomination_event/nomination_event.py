@@ -81,6 +81,7 @@ def append_event_nomination_db(
     nomination_db: type(Nomination),
     event_db: type(Event),
     user_db: type(User),
+    judges_db: list[User],
     type_: NominationEventType,
     race_round_amount: int | None,
     criterias,
@@ -93,6 +94,7 @@ def append_event_nomination_db(
         race_round_amount=race_round_amount,
     )
     nomination_event_db.judges.append(user_db)
+    nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
     db.commit()
     db.refresh(nomination_event_db)

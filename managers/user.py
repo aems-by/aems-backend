@@ -9,11 +9,14 @@ from db.crud.user.user import (
     create_user_db,
     pwd_context,
     edit_user_data_db,
+    get_judges_db,
+    get_judges_by_ids_db,
 )
 from db.models.user import User
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
+from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_role import UserRole
 from managers.cypher_manager import CypherManager
 
@@ -37,10 +40,13 @@ class UserManager:
         )
         self.__passwords_dont_match_error = "passwords dont match"
         self.__current_password_is_none_error = "current password is missed"
+        self.__judges_not_found_error = (
+            "one or more judges presented in judges_ids not found"
+        )
 
-    def list(self):
-        users_db = get_users_db(self.__db)
-        users = [UserSchema.from_orm(user_db) for user_db in users_db]
+    def list(self, offset: int, limit: int):
+        users_db = get_users_db(self.__db, offset, limit)
+        users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
     def get_user_by_id_or_raise_if_not_found(self, user_id: int) -> type(User):
@@ -93,6 +99,22 @@ class UserManager:
             self.check_user_password(user_db, user_data.current_password)
             update_user_password = True
         edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+
+    def get_judges(self, offset: int, limit: int):
+        judges_db = get_judges_db(self.__db, offset, limit)
+        judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]
+        return judges
+
+    def get_judges_by_ids(self, judges_ids):
+        judges_db = get_judges_by_ids_db(self.__db, judges_ids)
+        return judges_db
+
+    def raise_exception_if_judges_not_found(self, judges_db, judges_ids):
+        if len(judges_db) != len(judges_ids):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__judges_not_found_error},
+            )
 
     def raise_exception_if_current_password_is_none(self, current_password: str):
         if not current_password:

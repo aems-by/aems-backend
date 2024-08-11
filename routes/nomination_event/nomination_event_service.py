@@ -106,6 +106,12 @@ class NominationEventService:
         self.__nomination_event_manager.raise_exception_if_exists(
             event_db, nomination_db, nomination_event.type
         )
+
+        judges_db = self.__user_manager.get_judges_by_ids(nomination_event.judges_ids)
+        self.__user_manager.raise_exception_if_judges_not_found(
+            judges_db, nomination_event.judges_ids
+        )
+
         if nomination_event.type == NominationEventType.time:
             self.__nomination_event_manager.raise_exception_if_nomination_event_time_race_round_amount_invalid(
                 nomination_event.race_round_amount
@@ -116,6 +122,7 @@ class NominationEventService:
             nomination_db,
             event_db,
             user_db,
+            judges_db,
             nomination_event.type,
             nomination_event.race_round_amount,
             nomination_event.criterias,
