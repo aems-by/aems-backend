@@ -2,7 +2,6 @@ from typing import cast
 
 from sqlalchemy import and_, ColumnElement
 from sqlalchemy.orm import Session
-
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
 from db.models.event import Event
@@ -262,7 +261,9 @@ def finish_event_nomination_registration_db(
     db.commit()
 
 
-def delete_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
+def delete_nomination_event_db(
+    db: Session, nomination_event_db: type(NominationEvent)
+):  # todo fix with software and equipment
 
     judges_ids = set(judge_db.id for judge_db in nomination_event_db.judges)
 

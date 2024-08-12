@@ -111,7 +111,7 @@ class URLs(Enum):
 
     # criteria
     criteria = "/api/criteria"
-    criteria_tags = ["/api/criteria"]
+    criteria_tags = ["criteria"]
 
     create_criterias = "/create_criterias"
     get_criteria_results = "/get_criteria_results"
