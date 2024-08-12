@@ -40,14 +40,3 @@ from db.schemas.event.event_level import EventLevel
 from db.schemas.event.event_update import EventUpdateSchema
 
 db = SessionLocal()
-
-
-class A:
-    def __init__(self):
-        self.get_data()
-
-    def get_data(self):
-        self.data = "data"
-
-
-A()
