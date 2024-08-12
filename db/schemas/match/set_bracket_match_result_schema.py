@@ -1,12 +1,12 @@
 from pydantic import BaseModel
 
-from db.schemas.nomination_event.olympic_nomination_event import (
-    olympicNominationEventSchema,
+from db.schemas.nomination_event.olympyc_nomination_event import (
+    OlympicNominationEventSchema,
 )
 
 
 class SetBracketMatchResultSchema(BaseModel):
-    nomination_event: olympicNominationEventSchema
+    nomination_event: OlympicNominationEventSchema
 
     match_id: int
     team1_score: int

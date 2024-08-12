@@ -3,20 +3,31 @@ from typing import cast
 from sqlalchemy.orm import Session
 from sqlalchemy import ColumnElement
 from db.models.event import Event
+from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
+from db.schemas.event.event_get import EventGetSchema
 from db.schemas.event.event_list import EventListSchema
 from db.schemas.event.event_update import EventUpdateSchema
 
 
-def get_events_with_nominations_db(db: Session, offset: int, limit: int):
+def get_events_with_nominations_db(
+    db: Session, offset: int, limit: int
+) -> list[EventWithNominationsSchema]:
     events_db = db.query(Event).offset(offset).limit(limit).all()
     return get_events_with_nominations(events_db)
 
 
-def get_events_with_nominations(events_db: list[type(Event)]):
+def get_events_with_nominations(
+    events_db: list[type(Event)],
+) -> list[EventWithNominationsSchema]:
     result = []
     for event_db in events_db:
-        result.append(EventListSchema.from_orm(event_db))
+        result.append(
+            EventWithNominationsSchema(
+                event=EventGetSchema.from_orm(event_db),
+                nominations=[nomination_db for nomination_db in event_db.nominations],
+            )
+        )
     return result
 
 

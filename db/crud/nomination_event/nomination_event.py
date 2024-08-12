@@ -15,6 +15,15 @@ from db.models.team import Team
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.models.user import User
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
+from db.schemas.nomination_event.append_nomination_event_criteria import (
+    AppendNominationEventCriteriaSchema,
+)
+from db.schemas.nomination_event.append_nomination_event_olympic import (
+    AppendNominationEventOlympicSchema,
+)
+from db.schemas.nomination_event.append_nomination_event_time import (
+    AppendNominationEventTimeSchema,
+)
 from db.schemas.nomination_event.nomination_event_participant_count import (
     NominationEventParticipantCountSchema,
 )
@@ -74,14 +83,15 @@ def append_nomination_for_event_time_db(
     event_db: type(Event),
     user_db: type(User),
     judges_db: list[User],
-    race_round_amount: int,
+    nomination_event: AppendNominationEventTimeSchema,
 ):
     nomination_event_db = NominationEvent(
         event_id=event_db.id,
         nomination_id=nomination_db.id,
         registration_finished=False,
         type=NominationEventType.time,
-        race_round_amount=race_round_amount,
+        race_round_amount=nomination_event.race_round_amount,
+        reglament=nomination_event.append_nomination_event_data.reglament,
     )
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
@@ -95,20 +105,23 @@ def append_nomination_for_event_criteria_db(
     event_db: type(Event),
     user_db: type(User),
     judges_db: list[User],
-    criterias: list[type(Criteria)],
+    nomination_event: AppendNominationEventCriteriaSchema,
 ):
     nomination_event_db = NominationEvent(
         event_id=event_db.id,
         nomination_id=nomination_db.id,
         registration_finished=False,
         type=NominationEventType.criteria,
+        reglament=nomination_event.append_nomination_event_data.reglament,
     )
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
     db.commit()
     db.refresh(nomination_event_db)
-    set_nomination_event_criterias(db, criterias, nomination_event_db.id)
+    set_nomination_event_criterias(
+        db, nomination_event.criterias, nomination_event_db.id
+    )
     db.commit()
 
 
@@ -128,16 +141,16 @@ def append_nomination_for_event_olympic_db(
     event_db: type(Event),
     user_db: type(User),
     judges_db: list[User],
-    group_count: int,
-    play_of_participants_count: int,
+    nomination_event: AppendNominationEventOlympicSchema,
 ):
     nomination_event_db = NominationEvent(
         event_id=event_db.id,
         nomination_id=nomination_db.id,
         registration_finished=False,
-        group_count=group_count,
-        play_of_participants_count=play_of_participants_count,
+        group_count=nomination_event.group_count,
+        play_of_participants_count=nomination_event.play_of_participants_count,
         type=NominationEventType.olympic,
+        reglament=nomination_event.append_nomination_event_data.reglament,
     )
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)

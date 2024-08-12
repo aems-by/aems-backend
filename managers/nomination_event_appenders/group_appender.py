@@ -14,8 +14,6 @@ class GroupNominationEventAppender:
 
     def append(
         self,
-        response: Response,
-        token: str,
         nomination_event: AppendNominationEventGroupSchema,
     ):
         pass

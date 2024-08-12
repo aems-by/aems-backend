@@ -27,7 +27,7 @@ nomination_event = APIRouter(
 )
 
 
-@nomination_event.get(URLs.nomination_event_data.value)
+@nomination_event.get(URLs.nominations_event_participant_count.value)
 async def get_nominations_event_participant_count(
     response: Response,
     event_id: Annotated[int, Query()],
@@ -38,7 +38,7 @@ async def get_nominations_event_participant_count(
     return service.get_nominations_event_participant_count(response, token, event_id)
 
 
-@nomination_event.get(URLs.nomination_event_full_info.value)
+@nomination_event.get(URLs.nominations_events_teams_participants.value)
 async def get_nominations_events_teams_participants(
     response: Response,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
@@ -79,7 +79,7 @@ async def append_nomination_for_event_criteria(
     )
 
 
-@nomination_event.post(URLs.append_nomination_for_event_group.value)
+@nomination_event.post(URLs.append_nomination_for_event_group.value, deprecated=True)
 async def append_nomination_for_event_group(
     response: Response,
     nomination_event_data: AppendNominationEventGroupSchema,

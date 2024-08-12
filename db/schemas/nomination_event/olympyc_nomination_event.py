@@ -4,7 +4,7 @@ from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
 
 
-class olympicNominationEventSchema(BaseModel):
+class OlympicNominationEventSchema(BaseModel):
     event_id: int
     nomination_id: int
 

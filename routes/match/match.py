@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 
 from db.schemas.match.set_bracket_match_result_schema import SetBracketMatchResultSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
-from db.schemas.nomination_event.olympic_nomination_event import (
-    olympicNominationEventSchema,
+from db.schemas.nomination_event.olympyc_nomination_event import (
+    OlympicNominationEventSchema,
 )
 from dependencies.dependencies import authorized_only, get_db
 from routes.match.match_service import MatchService
@@ -17,7 +17,7 @@ match = APIRouter(prefix=URLs.match_prefix.value, tags=URLs.match_tags.value)
 @match.get(URLs.get_group_matches.value)
 async def get_group_matches_of_tournament(
     response: Response,
-    nomination_event: olympicNominationEventSchema = Depends(),
+    nomination_event: OlympicNominationEventSchema = Depends(),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
@@ -28,7 +28,7 @@ async def get_group_matches_of_tournament(
 @match.get(URLs.get_bracket_matches.value)
 async def get_bracket_matches_of_tournament(
     response: Response,
-    nomination_event: olympicNominationEventSchema = Depends(),
+    nomination_event: OlympicNominationEventSchema = Depends(),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):

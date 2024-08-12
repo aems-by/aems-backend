@@ -5,9 +5,8 @@ from starlette.responses import Response
 from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
-from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.nomination_event.olympic_nomination_event import (
-    olympicNominationEventSchema,
+from db.schemas.nomination_event.olympyc_nomination_event import (
+    OlympicNominationEventSchema,
 )
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
@@ -23,7 +22,7 @@ tournaments = APIRouter(
 @tournaments.get(URLs.get_groups_of_tournament.value)
 async def get_groups_of_tournament(
     response: Response,
-    nomination_event: olympicNominationEventSchema = Depends(),
+    nomination_event: OlympicNominationEventSchema = Depends(),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
@@ -34,7 +33,7 @@ async def get_groups_of_tournament(
 @tournaments.post(URLs.start_group_stage.value)
 async def start_group_stage(
     response: Response,
-    nomination_event: olympicNominationEventSchema,
+    nomination_event: OlympicNominationEventSchema,
     group_count: int = Body(gt=0),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -46,7 +45,7 @@ async def start_group_stage(
 @tournaments.post(URLs.finish_group_stage.value)
 async def finish_group_stage(
     response: Response,
-    nomination_event: olympicNominationEventSchema,
+    nomination_event: OlympicNominationEventSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
@@ -57,7 +56,7 @@ async def finish_group_stage(
 @tournaments.post(URLs.start_play_off_stage.value)
 async def start_play_off_stage(
     response: Response,
-    nomination_event: olympicNominationEventSchema,
+    nomination_event: OlympicNominationEventSchema,
     teams: list[TeamSchema],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -69,7 +68,7 @@ async def start_play_off_stage(
 @tournaments.post(URLs.finish_play_off_stage.value)
 async def finish_play_off_stage(
     response: Response,
-    nomination_event: olympicNominationEventSchema,
+    nomination_event: OlympicNominationEventSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):

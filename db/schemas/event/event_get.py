@@ -7,7 +7,7 @@ class EventGetSchema(BaseModel):
     id: int
     name: str
 
-    logo_path: str
+    logo_path: str | None
     participant_question_email: EmailStr
     event_place: str
     event_rules: str

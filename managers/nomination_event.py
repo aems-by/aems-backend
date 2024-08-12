@@ -62,7 +62,7 @@ class NominationEventManager:
         self.__invalid_race_round_length = "race round length should be at least 1"
         self.__race_tournament_finished_error = "race tournament finished"
 
-    def get_nomination_event_or_raise_if_not_found(
+    def get(
         self,
         nomination_db: type(Nomination),
         event_db: type(Event),
@@ -71,11 +71,16 @@ class NominationEventManager:
         nomination_event_db = get_nomination_event_db(
             self.__db, nomination_db, event_db, type_
         )
-        if not nomination_event_db:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": self.__nomination_event_does_not_exist_error},
-            )
+        return nomination_event_db
+
+    def get_nomination_event_or_raise_if_not_found(
+        self,
+        nomination_db: type(Nomination),
+        event_db: type(Event),
+        type_: NominationEventType,
+    ):
+        nomination_event_db = self.get(nomination_db, event_db, type_)
+        self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
     def get_nominations_event_participant_count(
@@ -208,4 +213,11 @@ class NominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__race_tournament_finished_error},
+            )
+
+    def raise_exception_if_not_found(self, nomination_event_db: type(NominationEvent)):
+        if not nomination_event_db:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__nomination_event_does_not_exist_error},
             )

@@ -27,9 +27,13 @@ class EventsService:
         )
         return data
 
-    def list_with_nominations(self, offset: int, limit: int):
-        events = self.__event_manager.list_with_nominations(offset, limit)
-        return events
+    def get_with_nominations(
+        self, offset: int, limit: int
+    ) -> list[EventWithNominationsSchema]:
+        events_nominations = self.__event_manager.get_events_with_nominations(
+            offset, limit
+        )
+        return events_nominations
 
     def create(
         self, response: Response, token: str, event: EventCreateSchema

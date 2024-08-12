@@ -1,8 +1,10 @@
 from starlette.responses import Response
 
-from db.schemas.nomination_event.append_nomination_event import AppendNominationEvent
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.schemas.nomination_event.nomination_event_type import (
+    NominationEventType,
+    AppendNominationEvent,
+)
 from db.schemas.user.user_role import UserRole
 from managers.event import EventManager
 from managers.nomination import NominationManager
@@ -73,7 +75,9 @@ class NominationEventService:
         nomination_event: AppendNominationEvent,
         type_: NominationEventType,
     ):
-        appender = NominationEventAppender(self.__db, response, token, nomination_event)
+        appender = NominationEventAppender(
+            self.__db, response, token, nomination_event, type_
+        )
         appenders = {
             NominationEventType.time: TimeNominationEventAppender(self.__db, appender),
             NominationEventType.criteria: CriteriaNominationEventAppender(
@@ -86,12 +90,13 @@ class NominationEventService:
                 self.__db, appender
             ),
         }
-        appenders[type_].append(response, token, nomination_event)
+        appenders[type_].append(nomination_event)
         return {"message": self.__nominations_appended_message}
 
     def delete_nomination_from_event(
         self, response: Response, token: str, nomination_event: NominationEventSchema
     ):
+
         decoded_token, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_event_nomination_nomination_event(
                 response, token, nomination_event
@@ -110,6 +115,9 @@ class NominationEventService:
             self.__retriever.get_decoded_token_event_nomination_nomination_event(
                 response, token, nomination_event
             )
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
         )
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id

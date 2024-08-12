@@ -32,7 +32,9 @@ class EventManager:
     def get_by_id(self, event_id: int) -> Event | None:
         return get_event_by_id_db(self.__db, event_id)
 
-    def list_with_nominations(self, offset, limit):
+    def get_events_with_nominations(
+        self, offset, limit
+    ) -> list[EventWithNominationsSchema]:
         return get_events_with_nominations_db(self.__db, offset, limit)
 
     def create(self, event: EventCreateSchema, owner_id: int):
@@ -46,7 +48,7 @@ class EventManager:
 
     def update(self, event_data: EventUpdateSchema):
         if event_data.name:
-            event_db = get_event_by_name_db(self.__db, event_data.new_name)
+            event_db = get_event_by_name_db(self.__db, event_data.name)
             self.raise_exception_if_name_taken(event_db)
         event_db = self.get_by_id_or_raise_if_not_found(event_data.id)
         update_event_db(self.__db, event_db, event_data)

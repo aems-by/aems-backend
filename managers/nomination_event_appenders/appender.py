@@ -4,7 +4,10 @@ from starlette.responses import Response
 from db.models.event import Event
 from db.models.nomination_event import NominationEvent
 from db.models.user import User
-from db.schemas.nomination_event.append_nomination_event import AppendNominationEvent
+from db.schemas.nomination_event.nomination_event_type import (
+    AppendNominationEvent,
+    NominationEventType,
+)
 from db.schemas.token.token_decoded import TokenDecodedSchema
 from managers.event import EventManager
 from managers.nomination import NominationManager
@@ -20,6 +23,7 @@ class NominationEventAppender:
         response: Response,
         token: str,
         nomination_event: AppendNominationEvent,
+        type_: NominationEventType,
     ):
         self.__db = db
 
@@ -29,13 +33,14 @@ class NominationEventAppender:
         self.__nomination_event_manager = NominationEventManager(db)
         self.__user_manager = UserManager(db)
 
-        self.init_validated_entities(response, token, nomination_event)
+        self.init_validated_entities(response, token, nomination_event, type_)
 
     def init_validated_entities(
         self,
         response: Response,
         token: str,
         nomination_event: AppendNominationEvent,
+        type_: NominationEventType,
     ):
         (
             decoded_token,
@@ -44,7 +49,7 @@ class NominationEventAppender:
             nomination_event_db,
             user_db,
             judges_db,
-        ) = self.__get_entities(response, token, nomination_event)
+        ) = self.__get_entities(response, token, nomination_event, type_)
 
         self.__validate(
             decoded_token,
@@ -61,23 +66,31 @@ class NominationEventAppender:
         self.user_db = user_db
         self.judges_db = judges_db
 
-    def __get_entities(self, response: Response, token: str, nomination_event):
+    def __get_entities(
+        self,
+        response: Response,
+        token: str,
+        nomination_event: AppendNominationEvent,
+        type_: NominationEventType,
+    ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
-            nomination_event.event_id
+            nomination_event.append_nomination_event_data.event_id
         )
-        nomination_db = self.__nomination_manager.get_by_name_and_user_id_or_raise_exception_if_not_found(
-            decoded_token.user_id, nomination_event.nomination_name
+        nomination_db = self.__nomination_manager.get_or_create(
+            decoded_token.user_id,
+            nomination_event.append_nomination_event_data.nomination_name,
         )
-        nomination_event_db = (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
-                nomination_db, event_db, nomination_event.type
-            )
+        nomination_event_db = self.__nomination_event_manager.get(
+            nomination_db, event_db, type_
         )
+
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        judges_db = self.__user_manager.get_judges_by_ids(nomination_event.judges_ids)
+        judges_db = self.__user_manager.get_judges_by_ids(
+            nomination_event.append_nomination_event_data.judges_ids
+        )
 
         return (
             decoded_token,
@@ -100,6 +113,6 @@ class NominationEventAppender:
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
         self.__nomination_event_manager.raise_exception_if_exists(nomination_event_db)
         self.__user_manager.raise_exception_if_judges_not_found(
-            judges_db, nomination_event.judges_ids
+            judges_db, nomination_event.append_nomination_event_data.judges_ids
         )
         self.__event_manager.raise_exception_if_owner_wrong(event_db, user_db.id)

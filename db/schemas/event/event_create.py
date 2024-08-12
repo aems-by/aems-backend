@@ -2,28 +2,30 @@ import re
 
 from pydantic import BaseModel, field_validator, EmailStr
 
+from db.schemas.event.event_level import EventLevel
+
 
 class EventCreateSchema(BaseModel):
 
-    name: str
+    name: str = "string"
 
-    logo_path: str  # FILE
-    participant_question_email: EmailStr
-    event_place: str
-    event_rules: str  # FILE
+    logo_path: str = "/"  # FILE
+    participant_question_email: EmailStr = "test@mail.ru"
+    event_place: str = "Minsk"
+    event_rules: str = "/"  # FILE
 
-    registration_start_date: str
-    registration_finish_date: str
+    registration_start_date: str = "2011-08-12T20:17:46.384Z"
+    registration_finish_date: str = "2011-08-12T20:17:46.384Z"
 
-    holding_start_date: str
-    holding_finish_date: str
+    holding_start_date: str = "2011-08-12T20:17:46.384Z"
+    holding_finish_date: str = "2011-08-12T20:17:46.384Z"
 
-    published: bool
+    published: bool = True
 
-    event_level: str
+    event_level: str = EventLevel.other
 
-    description: str
-    participation_needs: str
+    description: str = "no description"
+    participation_needs: str = "no needs"
 
     class Config:
         from_attributes = True

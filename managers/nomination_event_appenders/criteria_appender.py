@@ -28,5 +28,5 @@ class CriteriaNominationEventAppender:
             self.__appender.event_db,
             self.__appender.user_db,
             self.__appender.judges_db,
-            nomination_event.criterias,
+            nomination_event,
         )

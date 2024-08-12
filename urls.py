@@ -40,8 +40,8 @@ class URLs(Enum):
     nomination_event_prefix = "/api/nomination_event"
     nomination_event_tags = ["nomination_event"]
     nomination_event_pdf = "/nomination_event_pdf"
-    nomination_event_data = "/nomination_event_data"
-    nomination_event_full_info = "/nomination_event_full_info"
+    nominations_event_participant_count = "/nominations_event_participant_count"
+    nominations_events_teams_participants = "/nominations_events_teams_participants"
 
     append_nomination_for_event_time = "/append_nomination_for_event_time"
     append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"

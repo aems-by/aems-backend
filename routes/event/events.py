@@ -30,7 +30,7 @@ async def get_events_with_nominations(
     db: Session = Depends(get_db),
 ) -> list[EventWithNominationsSchema]:
     service = EventsService(db)
-    return service.list_with_nominations(offset, limit)
+    return service.get_with_nominations(offset, limit)
 
 
 @events.post(URLs.event.value)
