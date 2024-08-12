@@ -28,15 +28,13 @@ async def get_event_by_id(
 
 
 @events.get(URLs.event.value)
-async def get_events_by_owner(
-    response: Response,
+async def get_events(
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> list[EventSchema]:
     service = EventsService(db)
-    return service.list_by_owner(response, token, offset, limit)
+    return service.list(offset, limit)
 
 
 @events.get(URLs.get_event_with_nominations.value)
