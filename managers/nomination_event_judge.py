@@ -9,7 +9,6 @@ from db.crud.nomination_event_judge.nomination_event_judge import (
 from db.models.nomination_event import NominationEvent
 from db.models.user import User
 from db.schemas.user.user import UserSchema
-from managers.user import UserManager
 
 
 class NominationEventJudgeManager:
@@ -17,8 +16,6 @@ class NominationEventJudgeManager:
 
     def __init__(self, db: Session):
         self.__db = db
-
-        self.__user_manager = UserManager(db)
 
         self.__judge_not_found_in_judges_team_error = (
             "judge not found in judges team error"

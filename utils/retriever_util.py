@@ -5,8 +5,8 @@ from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.nomination_event.olympyc_nomination_event import (
-    OlympycNominationEventSchema,
+from db.schemas.nomination_event.olympic_nomination_event import (
+    olympicNominationEventSchema,
 )
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from managers.event import EventManager
@@ -51,7 +51,7 @@ class Retriever:
         response: Response,
         token: str,
         nomination_event: (
-            OlympycNominationEventSchema
+            olympicNominationEventSchema
             | TimeNominationEventSchema
             | CriteriaNominationEventSchema
         ),

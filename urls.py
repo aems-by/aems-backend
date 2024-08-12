@@ -42,7 +42,12 @@ class URLs(Enum):
     nomination_event_pdf = "/nomination_event_pdf"
     nomination_event_data = "/nomination_event_data"
     nomination_event_full_info = "/nomination_event_full_info"
-    append_nomination_for_event = "/append_nomination_for_event"
+
+    append_nomination_for_event_time = "/append_nomination_for_event_time"
+    append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
+    append_nomination_for_event_group = "/append_nomination_for_event_group"
+    append_nomination_for_event_olympic = "/append_nomination_for_event_olympic"
+
     delete_nomination_from_event = "/delete_nomination_from_event"
     close_registration = "/close_registration"
     open_registration = "/open_registration"

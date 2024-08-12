@@ -16,7 +16,6 @@ from db.models.nomination_event import NominationEvent
 from db.models.team import Team
 from db.models.user import User
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
-from managers.team import TeamManager
 
 
 class MatchManager:
@@ -24,8 +23,6 @@ class MatchManager:
 
     def __init__(self, db: Session):
         self.__db = db
-
-        self.__team_manager = TeamManager(db)
 
         self.__match_not_related_to_group_error = "match not related to group"
         self.__match_not_found_error = "match not found"

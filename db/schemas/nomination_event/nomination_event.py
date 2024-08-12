@@ -5,4 +5,4 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 class NominationEventSchema(BaseModel):
     event_id: int
     nomination_id: int
-    type: NominationEventType | None = NominationEventType.olympyc
+    type: NominationEventType | None = NominationEventType.olympic

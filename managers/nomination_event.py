@@ -1,24 +1,17 @@
-import os
-
 from fastapi import HTTPException
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
 
-from db.crud.general import get_person_age
 from db.crud.nomination_event.nomination_event import (
-    get_nomination_event_pdf_data_db,
     get_nominations_event_participant_count_db,
-    get_nomination_events_all_names_db,
-    get_nomination_events_all_names_by_owner_db,
-    get_nomination_events_full_info_db,
-    get_nomination_events_full_info_by_owner_db,
-    append_event_nomination_db,
     delete_nomination_event_db,
     close_registration_nomination_event_db,
     open_registration_nomination_event_db,
     get_nomination_event_db,
     get_judge_command_ids_db,
+    get_all_nominations_events_teams_participants_db,
+    get_nominations_events_teams_participants_by_owner_db,
 )
 from db.crud.participant_nomination_event.participant_nomination_event import (
     get_participants_of_nomination_event_db,
@@ -30,8 +23,6 @@ from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
 from db.models.user import User
-from db.schemas.criteria.criteria_create import CriteriaCreateSchema
-from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_participant_count import (
     NominationEventParticipantCountSchema,
 )
@@ -71,11 +62,6 @@ class NominationEventManager:
         self.__invalid_race_round_length = "race round length should be at least 1"
         self.__race_tournament_finished_error = "race tournament finished"
 
-    def get_nomination_event_pdf(
-        self, data: list[type(Event), type(Nomination), type(NominationEvent)]
-    ):
-        return None
-
     def get_nomination_event_or_raise_if_not_found(
         self,
         nomination_db: type(Nomination),
@@ -92,59 +78,26 @@ class NominationEventManager:
             )
         return nomination_event_db
 
-    def get_nomination_event_data(
+    def get_nominations_event_participant_count(
         self, event_db: type(Event)
     ) -> list[NominationEventParticipantCountSchema]:
         return get_nominations_event_participant_count_db(self.__db, event_db)
 
-    def list(self, offset: int, limit: int) -> list[NominationEventSchema]:
-        nominations_events = get_nomination_events_all_names_db(
+    def get_all_nominations_events_teams_participants(
+        self, offset: int, limit: int
+    ) -> list:
+        nominations_events = get_all_nominations_events_teams_participants_db(
             self.__db, offset, limit
         )
         return nominations_events
 
-    def list_by_owner(self, offset: int, limit: int, owner_id: int) -> list:
-        nominations_events = get_nomination_events_all_names_by_owner_db(
+    def get_nominations_events_teams_participants_by_owner(
+        self, offset: int, limit: int, owner_id: int
+    ) -> list:
+        nominations_events = get_nominations_events_teams_participants_by_owner_db(
             self.__db, offset, limit, owner_id
         )
         return nominations_events
-
-    def list_full_info(self, offset: int, limit: int) -> list:
-        nominations_events = get_nomination_events_full_info_db(
-            self.__db, offset, limit
-        )
-        return nominations_events
-
-    def list_full_info_by_owner(self, offset: int, limit: int, owner_id: int) -> list:
-        nominations_events = get_nomination_events_full_info_by_owner_db(
-            self.__db, offset, limit, owner_id
-        )
-        return nominations_events
-
-    def append(
-        self,
-        nomination_db: type(Nomination),
-        event_db: type(Event),
-        user_db,
-        judges_db,
-        type_: NominationEventType,
-        race_round_amount: int | None,
-        criterias,
-    ):
-        if type_ == NominationEventType.criteria:
-            self.__criteria_manager.raise_exception_if_criteria_names_not_unique(
-                criterias
-            )
-        append_event_nomination_db(
-            self.__db,
-            nomination_db,
-            event_db,
-            user_db,
-            judges_db,
-            type_,
-            race_round_amount,
-            criterias,
-        )
 
     def delete(self, nomination_event_db: type(NominationEvent)):
         delete_nomination_event_db(self.__db, nomination_event_db)
@@ -178,15 +131,7 @@ class NominationEventManager:
                 detail={"error": self.__participant_not_in_nomination_event},
             )
 
-    def raise_exception_if_exists(
-        self,
-        event_db: type(Event),
-        nomination_db: type(Nomination),
-        type_: NominationEventType,
-    ):
-        nomination_event_db = get_nomination_event_db(
-            self.__db, nomination_db, event_db, type_
-        )
+    def raise_exception_if_exists(self, nomination_event_db: type(NominationEvent)):
         if nomination_event_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
