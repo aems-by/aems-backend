@@ -4,6 +4,7 @@ from sqlalchemy import and_, ColumnElement
 from sqlalchemy.orm import Session
 
 from db.models.criteria import Criteria
+from db.models.criteria_team import CriteriaTeam
 from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
@@ -11,6 +12,7 @@ from db.models.match import Match
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.race_round import RaceRound
 from db.models.team import Team
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.models.user import User
@@ -279,6 +281,19 @@ def delete_nomination_event_db(db: Session, nomination_event_db: type(Nomination
         for match in group.matches:
             db.query(Match).filter(Match.id == match.id).delete()
         db.query(Group).filter(Group.id == group.id).delete()
+
+    for criteria in nomination_event_db.criterias:
+        for team in criteria.teams:
+            db.query(CriteriaTeam).filter(
+                and_(
+                    CriteriaTeam.criteria_id == criteria.id,
+                    CriteriaTeam.team_id == team.id,
+                )
+            ).delete()
+        db.query(Criteria).filter(criteria.id == Criteria.id).delete()
+
+    for race_round in nomination_event_db.race_rounds:
+        db.query(RaceRound).filter(RaceRound.id == race_round.id).delete()
 
     db.query(TeamParticipantNominationEvent).filter(
         TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
