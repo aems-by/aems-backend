@@ -4,7 +4,7 @@ from sqlalchemy import and_
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
-from db.crud.event.event import get_all_events_by_owner_db, get_all_events_db
+from db.crud.event.event import get_all_events_by_owner_db
 from db.crud.nomination.nomination import get_all_nominations_db
 from db.models.criteria import Criteria
 from db.models.event import Event
@@ -179,7 +179,7 @@ def get_nomination_events_full_info_by_owner_db(
 
 
 def get_nomination_events_all_names_db(db: Session, offset: int, limit: int):
-    events_db = get_all_events_db(db)
+    events_db = db.query(Event).all()
     nominations_db = get_all_nominations_db(db)
     return get_nomination_events_names_db(db, nominations_db, events_db, offset, limit)
 
