@@ -19,7 +19,7 @@ class UserSchema(BaseModel):
 
     @field_validator("phone")
     def validate_unique_phone_number(cls, value: str):
-        pattern = re.compile(r"^\+\d{3}\(\d{2}\)\d{3} -\d{2} -\d{2}$")
+        pattern = re.compile(r"^\+\d{3}\(\d{2}\)\d{3}-\d{2}-\d{2}$")
         if pattern.match(value) is not None:
             return value
         raise ValueError(f"phone format is invalid, {value}")
