@@ -4,6 +4,7 @@ from sqlalchemy import and_, ColumnElement
 from sqlalchemy.orm import Session
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
+from db.models.equipment import Equipment
 from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
@@ -12,8 +13,15 @@ from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.race_round import RaceRound
+from db.models.software import Software
 from db.models.team import Team
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
 from db.models.user import User
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.nomination_event.append_nomination_event_criteria import (
@@ -261,9 +269,7 @@ def finish_event_nomination_registration_db(
     db.commit()
 
 
-def delete_nomination_event_db(
-    db: Session, nomination_event_db: type(NominationEvent)
-):  # todo fix with software and equipment
+def delete_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
 
     judges_ids = set(judge_db.id for judge_db in nomination_event_db.judges)
 
@@ -296,13 +302,31 @@ def delete_nomination_event_db(
     for race_round in nomination_event_db.race_rounds:
         db.query(RaceRound).filter(RaceRound.id == race_round.id).delete()
 
-    db.query(TeamParticipantNominationEvent).filter(
-        TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
-    ).all()
+    software_ids = []
+    equipment_ids = []
+    for tpne in (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
+        )
+        .all()
+    ):
+        for software in tpne.softwares:
+            software_ids.append(software.id)
+        for equipment in tpne.equipments:
+            equipment_ids.append(equipment.id)
+
+    db.query(TeamParticipantNominationEventSoftware).filter(
+        TeamParticipantNominationEventSoftware.software_id.in_(software_ids)
+    ).delete()
+    db.query(TeamParticipantNominationEventEquipment).filter(
+        TeamParticipantNominationEventEquipment.equipment_id.in_(equipment_ids)
+    ).delete()
 
     db.query(TeamParticipantNominationEvent).filter(
         TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
     ).delete()
+
     db.commit()
     db.delete(nomination_event_db)
     db.commit()

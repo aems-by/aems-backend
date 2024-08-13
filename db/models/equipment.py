@@ -17,7 +17,7 @@ class Equipment(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    equipment = Column(String, unique=True, nullable=False)
+    equipment = Column(String, unique=False, nullable=False)
 
     team_participants_nomination_events: Mapped[
         list["TeamParticipantNominationEvent"]

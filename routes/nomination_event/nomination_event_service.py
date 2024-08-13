@@ -105,6 +105,9 @@ class NominationEventService:
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
         self.__nomination_event_manager.delete(nomination_event_db)
         return {"message": self.__nomination_event_deleted_message}
 
@@ -135,6 +138,9 @@ class NominationEventService:
         )
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
