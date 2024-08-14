@@ -9,10 +9,8 @@ class EventCreateSchema(BaseModel):
 
     name: str = "string"
 
-    logo_path: str = "/"  # FILE
     participant_question_email: EmailStr = "test@mail.ru"
     event_place: str = "Minsk"
-    event_rules: str = "/"  # FILE
 
     registration_start_date: str = "2011-08-12T20:17:46.384Z"
     registration_finish_date: str = "2011-08-12T20:17:46.384Z"
@@ -22,7 +20,7 @@ class EventCreateSchema(BaseModel):
 
     published: bool = True
 
-    event_level: str = EventLevel.other
+    event_level: str = EventLevel.other.value
 
     description: str = "no description"
     participation_needs: str = "no needs"

@@ -56,8 +56,15 @@ def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
     return events_db
 
 
-def create_event_db(db: Session, event: EventCreateSchema, owner_id: int):
-    event_db = Event(**event.model_dump(), owner_id=owner_id)
+def create_event_db(
+    db: Session, event: EventCreateSchema, logo_path: str, rule_path: str, owner_id: int
+):
+    event_db = Event(
+        **event.model_dump(),
+        logo_path=logo_path,
+        rule_path=rule_path,
+        owner_id=owner_id
+    )
     db.add(event_db)
     db.commit()
 

@@ -1,5 +1,5 @@
-from typing import Annotated
 from time import time
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, UploadFile
 from sqlalchemy.orm import Session
@@ -38,11 +38,13 @@ async def get_events_with_nominations(
 async def create_event(
     response: Response,
     event: EventCreateSchema,
+    logo: UploadFile,
+    rules: UploadFile,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = EventsService(db)
-    return service.create(response, token, event)
+    return await service.create(response, token, event, logo, rules)
 
 
 @events.patch(URLs.event.value)
@@ -58,6 +60,8 @@ async def update_event(
 
 @events.post("/file")
 async def upload_file(file: UploadFile):
+    filename = file.filename
+    print(filename)
     with open(f"static/images/image{str(time()).split('.')[0]}.png", "wb") as image:
         image.write(await file.read())
     return "test"

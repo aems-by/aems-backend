@@ -1,3 +1,4 @@
+from fastapi import UploadFile
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -35,12 +36,17 @@ class EventsService:
         )
         return events_nominations
 
-    def create(
-        self, response: Response, token: str, event: EventCreateSchema
+    async def create(
+        self,
+        response: Response,
+        token: str,
+        event: EventCreateSchema,
+        logo: UploadFile,
+        rules: UploadFile,
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
-        self.__event_manager.create(event, decoded_token.user_id)
+        await self.__event_manager.create(event, logo, rules, decoded_token.user_id)
         return {"message": self.__event_created_message}
 
     def update(

@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -14,7 +14,12 @@ from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
 from db.schemas.event.event_get import EventGetSchema
 from db.schemas.event.event_update import EventUpdateSchema
+from db.schemas.file_params.file_extensions import FileExtensions
+from db.schemas.file_params.file_save_path import FileSavePath
+from db.schemas.file_params.file_size_limits import FileSizeLimit
+from db.schemas.file_params.file_types import FileType
 from db.schemas.nomination.nomination_get import NominationGetSchema
+from managers.file_manager import FileManager
 
 
 class EventManager:
@@ -37,14 +42,37 @@ class EventManager:
     ) -> list[EventWithNominationsSchema]:
         return get_events_with_nominations_db(self.__db, offset, limit)
 
-    def create(self, event: EventCreateSchema, owner_id: int):
+    async def create(
+        self,
+        event: EventCreateSchema,
+        logo: UploadFile,
+        rules: UploadFile,
+        owner_id: int,
+    ):
         event_db = get_event_by_name_db(self.__db, event.name)
         if event_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__event_name_taken_error},
             )
-        create_event_db(self.__db, event, owner_id)
+
+        logo_file_manager = FileManager()
+        await logo_file_manager.get_file_info(logo)
+        logo_file_manager.validate_file_extension(
+            logo.filename, FileExtensions.IMG.value
+        )
+        logo_file_manager.validate_file_size(FileSizeLimit.IMG_limit)
+        logo_path = await logo_file_manager.save_file(FileSavePath.IMG)
+
+        rules_file_manager = FileManager()
+        await rules_file_manager.get_file_info(rules)
+        rules_file_manager.validate_file_extension(
+            rules.filename, FileExtensions.DOC.value
+        )
+        rules_file_manager.validate_file_size(FileSizeLimit.DOC_limit)
+        rule_path = await rules_file_manager.save_file(FileSavePath.DOC)
+
+        create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 
     def update(self, event_data: EventUpdateSchema):
         if event_data.name:
