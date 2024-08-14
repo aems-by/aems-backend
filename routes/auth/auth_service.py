@@ -21,6 +21,7 @@ class AuthService:
 
         self.__logged_in_message = "logged in"
         self.__logged_out_message = "logged out"
+        self.__authenticated = "authenticated"
 
     def login(self, response: Response, user_login: UserLoginSchema) -> dict[str, str]:
         user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(
@@ -35,8 +36,8 @@ class AuthService:
             days=settings.jwt_token_expiration_time_days + 1
         )
         response.set_cookie(
-            key="token",
-            value=token,
+            key="Authorization",
+            value=f"Bearer {token}",
             httponly=True,
             samesite="lax",
             secure=False,
@@ -45,8 +46,12 @@ class AuthService:
         return {"message": self.__logged_in_message}
 
     def logout(self, response: Response, token: str) -> dict[str, str]:
-        response.delete_cookie(key="token")
+        response.delete_cookie(key="Authorization")
         self.__token_manager.decode_token(token, response)
         token_db = self.__token_manager.get_or_raise_if_not_found(response, token)
         self.__token_manager.delete_token_from_db(token_db)
         return {"message": self.__logged_out_message}
+
+    def authenticate(self, response: Response, token: str):
+        self.__token_manager.decode_token(token, response)
+        return {"message": self.__authenticated}

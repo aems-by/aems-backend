@@ -5,6 +5,7 @@ class URLs(Enum):
     # auth
     auth_prefix = "/api/auth"
     auth_tags = ["auth"]
+    authenticate = "/authenticate"
     login = "/login"
     logout = "/logout"
 

@@ -1,6 +1,7 @@
 from typing import Annotated
+from time import time
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -53,3 +54,10 @@ async def update_event(
 ) -> dict[str, str]:
     service = EventsService(db)
     return service.update(response, token, event_data)
+
+
+@events.post("/file")
+async def upload_file(file: UploadFile):
+    with open(f"static/images/image{str(time()).split('.')[0]}.png", "wb") as image:
+        image.write(await file.read())
+    return "test"

@@ -13,7 +13,8 @@ def get_db():
         db.close()
 
 
-def authorized_only(token: Annotated[str | None, Cookie()] = None):
+def authorized_only(Authorization: Annotated[str | None, Cookie()] = None):
+    token = Authorization.split()[1]
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail={"error": "logged out"}
