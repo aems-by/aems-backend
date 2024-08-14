@@ -14,9 +14,9 @@ def get_db():
 
 
 def authorized_only(Authorization: Annotated[str | None, Cookie()] = None):
-    token = Authorization.split()[1]
-    if not token:
+    if not Authorization:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail={"error": "logged out"}
         )
+    token = Authorization.split()[1]
     return token

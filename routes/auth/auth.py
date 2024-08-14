@@ -11,7 +11,7 @@ from urls import URLs
 auth = APIRouter(prefix=URLs.auth_prefix.value, tags=URLs.auth_tags.value)
 
 
-@auth.post(URLs.authenticate.value)
+@auth.get(URLs.authenticate.value)
 async def authenticate(
     response: Response,
     token: str = Depends(authorized_only),
