@@ -1,18 +1,40 @@
-import datetime
 import re
 
-import dateutil.parser
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, field_validator, EmailStr
+
+from db.schemas.event.event_level import EventLevel
 
 
 class EventCreateSchema(BaseModel):
-    name: str = Field(min_length=5)
-    date: str = "2011-08-12T20:17:46.384Z"
+
+    name: str = "string"
+
+    participant_question_email: EmailStr = "test@mail.ru"
+    event_place: str = "Minsk"
+
+    registration_start_date: str = "2011-08-12T20:17:46.384Z"
+    registration_finish_date: str = "2011-08-12T20:17:46.384Z"
+
+    holding_start_date: str = "2011-08-12T20:17:46.384Z"
+    holding_finish_date: str = "2011-08-12T20:17:46.384Z"
+
+    published: bool = True
+
+    event_level: str = EventLevel.other.value
+
+    description: str = "no description"
+    participation_needs: str = "no needs"
 
     class Config:
         from_attributes = True
 
-    @field_validator("date")
+    @field_validator(
+        "registration_start_date",
+        "registration_finish_date",
+        "registration_start_date",
+        "registration_finish_date",
+    )
+    @classmethod
     def validate_date(cls, value: str):
         regex = (
             r"^(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):([0-5]["

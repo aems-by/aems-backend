@@ -4,7 +4,7 @@ from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
 from db.schemas.nomination_event.olympyc_nomination_event import (
-    OlympycNominationEventSchema,
+    OlympicNominationEventSchema,
 )
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
@@ -50,7 +50,7 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
         group_count: int,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
@@ -68,7 +68,7 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
@@ -81,7 +81,7 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
@@ -104,7 +104,7 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
         teams: list[TeamSchema],
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
@@ -129,7 +129,7 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(

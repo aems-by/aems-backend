@@ -10,7 +10,7 @@ class GetNominationEventJudgeSchema(BaseModel):
     nomination_id: Annotated[int, Query()]
     event_id: Annotated[int, Query()]
     nomination_event_type: Annotated[
-        NominationEventType | None, Query(default=NominationEventType.olympyc)
+        NominationEventType | None, Query(default=NominationEventType.olympic)
     ]
 
     judge_id: int

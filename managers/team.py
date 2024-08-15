@@ -25,7 +25,7 @@ class TeamManager:
 
     def __init__(self, db: Session):
         self.__db = db
-        self.__participant_manager = ParticipantManager(db)
+        self.__participant_manager = ParticipantManager(db)  # todo extract
 
         self.__team_name_taken_error = "team name taken"
         self.__team_not_found_error = "team not found"

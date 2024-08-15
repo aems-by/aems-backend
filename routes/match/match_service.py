@@ -4,7 +4,7 @@ from starlette.responses import Response
 from db.schemas.match.set_bracket_match_result_schema import SetBracketMatchResultSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.nomination_event.olympyc_nomination_event import (
-    OlympycNominationEventSchema,
+    OlympicNominationEventSchema,
 )
 from managers.event import EventManager
 from managers.match import MatchManager
@@ -93,7 +93,7 @@ class MatchService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
@@ -107,7 +107,7 @@ class MatchService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympycNominationEventSchema,
+        nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(

@@ -1,3 +1,5 @@
+from typing import cast
+
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
@@ -5,6 +7,7 @@ from db.crud.team_nomination_event.team_nomination_event import (
     get_nomination_event_teams_ids_db,
     get_nomination_event_teams_db,
 )
+from sqlalchemy import ColumnElement
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
 from db.models.nomination_event import NominationEvent
@@ -67,7 +70,11 @@ def set_criteria_result_db(
 
 
 def get_criteria_by_id_db(db: Session, criteria_id: int):
-    return db.query(Criteria).filter(Criteria.id == criteria_id).first()
+    return (
+        db.query(Criteria)
+        .filter(cast("ColumnElement[bool]", Criteria.id == criteria_id))
+        .first()
+    )
 
 
 def get_nomination_event_criterias_ids_db(nomination_event_db: type(NominationEvent)):

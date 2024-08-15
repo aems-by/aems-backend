@@ -1,7 +1,9 @@
 import base64
 from typing import cast
+import re
 
 import rsa
+from pydantic import BaseModel, EmailStr, field_validator
 
 from db.database import SessionLocal
 from sqlalchemy import and_, not_
@@ -34,5 +36,7 @@ from db.models.team_participant_nomination_event_software import (
 )
 from db.models.token import Token
 from db.models.user import User
+from db.schemas.event.event_level import EventLevel
+from db.schemas.event.event_update import EventUpdateSchema
 
 db = SessionLocal()

@@ -11,6 +11,16 @@ from urls import URLs
 auth = APIRouter(prefix=URLs.auth_prefix.value, tags=URLs.auth_tags.value)
 
 
+@auth.get(URLs.authenticate.value)
+async def authenticate(
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    service = AuthService(db)
+    return service.authenticate(response, token)
+
+
 @auth.post(URLs.login.value)
 async def login(
     response: Response, user: UserLoginSchema, db: Session = Depends(get_db)

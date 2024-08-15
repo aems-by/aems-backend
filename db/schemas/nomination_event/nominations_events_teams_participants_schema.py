@@ -4,7 +4,7 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
 
-class NominationEventFullInfoSchema(BaseModel):
+class NominationsEventsTeamsParticipantsSchema(BaseModel):
     event_name: str
     nomination_name: str
     type: NominationEventType

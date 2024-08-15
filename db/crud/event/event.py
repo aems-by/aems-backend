@@ -3,36 +3,34 @@ from typing import cast
 from sqlalchemy.orm import Session
 from sqlalchemy import ColumnElement
 from db.models.event import Event
+from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
+from db.schemas.event.event_get import EventGetSchema
 from db.schemas.event.event_list import EventListSchema
 from db.schemas.event.event_update import EventUpdateSchema
 
 
-def get_all_events_db(db: Session):
-    return db.query(Event).all()
-
-
-def get_events_db(db: Session, offset: int, limit: int) -> list[type(Event)]:
+def get_events_with_nominations_db(
+    db: Session, offset: int, limit: int
+) -> list[EventWithNominationsSchema]:
     events_db = db.query(Event).offset(offset).limit(limit).all()
-    return events_db
-
-
-def get_events_with_nominations_db(db: Session, offset: int, limit: int):
-    events_db = get_events_db(db, offset, limit)
     return get_events_with_nominations(events_db)
 
 
-def get_events_with_nominations_by_owner_db(
-    db: Session, offset: int, limit: int, owner_id: int
-):
-    events_db = get_events_by_owner_db(db, offset, limit, owner_id)
-    return get_events_with_nominations(events_db)
-
-
-def get_events_with_nominations(events_db: list[type(Event)]):
+def get_events_with_nominations(
+    events_db: list[type(Event)],
+) -> list[EventWithNominationsSchema]:
     result = []
     for event_db in events_db:
-        result.append(EventListSchema.from_orm(event_db))
+        educational_institution = event_db.owner.educational_institution
+        event_schema = EventGetSchema.from_orm(event_db)
+        event_schema.educational_institution = educational_institution
+        result.append(
+            EventWithNominationsSchema(
+                event=event_schema,
+                nominations=[nomination_db for nomination_db in event_db.nominations],
+            )
+        )
     return result
 
 
@@ -52,19 +50,6 @@ def get_event_by_id_db(db: Session, event_id: int) -> type(Event) | None:
     return event_db
 
 
-def get_events_by_owner_db(
-    db: Session, offset: int, limit: int, owner_id: int
-) -> list[type(Event)]:
-    events_db = (
-        db.query(Event)
-        .filter(cast("ColumnElement[bool]", Event.owner_id == owner_id))
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
-    return events_db
-
-
 def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
     events_db = (
         db.query(Event)
@@ -74,32 +59,35 @@ def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
     return events_db
 
 
-def get_events_data(events_db: list[type(Event)]):
-    events_data = []
-    for event_db in events_db:
-        events_data.append(EventListSchema.from_orm(event_db))
-
-    return events_data
-
-
 def create_event_db(
-    db: Session, event: EventCreateSchema, owner_id: int
-) -> type(Event):
-    event_db = Event(name=event.name, date=event.date, owner_id=owner_id)
+    db: Session, event: EventCreateSchema, logo_path: str, rule_path: str, owner_id: int
+):
+    event_db = Event(
+        **event.model_dump(),
+        logo_path=logo_path,
+        event_rules=rule_path,
+        owner_id=owner_id
+    )
     db.add(event_db)
     db.commit()
-    db.refresh(event_db)
-    return event_db
 
 
 def update_event_db(
     db: Session, event_db: type(Event), event_data: EventUpdateSchema
 ) -> type(Event):
-    event_db.name = event_data.new_name
-    event_db.date = event_data.new_date
+    for var, value in vars(event_data).items():
+        setattr(event_db, var, value) if value else getattr(event_db, var)
     db.add(event_db)
     db.commit()
 
 
-def delete_event_db(db: Session, event_db: type(Event)):
-    pass
+def update_logo_db(db: Session, event_db: type(Event), logo_path: str):
+    event_db.logo_path = logo_path
+    db.add(event_db)
+    db.commit()
+
+
+def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
+    event_db.event_rules = rules_path
+    db.add(event_db)
+    db.commit()

@@ -2,6 +2,8 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
+from starlette.staticfiles import StaticFiles
+
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
@@ -104,6 +106,13 @@ app.include_router(match)
 app.include_router(race_rounds)
 app.include_router(annotation)
 app.include_router(criteria)
+
+
+app.mount(
+    "/static/images", StaticFiles(directory="static/images"), name="static/images"
+)
+app.mount("/static/files", StaticFiles(directory="static/files"), name="static/files")
+
 
 if __name__ == "__main__":
     os.system("alembic upgrade head")

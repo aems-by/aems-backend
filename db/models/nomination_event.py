@@ -26,13 +26,19 @@ class NominationEvent(Base):
     registration_finished: bool = Column(Boolean, nullable=False, default=False)
     tournament_started: bool = Column(Boolean, nullable=False, default=False)
     type: NominationEventType = Column(
-        String, nullable=False, default=NominationEventType.olympyc
+        String, nullable=False, default=NominationEventType.olympic
     )
+
+    group_count: int = Column(Integer, nullable=False, default=0)
+    play_of_participants_count: int = Column(Integer, nullable=False, default=0)
 
     group_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     play_off_stage_finished: bool = Column(Boolean, nullable=False, default=False)
+
     race_round_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     criteria_stage_finished: bool = Column(Boolean, nullable=False, default=False)
+
+    reglament: str = Column(String, nullable=False, default="no reglament")
 
     groups: Mapped[list["Group"]] = relationship(
         "Group", back_populates="nomination_event"

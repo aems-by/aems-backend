@@ -1,13 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile, Form, BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from db.schemas.event.event import EventSchema
-from db.schemas.event.event_by_id import EventByIdSchema
+from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
-from db.schemas.event.event_delete import EventDeleteSchema
 from db.schemas.event.event_update import EventUpdateSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.event.events_service import EventsService
@@ -18,54 +16,45 @@ events = APIRouter(prefix=URLs.event_prefix.value, tags=URLs.event.event_tags.va
 
 @events.get(URLs.get_event_by_id.value)
 async def get_event_by_id(
-    response: Response,
     event_id: Annotated[int, Query()],
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-) -> EventByIdSchema:
+) -> EventWithNominationsSchema:
     service = EventsService(db)
-    return service.get_by_id(response, token, event_id)
+    return service.get_by_id(event_id)
 
 
-@events.get(URLs.event.value)
-async def get_events_by_owner(
-    response: Response,
-    offset: Annotated[int, Query(gte=0)] = 0,
-    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
-    token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
-) -> list[EventSchema]:
-    service = EventsService(db)
-    return service.list_by_owner(response, token, offset, limit)
-
-
-@events.get(URLs.get_event_with_nominations.value)
+@events.get(
+    URLs.get_event_with_nominations.value,
+)
 async def get_events_with_nominations(
-    response: Response,
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-):
+) -> list[EventWithNominationsSchema]:
     service = EventsService(db)
-    return service.list_with_nominations(response, token, offset, limit)
+    return service.get_with_nominations(offset, limit)
 
 
 @events.post(URLs.event.value)
 async def create_event(
     response: Response,
-    event: EventCreateSchema,
+    logo: UploadFile,
+    rules: UploadFile,
+    background_tasks: BackgroundTasks,
+    event_data: str = Form(...),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = EventsService(db)
-    return service.create(response, token, event)
+    return await service.create(
+        response, token, background_tasks, event_data, logo, rules
+    )
 
 
-@events.put(URLs.event.value)
+@events.patch(URLs.event.value)
 async def update_event(
     response: Response,
-    event_data: EventUpdateSchema,
+    event_data: str = Form(...),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
@@ -73,12 +62,29 @@ async def update_event(
     return service.update(response, token, event_data)
 
 
-@events.delete(URLs.event.value)
-async def delete_event(
+@events.post(URLs.update_logo.value)
+async def update_logo(
     response: Response,
-    event_data: EventDeleteSchema,
+    logo: UploadFile,
+    background_tasks: BackgroundTasks,
+    event_id: str = Form(...),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-) -> dict[str, str]:
+):
     service = EventsService(db)
-    return service.delete(response, token, event_data)
+    return await service.update_logo(response, token, event_id, logo, background_tasks)
+
+
+@events.post(URLs.update_rules.value)
+async def update_rules(
+    response: Response,
+    rules: UploadFile,
+    background_tasks: BackgroundTasks,
+    event_id: str = Form(...),
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = EventsService(db)
+    return await service.update_rules(
+        response, token, event_id, rules, background_tasks
+    )

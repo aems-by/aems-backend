@@ -5,6 +5,7 @@ class URLs(Enum):
     # auth
     auth_prefix = "/api/auth"
     auth_tags = ["auth"]
+    authenticate = "/authenticate"
     login = "/login"
     logout = "/logout"
 
@@ -14,6 +15,8 @@ class URLs(Enum):
     get_event_by_id = "/event/get_by_id"
     event = "/event"
     get_event_with_nominations = "/events_with_nominations"
+    update_logo = "/event_update_logo"
+    update_rules = "/event_update_doc"
 
     # match
     match_prefix = "/api/match"
@@ -40,9 +43,14 @@ class URLs(Enum):
     nomination_event_prefix = "/api/nomination_event"
     nomination_event_tags = ["nomination_event"]
     nomination_event_pdf = "/nomination_event_pdf"
-    nomination_event_data = "/nomination_event_data"
-    nomination_event_full_info = "/nomination_event_full_info"
-    append_nomination_for_event = "/append_nomination_for_event"
+    nominations_event_participant_count = "/nominations_event_participant_count"
+    nominations_events_teams_participants = "/nominations_events_teams_participants"
+
+    append_nomination_for_event_time = "/append_nomination_for_event_time"
+    append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
+    append_nomination_for_event_group = "/append_nomination_for_event_group"
+    append_nomination_for_event_olympic = "/append_nomination_for_event_olympic"
+
     delete_nomination_from_event = "/delete_nomination_from_event"
     close_registration = "/close_registration"
     open_registration = "/open_registration"
@@ -106,7 +114,7 @@ class URLs(Enum):
 
     # criteria
     criteria = "/api/criteria"
-    criteria_tags = ["/api/criteria"]
+    criteria_tags = ["criteria"]
 
     create_criterias = "/create_criterias"
     get_criteria_results = "/get_criteria_results"

@@ -1,6 +1,7 @@
 .idea
 venv/
 .git
+static/
 
 .env
 *.pdf
