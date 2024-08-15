@@ -12,6 +12,7 @@ from db.crud.event.event import (
     get_event_by_id_db,
     update_logo_db,
     update_rules_db,
+    get_event_by_id_wuth_nominations_db,
 )
 from db.models.event import Event
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -100,16 +101,7 @@ class EventManager:
         self, event_id: int
     ) -> EventWithNominationsSchema:
         event_db = self.get_by_id_or_raise_if_not_found(event_id)
-        educational_institution = event_db.owner.educational_institution
-        event_schema = EventGetSchema.from_orm(event_db)
-        event_schema.educational_institution = educational_institution
-        return EventWithNominationsSchema(
-            event=event_schema,
-            nominations=[
-                NominationGetSchema.from_orm(nomination_db)
-                for nomination_db in event_db.nominations
-            ],
-        )
+        return get_event_by_id_wuth_nominations_db(self.__db, event_db)
 
     async def update_logo(
         self, event_db: type(Event), logo: UploadFile, background_tasks: BackgroundTasks

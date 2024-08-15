@@ -1,13 +1,15 @@
 from typing import cast
 
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, and_
 from db.models.event import Event
+from db.models.nomination_event import NominationEvent
 from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
 from db.schemas.event.event_get import EventGetSchema
 from db.schemas.event.event_list import EventListSchema
 from db.schemas.event.event_update import EventUpdateSchema
+from db.schemas.nomination.nomination_get import NominationGetSchema
 
 
 def get_events_with_nominations_db(
@@ -48,6 +50,52 @@ def get_event_by_id_db(db: Session, event_id: int) -> type(Event) | None:
         .first()
     )
     return event_db
+
+
+def get_event_by_id_wuth_nominations_db(db: Session, event_db: type(Event)):
+    educational_institution = event_db.owner.educational_institution
+    event_schema = EventGetSchema.from_orm(event_db)
+    event_schema.educational_institution = educational_institution
+
+    nominations_ids = [nomination_db.id for nomination_db in event_db.nominations]
+
+    nomination_events_db = (
+        db.query(NominationEvent)
+        .filter(
+            and_(
+                NominationEvent.event_id == event_db.id,
+                NominationEvent.nomination_id.in_(nominations_ids),
+            )
+        )
+        .all()
+    )
+    nomination_id_to_reglament_participant_count_type = {}
+
+    for nomination_event_db in nomination_events_db:
+        nomination_id_to_reglament_participant_count_type[
+            nomination_event_db.nomination_id
+        ] = (
+            nomination_event_db.reglament,
+            len(nomination_event_db.team_participants),
+            nomination_event_db.type,
+        )
+
+    nominations = []
+    for nomination_db in event_db.nominations:
+        nomination_schema = NominationGetSchema.from_orm(nomination_db)
+        nomination_schema.reglament = (
+            nomination_id_to_reglament_participant_count_type.get(nomination_db.id)[0]
+        )
+        nomination_schema.participant_count = (
+            nomination_id_to_reglament_participant_count_type.get(nomination_db.id)[1]
+        )
+        nomination_schema.type_ = nomination_id_to_reglament_participant_count_type.get(
+            nomination_db.id
+        )[2]
+        nominations.append(nomination_schema)
+
+    result = EventWithNominationsSchema(event=event_schema, nominations=nominations)
+    return result
 
 
 def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
