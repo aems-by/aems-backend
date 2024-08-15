@@ -9,7 +9,7 @@ class NominationGetSchema(BaseModel):
 
     reglament: str | None = None
     participant_count: int | None = None
-    type_: str | None = None
+    kind: str | None = None
 
     class Config:
         from_attributes = True
