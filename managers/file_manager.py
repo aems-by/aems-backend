@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 from time import time
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
@@ -42,9 +43,8 @@ class FileManager:
         self.__file_extension = file.filename.split(".")[1]
 
     def save_file(self, save_path: str, background_tasks: BackgroundTasks):
-        file_path_name = (
-            f"{save_path}/{str(time()).replace('.', '')}.{self.__file_extension}"
-        )
+        file_name = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        file_path_name = f"{save_path}/{file_name}.{self.__file_extension}"
         background_tasks.add_task(self.__save_file, file_path_name)
         return file_path_name
 
