@@ -52,7 +52,7 @@ def get_event_by_id_db(db: Session, event_id: int) -> type(Event) | None:
     return event_db
 
 
-def get_event_by_id_wuth_nominations_db(db: Session, event_db: type(Event)):
+def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):
     educational_institution = event_db.owner.educational_institution
     event_schema = EventGetSchema.from_orm(event_db)
     event_schema.educational_institution = educational_institution

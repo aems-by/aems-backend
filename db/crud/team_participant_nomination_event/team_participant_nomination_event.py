@@ -218,6 +218,7 @@ def refresh_db(
             team_participant_nomination_event_db.softwares.append(software_db)
 
         team_participant_nomination_event_db.equipments.clear()
+        db.add(team_participant_nomination_event_db)
         for equipment in tp.equipments:
             equipment_db = (
                 db.query(Equipment)
