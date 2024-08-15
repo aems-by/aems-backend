@@ -1,3 +1,4 @@
+import os
 from time import time
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
@@ -25,8 +26,8 @@ class FileManager:
                 },
             )
 
-    def validate_file_size(self, file_size: FileSizeLimit):
-        if len(self.__file_bytes) > file_size.value:
+    def validate_file_size(self, file_size: int):
+        if len(self.__file_bytes) > file_size:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
@@ -40,11 +41,9 @@ class FileManager:
         self.__file_bytes = await file.read()
         self.__file_extension = file.filename.split(".")[1]
 
-    async def save_file(
-        self, save_path: str, background_tasks: BackgroundTasks = BackgroundTasks()
-    ):
+    def save_file(self, save_path: str, background_tasks: BackgroundTasks):
         file_path_name = (
-            f"{save_path}/{str(time()).split('.')[0]}.{self.__file_extension}"
+            f"{save_path}/{str(time()).replace('.', '')}.{self.__file_extension}"
         )
         background_tasks.add_task(self.__save_file, file_path_name)
         return file_path_name
@@ -52,3 +51,12 @@ class FileManager:
     def __save_file(self, file_path_name: str):
         with open(file_path_name, "wb") as buffer:
             buffer.write(self.__file_bytes)
+
+    def delete_file(self, delete_path: str, background_tasks: BackgroundTasks):
+        background_tasks.add_task(self.__delete_file, delete_path)
+
+    def __delete_file(self, file_path_name: str):
+        try:
+            os.remove(file_path_name)
+        except FileNotFoundError:
+            print("not fonud")

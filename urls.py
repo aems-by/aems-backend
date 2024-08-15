@@ -15,6 +15,8 @@ class URLs(Enum):
     get_event_by_id = "/event/get_by_id"
     event = "/event"
     get_event_with_nominations = "/events_with_nominations"
+    update_logo = "/event_update_logo"
+    update_rules = "/event_update_doc"
 
     # match
     match_prefix = "/api/match"

@@ -8,10 +8,8 @@ class EventUpdateSchema(BaseModel):
 
     name: str | None = None
 
-    logo_path: str | None = None  # FILE
     participant_question_email: EmailStr | None = None
     event_place: str | None = None
-    event_rules: str | None = None  # FILE
 
     registration_start_date: str | None = None
     registration_finish_date: str | None = None

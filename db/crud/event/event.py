@@ -62,7 +62,7 @@ def create_event_db(
     event_db = Event(
         **event.model_dump(),
         logo_path=logo_path,
-        rule_path=rule_path,
+        event_rules=rule_path,
         owner_id=owner_id
     )
     db.add(event_db)
@@ -74,5 +74,17 @@ def update_event_db(
 ) -> type(Event):
     for var, value in vars(event_data).items():
         setattr(event_db, var, value) if value else getattr(event_db, var)
+    db.add(event_db)
+    db.commit()
+
+
+def update_logo_db(db: Session, event_db: type(Event), logo_path: str):
+    event_db.logo_path = logo_path
+    db.add(event_db)
+    db.commit()
+
+
+def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
+    event_db.event_rules = rules_path
     db.add(event_db)
     db.commit()

@@ -3,4 +3,4 @@ from enum import Enum
 
 class FileSavePath(str, Enum):
     IMG = "static/images"
-    DOC = "static/file"
+    DOC = "static/files"

@@ -1,7 +1,6 @@
-from time import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Depends, Query, UploadFile, Form, BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -24,7 +23,9 @@ async def get_event_by_id(
     return service.get_by_id(event_id)
 
 
-@events.get(URLs.get_event_with_nominations.value)
+@events.get(
+    URLs.get_event_with_nominations.value,
+)
 async def get_events_with_nominations(
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
@@ -37,20 +38,23 @@ async def get_events_with_nominations(
 @events.post(URLs.event.value)
 async def create_event(
     response: Response,
-    event: EventCreateSchema,
     logo: UploadFile,
     rules: UploadFile,
+    background_tasks: BackgroundTasks,
+    event_data: str = Form(...),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = EventsService(db)
-    return await service.create(response, token, event, logo, rules)
+    return await service.create(
+        response, token, background_tasks, event_data, logo, rules
+    )
 
 
 @events.patch(URLs.event.value)
 async def update_event(
     response: Response,
-    event_data: EventUpdateSchema,
+    event_data: str = Form(...),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
@@ -58,10 +62,29 @@ async def update_event(
     return service.update(response, token, event_data)
 
 
-@events.post("/file")
-async def upload_file(file: UploadFile):
-    filename = file.filename
-    print(filename)
-    with open(f"static/images/image{str(time()).split('.')[0]}.png", "wb") as image:
-        image.write(await file.read())
-    return "test"
+@events.post(URLs.update_logo.value)
+async def update_logo(
+    response: Response,
+    logo: UploadFile,
+    background_tasks: BackgroundTasks,
+    event_id: str = Form(...),
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = EventsService(db)
+    return await service.update_logo(response, token, event_id, logo, background_tasks)
+
+
+@events.post(URLs.update_rules.value)
+async def update_rules(
+    response: Response,
+    rules: UploadFile,
+    background_tasks: BackgroundTasks,
+    event_id: str = Form(...),
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = EventsService(db)
+    return await service.update_rules(
+        response, token, event_id, rules, background_tasks
+    )

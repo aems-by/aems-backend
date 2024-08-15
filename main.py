@@ -111,6 +111,8 @@ app.include_router(criteria)
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"
 )
+app.mount("/static/files", StaticFiles(directory="static/files"), name="static/files")
+
 
 if __name__ == "__main__":
     os.system("alembic upgrade head")

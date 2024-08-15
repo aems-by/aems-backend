@@ -1,4 +1,6 @@
-from fastapi import HTTPException, UploadFile
+import json
+
+from fastapi import HTTPException, UploadFile, BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -8,6 +10,8 @@ from db.crud.event.event import (
     get_event_by_name_db,
     update_event_db,
     get_event_by_id_db,
+    update_logo_db,
+    update_rules_db,
 )
 from db.models.event import Event
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -17,7 +21,6 @@ from db.schemas.event.event_update import EventUpdateSchema
 from db.schemas.file_params.file_extensions import FileExtensions
 from db.schemas.file_params.file_save_path import FileSavePath
 from db.schemas.file_params.file_size_limits import FileSizeLimit
-from db.schemas.file_params.file_types import FileType
 from db.schemas.nomination.nomination_get import NominationGetSchema
 from managers.file_manager import FileManager
 
@@ -33,6 +36,8 @@ class EventManager:
         self.__event_does_not_exist_error = "event does not exist"
         self.__wrong_event_owner_error = "this event is not yours"
         self.__user_not_in_judge_command_error = "user not in judge command"
+        self.__invalid_json = "invalid json"
+        self.__invalid_event_id = "invalid event id"
 
     def get_by_id(self, event_id: int) -> Event | None:
         return get_event_by_id_db(self.__db, event_id)
@@ -47,6 +52,7 @@ class EventManager:
         event: EventCreateSchema,
         logo: UploadFile,
         rules: UploadFile,
+        background_tasks,
         owner_id: int,
     ):
         event_db = get_event_by_name_db(self.__db, event.name)
@@ -61,16 +67,20 @@ class EventManager:
         logo_file_manager.validate_file_extension(
             logo.filename, FileExtensions.IMG.value
         )
-        logo_file_manager.validate_file_size(FileSizeLimit.IMG_limit)
-        logo_path = await logo_file_manager.save_file(FileSavePath.IMG)
+        logo_file_manager.validate_file_size(FileSizeLimit.IMG_limit.value)
+        logo_path = logo_file_manager.save_file(
+            FileSavePath.IMG.value, background_tasks
+        )
 
         rules_file_manager = FileManager()
         await rules_file_manager.get_file_info(rules)
         rules_file_manager.validate_file_extension(
             rules.filename, FileExtensions.DOC.value
         )
-        rules_file_manager.validate_file_size(FileSizeLimit.DOC_limit)
-        rule_path = await rules_file_manager.save_file(FileSavePath.DOC)
+        rules_file_manager.validate_file_size(FileSizeLimit.DOC_limit.value)
+        rule_path = rules_file_manager.save_file(
+            FileSavePath.DOC.value, background_tasks
+        )
 
         create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 
@@ -97,6 +107,64 @@ class EventManager:
                 for nomination_db in event_db.nominations
             ],
         )
+
+    async def update_logo(
+        self, event_db: type(Event), logo: UploadFile, background_tasks: BackgroundTasks
+    ):
+
+        logo_file_manager = FileManager()
+        logo_file_manager.delete_file(event_db.logo_path, background_tasks)
+
+        await logo_file_manager.get_file_info(logo)
+
+        logo_file_manager.validate_file_extension(
+            logo.filename, FileExtensions.IMG.value
+        )
+        logo_file_manager.validate_file_size(FileSizeLimit.IMG_limit.value)
+        logo_path = logo_file_manager.save_file(
+            FileSavePath.IMG.value, background_tasks
+        )
+
+        update_logo_db(self.__db, event_db, logo_path)
+
+    async def update_rules(
+        self,
+        event_db: type(Event),
+        rules: UploadFile,
+        background_tasks: BackgroundTasks,
+    ):
+        rules_file_manager = FileManager()
+        rules_file_manager.delete_file(event_db.event_rules, background_tasks)
+
+        await rules_file_manager.get_file_info(rules)
+
+        rules_file_manager.validate_file_extension(
+            rules.filename, FileExtensions.DOC.value
+        )
+        rules_file_manager.validate_file_size(FileSizeLimit.DOC_limit.value)
+        logo_path = rules_file_manager.save_file(
+            FileSavePath.DOC.value, background_tasks
+        )
+
+        update_rules_db(self.__db, event_db, logo_path)
+
+    def parse_data(self, event_data: str):
+        try:
+            event: EventCreateSchema = EventCreateSchema(**json.loads(event_data))
+        except json.JSONDecodeError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
+            )
+        return event
+
+    def parse_event_id(self, event_id: str):
+        try:
+            event_id = int(event_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_event_id
+            )
+        return event_id
 
     def raise_exception_if_event_not_found(self, event_db: Event | None):
         if not event_db:
