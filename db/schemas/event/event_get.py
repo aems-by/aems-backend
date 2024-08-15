@@ -25,6 +25,8 @@ class EventGetSchema(BaseModel):
     description: str
     participation_needs: str
 
+    educational_institution: str | None = None
+
     class Config:
         from_attributes = True
 

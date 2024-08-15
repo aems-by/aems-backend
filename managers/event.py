@@ -100,8 +100,11 @@ class EventManager:
         self, event_id: int
     ) -> EventWithNominationsSchema:
         event_db = self.get_by_id_or_raise_if_not_found(event_id)
+        educational_institution = event_db.owner.educational_institution
+        event_schema = EventGetSchema.from_orm(event_db)
+        event_schema.educational_institution = educational_institution
         return EventWithNominationsSchema(
-            event=EventGetSchema.from_orm(event_db),
+            event=event_schema,
             nominations=[
                 NominationGetSchema.from_orm(nomination_db)
                 for nomination_db in event_db.nominations

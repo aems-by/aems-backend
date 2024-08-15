@@ -22,9 +22,12 @@ def get_events_with_nominations(
 ) -> list[EventWithNominationsSchema]:
     result = []
     for event_db in events_db:
+        educational_institution = event_db.owner.educational_institution
+        event_schema = EventGetSchema.from_orm(event_db)
+        event_schema.educational_institution = educational_institution
         result.append(
             EventWithNominationsSchema(
-                event=EventGetSchema.from_orm(event_db),
+                event=event_schema,
                 nominations=[nomination_db for nomination_db in event_db.nominations],
             )
         )
