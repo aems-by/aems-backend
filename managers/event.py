@@ -20,7 +20,7 @@ from db.schemas.event.event_get import EventGetSchema
 from db.schemas.event.event_update import EventUpdateSchema
 from db.schemas.file_params.file_extensions import FileExtensions
 from db.schemas.file_params.file_save_path import FileSavePath
-from db.schemas.file_params.file_size_limits import FileSizeLimit
+from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from db.schemas.nomination.nomination_get import NominationGetSchema
 from managers.file_manager import FileManager
 
@@ -67,7 +67,7 @@ class EventManager:
         logo_file_manager.validate_file_extension(
             logo.filename, FileExtensions.IMG.value
         )
-        logo_file_manager.validate_file_size(FileSizeLimit.IMG_limit.value)
+        logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
         logo_path = logo_file_manager.save_file(
             FileSavePath.IMG.value, background_tasks
         )
@@ -77,7 +77,7 @@ class EventManager:
         rules_file_manager.validate_file_extension(
             rules.filename, FileExtensions.DOC.value
         )
-        rules_file_manager.validate_file_size(FileSizeLimit.DOC_limit.value)
+        rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
         rule_path = rules_file_manager.save_file(
             FileSavePath.DOC.value, background_tasks
         )
@@ -123,7 +123,7 @@ class EventManager:
         logo_file_manager.validate_file_extension(
             logo.filename, FileExtensions.IMG.value
         )
-        logo_file_manager.validate_file_size(FileSizeLimit.IMG_limit.value)
+        logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
         logo_path = logo_file_manager.save_file(
             FileSavePath.IMG.value, background_tasks
         )
@@ -144,7 +144,7 @@ class EventManager:
         rules_file_manager.validate_file_extension(
             rules.filename, FileExtensions.DOC.value
         )
-        rules_file_manager.validate_file_size(FileSizeLimit.DOC_limit.value)
+        rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
         logo_path = rules_file_manager.save_file(
             FileSavePath.DOC.value, background_tasks
         )

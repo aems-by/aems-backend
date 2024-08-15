@@ -5,7 +5,7 @@ from time import time
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from starlette import status
 
-from db.schemas.file_params.file_size_limits import FileSizeLimit
+from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from db.schemas.file_params.file_types import FileType
 
 
@@ -33,8 +33,8 @@ class FileManager:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": f"{self.__file_size_error} "
-                    f"for images limit {FileSizeLimit.IMG_limit.value}; "
-                    f"for docs limit {FileSizeLimit.DOC_limit.value}"
+                    f"for images limit {FileSizeLimitBytes.IMG_limit.value}; "
+                    f"for docs limit {FileSizeLimitBytes.DOC_limit.value}"
                 },
             )
 

@@ -87,7 +87,7 @@ class TeamParticipantNominationEventManager:
     ):
         refresh_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
-    def validate_received_schema(  # todo extract to validator
+    def validate_received_schema(  # todo extract to validator, (review task)
         self,
         team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
         nomination_event_db: NominationEvent,
