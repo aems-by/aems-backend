@@ -89,7 +89,7 @@ def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):
         nomination_schema.participant_count = (
             nomination_id_to_reglament_participant_count_type.get(nomination_db.id)[1]
         )
-        nomination_schema.type_ = nomination_id_to_reglament_participant_count_type.get(
+        nomination_schema.kind = nomination_id_to_reglament_participant_count_type.get(
             nomination_db.id
         )[2]
         nominations.append(nomination_schema)
