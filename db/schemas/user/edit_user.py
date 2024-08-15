@@ -23,7 +23,7 @@ class EditUserSchema(BaseModel):
     def validate_unique_phone_number(cls, value: str):
         if value is None:
             return value
-        pattern = re.compile(r"^\+\d{3}-\d{2}-\d{3}-\d{2}-\d{2}$")
+        pattern = re.compile(r"^\+\d{3}\(\d{2}\)\d{3}-\d{2}-\d{2}$")
         if pattern.match(value) is not None:
             return value
         raise ValueError(
