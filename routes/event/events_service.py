@@ -22,15 +22,19 @@ class EventsService:
         self.__logo_updated_message = "logo updated"
         self.__rules_updated_message = "rules updated"
 
-    def get_by_id(self, event_id: int) -> EventWithNominationsSchema:
+    def get_by_id(
+        self, response: Response, token: str, event_id: int
+    ) -> EventWithNominationsSchema:
+        self.__token_manager.decode_token(token, response)
         data = self.__event_manager.get_event_with_nominations_by_id_or_raise_exception_if_not_found(
             event_id
         )
         return data
 
     def get_with_nominations(
-        self, offset: int, limit: int
+        self, response: Response, token: str, offset: int, limit: int
     ) -> list[EventWithNominationsSchema]:
+        self.__token_manager.decode_token(token, response)
         events_nominations = self.__event_manager.get_events_with_nominations(
             offset, limit
         )
