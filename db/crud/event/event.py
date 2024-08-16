@@ -16,7 +16,6 @@ def get_events_with_nominations_db(
     db: Session, published: bool | None, offset: int, limit: int
 ) -> list[EventWithNominationsSchema]:
     events_db = db.query(Event)
-    print(published)
     if published is not None:
         events_db = events_db.filter(
             cast("ColumnElement[bool]", Event.published == published)
