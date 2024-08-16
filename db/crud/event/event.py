@@ -13,9 +13,15 @@ from db.schemas.nomination.nomination_get import NominationGetSchema
 
 
 def get_events_with_nominations_db(
-    db: Session, offset: int, limit: int
+    db: Session, published: bool | None, offset: int, limit: int
 ) -> list[EventWithNominationsSchema]:
-    events_db = db.query(Event).offset(offset).limit(limit).all()
+    events_db = db.query(Event)
+    print(published)
+    if published is not None:
+        events_db = events_db.filter(
+            cast("ColumnElement[bool]", Event.published == published)
+        )
+    events_db = events_db.offset(offset).limit(limit).all()
     return get_events_with_nominations(events_db)
 
 

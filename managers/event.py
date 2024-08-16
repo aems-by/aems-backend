@@ -42,9 +42,9 @@ class EventManager:
         return get_event_by_id_db(self.__db, event_id)
 
     def get_events_with_nominations(
-        self, offset, limit
+        self, published: bool | None, offset: int, limit: int
     ) -> list[EventWithNominationsSchema]:
-        return get_events_with_nominations_db(self.__db, offset, limit)
+        return get_events_with_nominations_db(self.__db, published, offset, limit)
 
     async def create(
         self,

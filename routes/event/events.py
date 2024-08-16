@@ -17,26 +17,23 @@ events = APIRouter(prefix=URLs.event_prefix.value, tags=URLs.event.event_tags.va
 @events.get(URLs.get_event_by_id.value)
 async def get_event_by_id(
     event_id: Annotated[int, Query()],
-    response: Response,
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> EventWithNominationsSchema:
     service = EventsService(db)
-    return service.get_by_id(response, token, event_id)
+    return service.get_by_id(event_id)
 
 
 @events.get(
     URLs.get_event_with_nominations.value,
 )
 async def get_events_with_nominations(
-    response: Response,
-    token: str = Depends(authorized_only),
+    published: Annotated[bool | None, Query()] = None,
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     db: Session = Depends(get_db),
 ) -> list[EventWithNominationsSchema]:
     service = EventsService(db)
-    return service.get_with_nominations(response, token, offset, limit)
+    return service.get_with_nominations(published, offset, limit)
 
 
 @events.post(URLs.event.value)
