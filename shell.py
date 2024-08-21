@@ -5,6 +5,7 @@ import re
 import rsa
 from pydantic import BaseModel, EmailStr, field_validator
 
+from db.crud.user.user import pwd_context
 from db.database import SessionLocal
 from sqlalchemy import and_, not_
 from itertools import combinations
@@ -40,3 +41,6 @@ from db.schemas.event.event_level import EventLevel
 from db.schemas.event.event_update import EventUpdateSchema
 
 db = SessionLocal()
+
+user_db = db.query(User).filter(User.email == "test@mail.ru").first()
+password = pwd_context.hash("7689462")

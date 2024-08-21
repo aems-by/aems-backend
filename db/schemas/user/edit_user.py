@@ -4,7 +4,6 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class EditUserSchema(BaseModel):
-    email: EmailStr | None = None
 
     current_password: str | None = Field(min_length=7, default=None)
     new_password: str | None = Field(min_length=7, default=None)

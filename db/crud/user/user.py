@@ -80,7 +80,6 @@ def edit_user_data_db(
     user_db = (
         db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
     )
-    user_db.email = user_data.email if user_data.email else user_db.email
     if update_user_password:
         user_db.hashed_password = pwd_context.hash(user_data.new_password)
     user_db.first_name = (

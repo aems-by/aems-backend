@@ -76,8 +76,6 @@ class UserManager:
         self.raise_exception_if_password_incorrect(password_check)
 
     def edit_user_data(self, user_data: EditUserSchema, user_id: int):
-        if self.get_user_by_id_or_raise_if_not_found(user_id).email != user_data.email:
-            self.raise_exception_if_email_taken(user_data)
         update_user_password = False
         if user_data.new_password:
 

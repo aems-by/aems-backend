@@ -45,7 +45,7 @@ class EventsService:
         logo: UploadFile,
         rules: UploadFile,
     ) -> dict[str, str]:
-        event = self.__event_manager.parse_data(event_data)
+        event = self.__event_manager.parse_create_schema(event_data)
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
         await self.__event_manager.create(
@@ -59,7 +59,7 @@ class EventsService:
         token: str,
         event_data: str,
     ) -> dict[str, str]:
-        event = self.__event_manager.parse_data(event_data)
+        event = self.__event_manager.parse_update_schema(event_data)
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
         self.__event_manager.update(event)

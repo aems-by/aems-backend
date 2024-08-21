@@ -141,9 +141,18 @@ class EventManager:
 
         update_rules_db(self.__db, event_db, logo_path)
 
-    def parse_data(self, event_data: str):
+    def parse_create_schema(self, event_data: str):
         try:
             event: EventCreateSchema = EventCreateSchema(**json.loads(event_data))
+        except json.JSONDecodeError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
+            )
+        return event
+
+    def parse_update_schema(self, event_data: str):
+        try:
+            event: EventUpdateSchema = EventUpdateSchema(**json.loads(event_data))
         except json.JSONDecodeError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
