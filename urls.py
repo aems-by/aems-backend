@@ -45,6 +45,7 @@ class URLs(Enum):
     nomination_event_pdf = "/nomination_event_pdf"
     nominations_event_participant_count = "/nominations_event_participant_count"
     nominations_events_teams_participants = "/nominations_events_teams_participants"
+    teams_participants_by_nomination_event_id = "/team_participants_of_nomination_event"
 
     append_nomination_for_event_time = "/append_nomination_for_event_time"
     append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
@@ -117,5 +118,6 @@ class URLs(Enum):
     criteria_tags = ["criteria"]
 
     create_criterias = "/create_criterias"
+    get_nomination_event_criterias = "/get_nomination_event_criterias"
     get_criteria_results = "/get_criteria_results"
     set_criteria_result = "/set_criteria_result"

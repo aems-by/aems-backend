@@ -21,13 +21,24 @@ def get_events_with_nominations_db(
             cast("ColumnElement[bool]", Event.published == published)
         )
     events_db = events_db.offset(offset).limit(limit).all()
-    return get_events_with_nominations(events_db)
+    return get_events_with_nominations(db, events_db)
 
 
 def get_events_with_nominations(
+    db: Session,
     events_db: list[type(Event)],
 ) -> list[EventWithNominationsSchema]:
     result = []
+    events_ids = [event_db.id for event_db in events_db]
+    event_id_nomination_id_to_nomination_event_db = {
+        (
+            nomination_event_db.event_id,
+            nomination_event_db.nomination_id,
+        ): nomination_event_db
+        for nomination_event_db in db.query(NominationEvent)
+        .filter(NominationEvent.event_id.in_(events_ids))
+        .all()
+    }
     for event_db in events_db:
         educational_institution = event_db.owner.educational_institution
         event_schema = EventGetSchema.from_orm(event_db)
@@ -35,7 +46,24 @@ def get_events_with_nominations(
         result.append(
             EventWithNominationsSchema(
                 event=event_schema,
-                nominations=[nomination_db for nomination_db in event_db.nominations],
+                nominations=[
+                    NominationGetSchema(
+                        id=nomination_db.id,
+                        name=nomination_db.name,
+                        reglament=event_id_nomination_id_to_nomination_event_db[
+                            (event_db.id, nomination_db.id)
+                        ].reglament,
+                        participant_count=len(
+                            event_id_nomination_id_to_nomination_event_db[
+                                (event_db.id, nomination_db.id)
+                            ].team_participants
+                        ),
+                        kind=event_id_nomination_id_to_nomination_event_db[
+                            (event_db.id, nomination_db.id)
+                        ].type,
+                    )
+                    for nomination_db in event_db.nominations
+                ],
             )
         )
     return result

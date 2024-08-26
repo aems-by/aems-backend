@@ -1,6 +1,7 @@
+from collections import defaultdict
 from typing import cast
 
-from sqlalchemy import and_, ColumnElement
+from sqlalchemy import and_, ColumnElement, not_
 from sqlalchemy.orm import Session
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
@@ -12,9 +13,11 @@ from db.models.match import Match
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.participant import Participant
 from db.models.race_round import RaceRound
 from db.models.software import Software
 from db.models.team import Team
+from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.models.team_participant_nomination_event_equipment import (
     TeamParticipantNominationEventEquipment,
@@ -40,6 +43,7 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 from db.schemas.nomination_event.nominations_events_teams_participants_schema import (
     NominationsEventsTeamsParticipantsSchema,
 )
+from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
 
@@ -350,3 +354,52 @@ def open_registration_nomination_event_db(
 
 def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
     return set(judge_db.id for judge_db in nomination_event_db.judges)
+
+
+def teams_participants_by_nomination_event_id_db(
+    db: Session, related: bool, nomination_event_db: type(NominationEvent)
+):
+
+    if related:
+        team_participants = nomination_event_db.team_participants
+    if not related:
+        related_team_participants_ids = [
+            team_participant_db.id
+            for team_participant_db in nomination_event_db.team_participants
+        ]
+        team_participants = (
+            db.query(TeamParticipant)
+            .filter(not_(TeamParticipant.id.in_(related_team_participants_ids)))
+            .all()
+        )
+    team_id_to_participant_ids = defaultdict(list)
+
+    teams_db = {team_db.id: team_db for team_db in db.query(Team).all()}
+    participants_db = {
+        participant_db.id: participant_db
+        for participant_db in db.query(Participant).all()
+    }
+
+    for team_participant_db in team_participants:
+
+        team_id = team_participant_db.team_id
+        participant_id = team_participant_db.participant_id
+
+        team_id_to_participant_ids[team_id].append(participant_id)
+
+    team_id_to_participant_ids = dict(team_id_to_participant_ids)
+
+    result = []
+    for team_id in team_id_to_participant_ids.keys():
+        result.append(
+            {
+                "team": {
+                    "name": teams_db[team_id],
+                    "participants": [
+                        ParticipantGetSchema.from_orm(participants_db[participant_id])
+                        for participant_id in team_id_to_participant_ids[team_id]
+                    ],
+                }
+            }
+        )
+    return result

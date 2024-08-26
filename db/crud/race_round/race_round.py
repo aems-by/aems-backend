@@ -29,9 +29,9 @@ def start_time_stage_db(db: Session, nomination_event_db: type(NominationEvent))
 
     teams_ids = get_nomination_event_teams_ids_db(db, nomination_event_db)
     for i in range(nomination_event_db.race_round_amount):
-        for team_id in teams_ids:
+        for team_id in set(teams_ids):
             race_round = RaceRound(
-                team_id=team_id[0],
+                team_id=team_id,
                 nomination_event_id=nomination_event_db.id,
                 result=None,
             )

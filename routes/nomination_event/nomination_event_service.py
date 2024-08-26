@@ -147,3 +147,29 @@ class NominationEventService:
         )
         self.__nomination_event_manager.open_registration(nomination_event_db)
         return {"message": self.__registration_opened_message}
+
+    def teams_participants_by_nomination_event_id(
+        self,
+        response: Response,
+        token: str,
+        related: bool,
+        event_id: int,
+        nomination_id: int,
+        kind: NominationEventType = NominationEventType.olympic,
+    ):
+        nomination_event = NominationEventSchema(
+            event_id=event_id, nomination_id=nomination_id, type=kind
+        )
+        decoded_token, event_db, nomination_db, nomination_event_db = (
+            self.__retriever.get_decoded_token_event_nomination_nomination_event(
+                response, token, nomination_event
+            )
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
+        return (
+            self.__nomination_event_manager.teams_participants_by_nomination_event_id(
+                related, nomination_event_db
+            )
+        )

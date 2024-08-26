@@ -15,13 +15,11 @@ race_rounds = APIRouter(
 
 @race_rounds.get(URLs.race_round.value)
 async def get_race_rounds(
-    response: Response,
     nomination_event: TimeNominationEventSchema = Depends(),
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = RaceRoundService(db)
-    return service.get_race_rounds(response, token, nomination_event)
+    return service.get_race_rounds(nomination_event)
 
 
 @race_rounds.post(URLs.race_round.value)

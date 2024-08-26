@@ -178,7 +178,12 @@ def get_nomination_event_criteria_results(
             {
                 "team_data": item["team_data"],
                 "participant_data": item["participant_data"],
-                "total_score": sum([criteria.score for criteria in item["criterias"]]),
+                "total_score": sum(
+                    [
+                        (criteria.score if criteria.score is not None else 0)
+                        for criteria in item["criterias"]
+                    ]
+                ),
             }
         )
 

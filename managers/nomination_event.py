@@ -12,6 +12,7 @@ from db.crud.nomination_event.nomination_event import (
     get_judge_command_ids_db,
     get_all_nominations_events_teams_participants_db,
     get_nominations_events_teams_participants_by_owner_db,
+    teams_participants_by_nomination_event_id_db,
 )
 from db.crud.participant_nomination_event.participant_nomination_event import (
     get_participants_of_nomination_event_db,
@@ -221,3 +222,10 @@ class NominationEventManager:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error": self.__nomination_event_does_not_exist_error},
             )
+
+    def teams_participants_by_nomination_event_id(
+        self, related: bool, nomination_event_db: type(NominationEvent)
+    ):
+        return teams_participants_by_nomination_event_id_db(
+            self.__db, related, nomination_event_db
+        )

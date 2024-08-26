@@ -36,22 +36,17 @@ class TeamParticipantService:
         self.__participant_deleted_team = "participant deleted from team"
 
     def append_participant_to_team(
-        self,
-        response: Response,
-        token: str,
-        team_participant_data: TeamParticipantAppendSchema,
+        self, response: Response, token: str, participant_id: int, team_id: int
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
 
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
-            team_participant_data.team_id
-        )
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_team_default(team_db.name)
         participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
-            team_participant_data.participant_id
+            participant_id
         )
 
         self.check_ownership_for_not_admin(

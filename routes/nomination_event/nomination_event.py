@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Body
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -50,6 +50,22 @@ async def get_nominations_events_teams_participants(
 
     return service.get_nominations_events_teams_participants(
         response, token, offset, limit
+    )
+
+
+@nomination_event.get(URLs.teams_participants_by_nomination_event_id.value)
+async def get_teams_participants_by_nomination_event_id(
+    response: Response,
+    related: Annotated[bool, Query()],
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    kind: NominationEventType = NominationEventType.olympic,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.teams_participants_by_nomination_event_id(
+        response, token, related, event_id, nomination_id, kind
     )
 
 

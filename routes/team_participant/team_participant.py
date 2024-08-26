@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Body
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -17,9 +19,10 @@ team_participant = APIRouter(
 @team_participant.post(URLs.team_participant.value)
 async def append_participant_to_team(
     response: Response,
-    team_participant_data: TeamParticipantAppendSchema,
+    participant_id: Annotated[int, Body()],
+    team_id: Annotated[int, Body()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = TeamParticipantService(db)
-    return service.append_participant_to_team(response, token, team_participant_data)
+    return service.append_participant_to_team(response, token, participant_id, team_id)
