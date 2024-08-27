@@ -18,6 +18,9 @@ from db.schemas.nomination_event.append_nomination_event_time import (
 )
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
+    NominationEventByIdUpdateSchema,
+)
 from dependencies.dependencies import authorized_only, get_db
 from routes.nomination_event.nomination_event_service import NominationEventService
 from urls import URLs
@@ -66,6 +69,33 @@ async def get_teams_participants_by_nomination_event_id(
     service = NominationEventService(db)
     return service.teams_participants_by_nomination_event_id(
         response, token, related, event_id, nomination_id, kind
+    )
+
+
+@nomination_event.get(URLs.nomination_event_info_by_nomination_event_id.value)
+async def get_nomination_event_info_by_nomination_event_id(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.get_nomination_event_info(response, token, event_id, nomination_id)
+
+
+@nomination_event.patch(URLs.nomination_event_info_by_nomination_event_id.value)
+async def update_nomination_event_info_by_nomination_event_id(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    nomination_event_update_data: NominationEventByIdUpdateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.update_nomination_event_info(
+        response, token, event_id, nomination_id, nomination_event_update_data
     )
 
 

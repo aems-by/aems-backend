@@ -1,9 +1,15 @@
 from starlette.responses import Response
 
+from db.schemas.nomination_event.get_nomination_event_by_id_schema import (
+    NominationEventByIdGetSchema,
+)
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_type import (
     NominationEventType,
     AppendNominationEvent,
+)
+from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
+    NominationEventByIdUpdateSchema,
 )
 from db.schemas.user.user_role import UserRole
 from managers.event import EventManager
@@ -46,6 +52,7 @@ class NominationEventService:
         self.__nomination_event_deleted_message = "nomination event deleted"
         self.__registration_closed_message = "registration closed"
         self.__registration_opened_message = "registration opened"
+        self.__nomination_event_updated_message = "nomination event info updated"
 
     def get_nominations_event_participant_count(
         self, response: Response, token: str, event_id: int
@@ -75,6 +82,19 @@ class NominationEventService:
         nomination_event: AppendNominationEvent,
         type_: NominationEventType,
     ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
+            nomination_event.append_nomination_event_data.event_id
+        )
+        nomination_db = self.__nomination_manager.get_or_create(
+            decoded_token.user_id,
+            nomination_event.append_nomination_event_data.nomination_name,
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.raise_exception_if_exists(nomination_event_db)
+
         appender = NominationEventAppender(
             self.__db, response, token, nomination_event, type_
         )
@@ -173,3 +193,41 @@ class NominationEventService:
                 related, nomination_event_db
             )
         )
+
+    def get_nomination_event_info(
+        self, response: Response, token: str, event_id: int, nomination_id: int
+    ):
+        self.__token_manager.decode_token(token, response)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        return NominationEventByIdGetSchema(reglament=nomination_event_db.reglament)
+
+    def update_nomination_event_info(
+        self,
+        response: Response,
+        token: str,
+        event_id: int,
+        nomination_id: int,
+        nomination_event_update_data: NominationEventByIdUpdateSchema,
+    ):
+        self.__token_manager.decode_token(token, response)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.update_nomination_event_info(
+            nomination_event_db, nomination_event_update_data
+        )
+        return {"message": self.__nomination_event_updated_message}

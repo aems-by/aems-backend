@@ -13,6 +13,8 @@ from db.crud.nomination_event.nomination_event import (
     get_all_nominations_events_teams_participants_db,
     get_nominations_events_teams_participants_by_owner_db,
     teams_participants_by_nomination_event_id_db,
+    get_nomination_events_by_nomination_event_db,
+    update_nomination_event_db,
 )
 from db.crud.participant_nomination_event.participant_nomination_event import (
     get_participants_of_nomination_event_db,
@@ -28,6 +30,9 @@ from db.schemas.nomination_event.nomination_event_participant_count import (
     NominationEventParticipantCountSchema,
 )
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
+    NominationEventByIdUpdateSchema,
+)
 from managers.criteria_manager import CriteriaManager
 from managers.event import EventManager
 from managers.nomination import NominationManager
@@ -73,6 +78,13 @@ class NominationEventManager:
             self.__db, nomination_db, event_db, type_
         )
         return nomination_event_db
+
+    def get_by_event_nomination(
+        self, event_db: type(Event), nomination_db: type(Nomination)
+    ):
+        return get_nomination_events_by_nomination_event_db(
+            self.__db, event_db, nomination_db
+        )
 
     def get_nomination_event_or_raise_if_not_found(
         self,
@@ -122,6 +134,22 @@ class NominationEventManager:
             for participant_db in get_participants_of_nomination_event_db(
                 self.__db, nomination_event_db
             )
+        )
+
+    def teams_participants_by_nomination_event_id(
+        self, related: bool, nomination_event_db: type(NominationEvent)
+    ):
+        return teams_participants_by_nomination_event_id_db(
+            self.__db, related, nomination_event_db
+        )
+
+    def update_nomination_event_info(
+        self,
+        nomination_event_db: type(NominationEvent),
+        nomination_event_update_data: NominationEventByIdUpdateSchema,
+    ):
+        update_nomination_event_db(
+            self.__db, nomination_event_db, nomination_event_update_data
         )
 
     def raise_exception_if_participant_not_in_nomination_event(
@@ -222,10 +250,3 @@ class NominationEventManager:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error": self.__nomination_event_does_not_exist_error},
             )
-
-    def teams_participants_by_nomination_event_id(
-        self, related: bool, nomination_event_db: type(NominationEvent)
-    ):
-        return teams_participants_by_nomination_event_id_db(
-            self.__db, related, nomination_event_db
-        )

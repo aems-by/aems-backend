@@ -29,9 +29,6 @@ class NominationEvent(Base):
         String, nullable=False, default=NominationEventType.olympic
     )
 
-    group_count: int = Column(Integer, nullable=False, default=0)
-    play_of_participants_count: int = Column(Integer, nullable=False, default=0)
-
     group_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     play_off_stage_finished: bool = Column(Boolean, nullable=False, default=False)
 
@@ -67,7 +64,5 @@ class NominationEvent(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint(
-            "event_id", "nomination_id", "type", name="_event_id__nomination_id__type"
-        ),
+        UniqueConstraint("event_id", "nomination_id", name="_event_id__nomination_id"),
     )

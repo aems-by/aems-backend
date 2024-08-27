@@ -65,7 +65,7 @@ async def edit_profile(
 async def create_super_admin(db: Session = Depends(get_db)):
     user = UserCreateSchema(
         email="test@mail.ru",
-        password="76894622",
+        password="7689462",
         first_name="Akira",
         second_name="Akira",
         third_name="Akira",

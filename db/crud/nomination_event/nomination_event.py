@@ -43,6 +43,9 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 from db.schemas.nomination_event.nominations_events_teams_participants_schema import (
     NominationsEventsTeamsParticipantsSchema,
 )
+from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
+    NominationEventByIdUpdateSchema,
+)
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
@@ -160,8 +163,6 @@ def append_nomination_for_event_olympic_db(
         event_id=event_db.id,
         nomination_id=nomination_db.id,
         registration_finished=False,
-        group_count=nomination_event.group_count,
-        play_of_participants_count=nomination_event.play_of_participants_count,
         type=NominationEventType.olympic,
         reglament=nomination_event.append_nomination_event_data.reglament,
     )
@@ -184,6 +185,22 @@ def get_nomination_event_db(
                 NominationEvent.event_id == event_db.id,
                 NominationEvent.nomination_id == nomination_db.id,
                 NominationEvent.type == type_.value,
+            )
+        )
+        .first()
+    )
+    return nomination_event_db
+
+
+def get_nomination_events_by_nomination_event_db(
+    db: Session, event_db: type(Event), nomination_db: type(Nomination)
+):
+    nomination_event_db = (
+        db.query(NominationEvent)
+        .filter(
+            and_(
+                event_db.id == NominationEvent.event_id,
+                nomination_db.id == NominationEvent.nomination_id,
             )
         )
         .first()
@@ -403,3 +420,18 @@ def teams_participants_by_nomination_event_id_db(
             }
         )
     return result
+
+
+def update_nomination_event_db(
+    db: Session,
+    nomination_event_db: type(NominationEvent),
+    nomination_event_update_data: NominationEventByIdUpdateSchema,
+):
+    nomination_event_update_data.reglament = str(nomination_event_update_data.reglament)
+    nomination_event_db.reglament = (
+        nomination_event_update_data.reglament
+        if nomination_event_update_data.reglament is not None
+        else nomination_event_db.reglament
+    )
+    db.add(nomination_event_db)
+    db.commit()
