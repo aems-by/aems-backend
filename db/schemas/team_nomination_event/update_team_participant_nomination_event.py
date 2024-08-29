@@ -1,20 +1,24 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
+from db.schemas.equipment.equipment_update import EquipmentUpdateSchema
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.schemas.software.software_update import SoftwareUpdateSchema
 
 
 class UpdateTeamParticipantNominationEventSchema(BaseModel):
-    participant_email: EmailStr
-    nomination_name: str
-    event_name: str
-    nomination_event_type: NominationEventType
-    software: str | None
-    equipment: str | None
+    event_id: int
+    nomination_id: int
+    team_id: int
+    participant_id: int
+    supervisor_first_name: str | None = None
+    supervisor_second_name: str | None = None
+    supervisor_third_name: str | None = None
+    educational_institution: str | None = None
+    additional_educational_institution: str | None = None
 
     def to_nomination_event_schema(self):
         return NominationEventSchema(
-            event_name=self.event_name,
-            nomination_name=self.nomination_name,
+            event_id=self.event_id,
+            nomination_id=self.nomination_id,
             type=self.nomination_event_type,
         )

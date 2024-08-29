@@ -1,11 +1,11 @@
 from collections import defaultdict
 from typing import cast
 
-from sqlalchemy import and_, ColumnElement, not_
+from sqlalchemy import and_, not_, ColumnElement
 from sqlalchemy.orm import Session
+
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
-from db.models.equipment import Equipment
 from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
@@ -15,7 +15,6 @@ from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.participant import Participant
 from db.models.race_round import RaceRound
-from db.models.software import Software
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
@@ -27,6 +26,7 @@ from db.models.team_participant_nomination_event_software import (
 )
 from db.models.user import User
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
+from db.schemas.equipment.equipment_get import EquipmentGetSchema
 from db.schemas.nomination_event.append_nomination_event_criteria import (
     AppendNominationEventCriteriaSchema,
 )
@@ -47,6 +47,7 @@ from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
     NominationEventByIdUpdateSchema,
 )
 from db.schemas.participant.participant_get import ParticipantGetSchema
+from db.schemas.software.software_get import SoftwareGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
 
@@ -376,7 +377,7 @@ def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
 def teams_participants_by_nomination_event_id_db(
     db: Session, related: bool, nomination_event_db: type(NominationEvent)
 ):
-
+    team_participants = []
     if related:
         team_participants = nomination_event_db.team_participants
     if not related:
@@ -406,6 +407,36 @@ def teams_participants_by_nomination_event_id_db(
 
     team_id_to_participant_ids = dict(team_id_to_participant_ids)
 
+    team_participant_id_to_participant_id = {
+        team_participant_db.id: team_participant_db.participant_id
+        for team_participant_db in nomination_event_db.team_participants
+    }
+
+    team_participants_nomination_event_db = (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
+        )
+        .all()
+    )
+
+    participant_id_to_data = {
+        team_participant_id_to_participant_id[tpne.team_participant_id]: {
+            "softwares": tpne.softwares,
+            "equipments": tpne.equipments,
+            "supervisor_data": {
+                "supervisor_first_name": tpne.supervisor_first_name,
+                "supervisor_second_name": tpne.supervisor_second_name,
+                "supervisor_third_name": tpne.supervisor_third_name,
+            },
+            "educational_institution": {
+                "educational_institution": tpne.educational_institution,
+                "additional_educational_institution": tpne.additional_educational_institution,
+            },
+        }
+        for tpne in team_participants_nomination_event_db
+    }
+
     result = []
     for team_id in team_id_to_participant_ids.keys():
         result.append(
@@ -413,7 +444,60 @@ def teams_participants_by_nomination_event_id_db(
                 "team": {
                     "name": teams_db[team_id],
                     "participants": [
-                        ParticipantGetSchema.from_orm(participants_db[participant_id])
+                        {
+                            "participant_data": ParticipantGetSchema.from_orm(
+                                participants_db[participant_id]
+                            ),
+                            "participant_additional_data": (
+                                {
+                                    "softwares": [
+                                        SoftwareGetSchema.from_orm(software_db)
+                                        for software_db in participant_id_to_data[
+                                            participant_id
+                                        ]["softwares"]
+                                    ],
+                                    "equipments": [
+                                        EquipmentGetSchema.from_orm(equipment_db)
+                                        for equipment_db in participant_id_to_data[
+                                            participant_id
+                                        ]["equipments"]
+                                    ],
+                                    "supervisor_data": {
+                                        "supervisor_first_name": participant_id_to_data[
+                                            participant_id
+                                        ]["supervisor_data"]["supervisor_first_name"],
+                                        "supervisor_second_name": participant_id_to_data[
+                                            participant_id
+                                        ][
+                                            "supervisor_data"
+                                        ][
+                                            "supervisor_second_name"
+                                        ],
+                                        "supervisor_third_name": participant_id_to_data[
+                                            participant_id
+                                        ]["supervisor_data"]["supervisor_third_name"],
+                                    },
+                                    "educational_institution": {
+                                        "educational_institution": participant_id_to_data[
+                                            participant_id
+                                        ][
+                                            "educational_institution"
+                                        ][
+                                            "educational_institution"
+                                        ],
+                                        "additional_educational_institution": participant_id_to_data[
+                                            participant_id
+                                        ][
+                                            "educational_institution"
+                                        ][
+                                            "additional_educational_institution"
+                                        ],
+                                    },
+                                }
+                                if related
+                                else None
+                            ),
+                        }
                         for participant_id in team_id_to_participant_ids[team_id]
                     ],
                 }

@@ -207,7 +207,16 @@ class NominationEventService:
         nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
-        return NominationEventByIdGetSchema(reglament=nomination_event_db.reglament)
+        return NominationEventByIdGetSchema(
+            reglament=nomination_event_db.reglament,
+            registration_finished=nomination_event_db.registration_finished,
+            tournament_started=nomination_event_db.tournament_started,
+            tournament_finished=(
+                nomination_event_db.play_off_stage_finished
+                or nomination_event_db.race_round_stage_finished
+                or nomination_event_db.criteria_stage_finished
+            ),
+        )
 
     def update_nomination_event_info(
         self,

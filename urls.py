@@ -122,3 +122,13 @@ class URLs(Enum):
     get_nomination_event_criterias = "/get_nomination_event_criterias"
     get_criteria_results = "/get_criteria_results"
     set_criteria_result = "/set_criteria_result"
+
+    # software
+    software_prefix = "/api/software"
+    software_tags = ["software"]
+    software_update = "/update"
+
+    # equipment
+    equipment_prefix = "/api/equipment"
+    equipment_tags = ["equipment"]
+    equipment_update = "/equipment"

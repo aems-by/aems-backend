@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, Integer, ForeignKey
+from sqlalchemy import Column, Integer, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db.database import Base
@@ -21,6 +21,13 @@ class TeamParticipantNominationEvent(Base):
     nomination_event_id: Mapped["int"] = mapped_column(
         ForeignKey("nomination_event.id")
     )
+
+    educational_institution: str = Column(String, nullable=False)
+    additional_educational_institution: str = Column(String, nullable=True)
+
+    supervisor_first_name: str = Column(String, nullable=False)
+    supervisor_second_name: str = Column(String, nullable=False)
+    supervisor_third_name: str = Column(String, nullable=False)
 
     softwares: Mapped[list["Software"]] = relationship(
         "Software",

@@ -157,7 +157,7 @@ def update_event_db(
     db: Session, event_db: type(Event), event_data: EventUpdateSchema
 ) -> type(Event):
     for var, value in vars(event_data).items():
-        setattr(event_db, var, value) if value else getattr(event_db, var)
+        setattr(event_db, var, value) if value is not None else getattr(event_db, var)
     db.add(event_db)
     db.commit()
 

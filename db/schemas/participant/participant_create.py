@@ -11,11 +11,6 @@ class ParticipantCreateSchema(BaseModel):
     third_name: str | None
     region: str
     birth_date: str = "2011-08-12T20:17:46.384Z"
-    educational_institution: str
-    additional_educational_institution: str | None
-    supervisor_first_name: str
-    supervisor_second_name: str
-    supervisor_third_name: str
 
     class Config:
         from_attributes = True

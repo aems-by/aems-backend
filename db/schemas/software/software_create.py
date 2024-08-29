@@ -1,5 +1,5 @@
 from pydantic import BaseModel
 
 
-class EquipmentSchema(BaseModel):
+class SoftwareCreateSchema(BaseModel):
     name: str

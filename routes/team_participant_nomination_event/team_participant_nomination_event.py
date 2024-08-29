@@ -36,7 +36,7 @@ async def append_team_participant_nomination_event(
     )
 
 
-@team_participant_nomination_event.put(URLs.team_participant.value, deprecated=True)
+@team_participant_nomination_event.patch(URLs.team_participant.value)
 async def update_team_participant_nomination_event(
     response: Response,
     team_participant_nomination_event_data: UpdateTeamParticipantNominationEventSchema,

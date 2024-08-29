@@ -92,15 +92,24 @@ class TeamParticipantNominationEventService:
         token: str,
         team_participant_nomination_event: UpdateTeamParticipantNominationEventSchema,
     ):
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response,
-                token,
-                team_participant_nomination_event.to_nomination_event_schema(),
-            )
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
         )
-        participant_db = self.__participant_manager.get_by_email_or_raise_if_not_found(
-            team_participant_nomination_event.participant_email
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
+            team_participant_nomination_event.event_id
+        )
+        nomination_db = self.__nomination_manager.get_by_id_and_user_id_or_raise_exception_if_not_found(
+            decoded_token.user_id, team_participant_nomination_event.nomination_id
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
+        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+            team_participant_nomination_event.participant_id
         )
         self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
             participant_db.email, nomination_event_db

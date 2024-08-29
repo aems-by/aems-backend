@@ -88,14 +88,9 @@ def delete_team_participant_nomination_event_db(
 def update_team_participant_nomination_event_db(
     db: Session,
     nomination_event_db: type(NominationEvent),
-    participant_db: type(Participant),
+    team_participant_db: type(Participant),
     team_participant_nomination_event: UpdateTeamParticipantNominationEventSchema,
 ):
-    team_participant_id = [
-        team_participant_db.id
-        for team_participant_db in nomination_event_db.team_participants
-        if team_participant_db.participant_id == participant_db.id
-    ][0]
     team_participant_nomination_event_db = (
         db.query(TeamParticipantNominationEvent)
         .filter(
@@ -103,17 +98,39 @@ def update_team_participant_nomination_event_db(
                 TeamParticipantNominationEvent.nomination_event_id
                 == nomination_event_db.id,
                 TeamParticipantNominationEvent.team_participant_id
-                == team_participant_id,
+                == team_participant_db.id,
             )
         )
         .first()
     )
-    team_participant_nomination_event_db.software = (
-        team_participant_nomination_event.software
+
+    team_participant_nomination_event_db.supervisor_first_name = (
+        team_participant_nomination_event.supervisor_first_name
+        if team_participant_nomination_event.supervisor_first_name
+        else team_participant_nomination_event_db.supervisor_first_name
     )
-    team_participant_nomination_event_db.equipment = (
-        team_participant_nomination_event.equipment
+    team_participant_nomination_event_db.supervisor_second_name = (
+        team_participant_nomination_event.supervisor_second_name
+        if team_participant_nomination_event.supervisor_second_name
+        else team_participant_nomination_event_db.supervisor_second_name
     )
+    team_participant_nomination_event_db.supervisor_third_name = (
+        team_participant_nomination_event.supervisor_third_name
+        if team_participant_nomination_event.supervisor_third_name
+        else team_participant_nomination_event_db.supervisor_third_third
+    )
+
+    team_participant_nomination_event_db.educational_institution = (
+        team_participant_nomination_event.educational_institution
+        if team_participant_nomination_event.educational_institution
+        else team_participant_nomination_event_db.educational_institution
+    )
+    team_participant_nomination_event_db.additional_educational_institution = (
+        team_participant_nomination_event.additional_educational_institution
+        if team_participant_nomination_event.additional_educational_institution
+        else team_participant_nomination_event_db.additional_educational_institution
+    )
+
     db.add(team_participant_nomination_event_db)
     db.commit()
 
@@ -202,38 +219,45 @@ def refresh_db(
                 nomination_event_id=nomination_event_db.id,
                 softwares=[],
                 equipments=[],
+                educational_institution=tp.educational_institution,
+                additional_educational_institution=tp.additional_educational_institution,
+                supervisor_first_name=tp.supervisor_first_name,
+                supervisor_second_name=tp.supervisor_second_name,
+                supervisor_third_name=tp.supervisor_third_name,
             )
+
+        team_participant_nomination_event_db.educational_institution = (
+            tp.educational_institution
+        )
+        team_participant_nomination_event_db.additional_educational_institution = (
+            tp.additional_educational_institution
+        )
+
+        team_participant_nomination_event_db.supervisor_first_name = (
+            tp.supervisor_first_name
+        )
+        team_participant_nomination_event_db.supervisor_second_name = (
+            tp.supervisor_second_name
+        )
+        team_participant_nomination_event_db.supervisor_third_name = (
+            tp.supervisor_third_name
+        )
 
         team_participant_nomination_event_db.softwares.clear()
         for software in tp.softwares:
-            software_db = (
-                db.query(Software)
-                .filter(cast("ColumnElement[bool]", Software.software == software.name))
-                .first()
-            )
-            if software_db is None:
-                software_db = Software(software=software.name)
-                db.add(software_db)
-                db.commit()
+            software_db = Software(software=software.name)
+            db.add(software_db)
+            db.commit()
             team_participant_nomination_event_db.softwares.append(software_db)
 
         team_participant_nomination_event_db.equipments.clear()
         db.add(team_participant_nomination_event_db)
         for equipment in tp.equipments:
-            equipment_db = (
-                db.query(Equipment)
-                .filter(
-                    cast("ColumnElement[bool]", Equipment.equipment == equipment.name)
-                )
-                .first()
-            )
-            if equipment_db is None:
-                equipment_db = Equipment(equipment=equipment.name)
-                db.add(equipment_db)
-                db.commit()
+            equipment_db = Equipment(equipment=equipment.name)
+            db.add(equipment_db)
+            db.commit()
             team_participant_nomination_event_db.equipments.append(equipment_db)
 
         db.add(team_participant_db)
-
         db.add(team_participant_nomination_event_db)
     db.commit()

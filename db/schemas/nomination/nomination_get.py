@@ -6,7 +6,7 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 
 class NominationGetSchema(BaseModel):
     id: int
-    name: str = Field(min_length=5)
+    name: str = Field()
 
     reglament: Url | None = None
     participant_count: int | None = None
