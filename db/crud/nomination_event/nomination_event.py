@@ -108,7 +108,7 @@ def append_nomination_for_event_time_db(
         registration_finished=False,
         type=NominationEventType.time,
         race_round_amount=nomination_event.race_round_amount,
-        reglament=nomination_event.append_nomination_event_data.reglament,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
     )
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
@@ -129,7 +129,7 @@ def append_nomination_for_event_criteria_db(
         nomination_id=nomination_db.id,
         registration_finished=False,
         type=NominationEventType.criteria,
-        reglament=nomination_event.append_nomination_event_data.reglament,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
     )
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
@@ -165,7 +165,7 @@ def append_nomination_for_event_olympic_db(
         nomination_id=nomination_db.id,
         registration_finished=False,
         type=NominationEventType.olympic,
-        reglament=nomination_event.append_nomination_event_data.reglament,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
     )
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)

@@ -1,16 +1,27 @@
-from pydantic import BaseModel, Field
-from pydantic_core import Url
+from urllib.parse import urlparse
 
-from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from pydantic import BaseModel, Field, field_validator
 
 
 class NominationGetSchema(BaseModel):
     id: int
     name: str = Field()
 
-    reglament: Url | None = None
+    reglament: str | None = None
     participant_count: int | None = None
     kind: str | None = None
 
     class Config:
         from_attributes = True
+
+    @field_validator("reglament")
+    def validate_unique_phone_number(cls, value: str):
+
+        try:
+            result = urlparse(value)
+            if all([result.scheme, result.netloc]):
+                return
+            else:
+                raise ValueError
+        except ValueError:
+            raise ValueError(f"{value}, is not valid url")
