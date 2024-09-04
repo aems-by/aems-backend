@@ -1,5 +1,8 @@
+import asyncio
 import base64
 from datetime import datetime
+from random import randint
+from time import time
 from typing import cast
 import re
 
@@ -9,7 +12,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 
 from db.crud.user.user import pwd_context
 from db.database import settings, SessionLocal
-from sqlalchemy import and_, not_
+from sqlalchemy import and_, not_, select, text
 from itertools import combinations
 
 from db.models.annotations import Annotation
@@ -41,6 +44,12 @@ from db.models.token import Token
 from db.models.user import User
 from db.schemas.event.event_level import EventLevel
 from db.schemas.event.event_update import EventUpdateSchema
+from sqlalchemy.orm import sessionmaker
 
 
 db = SessionLocal()
+
+with open("public.pem", "rb") as f:
+    public_key = rsa.PublicKey.load_pkcs1(f.read())
+
+print(base64.b64encode(rsa.encrypt(b"7689462", public_key)).decode())

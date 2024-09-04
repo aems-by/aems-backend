@@ -512,6 +512,8 @@ def update_nomination_event_db(
     nomination_event_update_data: NominationEventByIdUpdateSchema,
 ):
     nomination_event_update_data.reglament = str(nomination_event_update_data.reglament)
+    print(nomination_event_update_data.reglament)
+    print(nomination_event_db.reglament)
     nomination_event_db.reglament = (
         nomination_event_update_data.reglament
         if nomination_event_update_data.reglament is not None

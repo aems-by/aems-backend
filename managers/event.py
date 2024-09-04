@@ -1,6 +1,7 @@
 import json
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
+from pydantic_core import ValidationError
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -144,7 +145,7 @@ class EventManager:
     def parse_create_schema(self, event_data: str):
         try:
             event: EventCreateSchema = EventCreateSchema(**json.loads(event_data))
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValidationError):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
             )
@@ -153,7 +154,7 @@ class EventManager:
     def parse_update_schema(self, event_data: str):
         try:
             event: EventUpdateSchema = EventUpdateSchema(**json.loads(event_data))
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValidationError):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
             )

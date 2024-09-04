@@ -39,7 +39,7 @@ async def create_participant(
     return service.create(response, token, participant)
 
 
-@participants.put(URLs.participant.value)
+@participants.patch(URLs.participant.value)
 async def update_participant(
     response: Response,
     participant_data: ParticipantUpdateSchema,

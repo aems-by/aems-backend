@@ -56,7 +56,7 @@ class ParticipantsService:
         )
 
         existing_participant_db = get_participant_by_email_db(
-            self.__db, participant_data.participant_data.email
+            self.__db, participant_data.email
         )
         self.__participant_manager.raise_exception_if_email_taken(
             existing_participant_db

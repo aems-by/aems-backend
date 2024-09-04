@@ -12,13 +12,15 @@ class NominationEventByIdGetSchema(BaseModel):
     tournament_finished: bool
 
     @field_validator("reglament")
-    def validate_unique_phone_number(cls, value: str):
+    def validate_reglament(cls, value: str):
 
         try:
             result = urlparse(value)
-            if all([result.scheme, result.netloc]):
+            if all([result.scheme, result.netloc]) and result.scheme in [
+                "http",
+                "https",
+            ]:
                 return value
-            else:
-                raise ValueError
+            raise ValueError
         except ValueError:
             raise ValueError(f"{value}, is not valid url")

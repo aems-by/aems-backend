@@ -80,8 +80,18 @@ def update_participant_db(
         )
         .first()
     )
-    participant_db.email = participant_data.participant_data.email
-    team_db.name = f"default_team_{participant_data.participant_data.email}"
+    team_db.name = (
+        f"default_team_{participant_data.email}"
+        if participant_data.email is not None
+        else team_db.name
+    )
+
+    for var, value in vars(participant_data).items():
+        (
+            setattr(participant_db, var, value)
+            if value is not None
+            else getattr(participant_db, var)
+        )
     db.add(participant_db)
     db.add(team_db)
     db.commit()
