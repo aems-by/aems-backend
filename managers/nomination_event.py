@@ -64,7 +64,7 @@ class NominationEventManager:
         self.__participant_already_in_nomination_event = (
             "participant already in nomination event"
         )
-        self.__user_not_in_judge_command_error = "user not in judge command"
+        self.__user_not_in_judge_command_error = "you are not in judge command"
         self.__invalid_race_round_length = "race round length should be at least 1"
         self.__race_tournament_finished_error = "race tournament finished"
 

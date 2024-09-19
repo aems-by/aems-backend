@@ -1,4 +1,6 @@
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
+from starlette import status
 
 from db.crud.nomination_event_judge.nomination_event_judge import (
     create_nomination_event_judge_db,
@@ -20,6 +22,7 @@ class NominationEventJudgeManager:
         self.__judge_not_found_in_judges_team_error = (
             "judge not found in judges team error"
         )
+        self.__deleted_judge_is_owner_error = "you cannot delete owner"
 
     def create(self, nomination_event_db: type(NominationEvent), judge_db: type(User)):
         create_nomination_event_judge_db(self.__db, nomination_event_db, judge_db)
@@ -35,8 +38,9 @@ class NominationEventJudgeManager:
     def delete(self, nomination_event_db: type(NominationEvent), judge_db: type(User)):
         delete_nomination_event_judge_db(self.__db, nomination_event_db, judge_db)
 
-    def raise_exception_if_user_not_in_judge_team(
-        self, nomination_event_db: NominationEvent, user: User
-    ):
-        user_in_judge_team = user_in_judge_team_db(nomination_event_db, user)
-        return user_in_judge_team
+    def raise_exception_if_user_is_owner(self, user_id: int, judge_id: int):
+        if user_id != judge_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__deleted_judge_is_owner_error},
+            )

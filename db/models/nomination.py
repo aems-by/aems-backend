@@ -24,4 +24,4 @@ class Nomination(Base):
         back_populates="nominations",
     )
 
-    __table_args__ = (UniqueConstraint("name", "owner_id", name="_name_owner_id"),)
+    __table_args__ = (UniqueConstraint("id", name="_id"),)

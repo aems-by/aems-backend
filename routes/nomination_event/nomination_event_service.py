@@ -1,5 +1,6 @@
 from starlette.responses import Response
 
+from db.schemas.nomination.nomination_create import NominationCreateSchema
 from db.schemas.nomination_event.get_nomination_event_by_id_schema import (
     NominationEventByIdGetSchema,
 )
@@ -11,6 +12,7 @@ from db.schemas.nomination_event.nomination_event_type import (
 from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
     NominationEventByIdUpdateSchema,
 )
+from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_role import UserRole
 from managers.event import EventManager
 from managers.nomination import NominationManager
@@ -28,6 +30,7 @@ from managers.nomination_event_appenders.olympic_appender import (
 from managers.nomination_event_appenders.time_appender import (
     TimeNominationEventAppender,
 )
+from managers.nomination_event_judge import NominationEventJudgeManager
 from managers.team_nomination_event import TeamNominationEventManager
 from managers.token import TokenManager
 from managers.user import UserManager
@@ -46,6 +49,7 @@ class NominationEventService:
         self.__nomination_event_manager = NominationEventManager(db)
         self.__user_manager = UserManager(db)
         self.__nomination_manager = NominationManager(db)
+        self.__nomination_event_judge_manager = NominationEventJudgeManager(db)
         self.__retriever = Retriever(db)
 
         self.__nominations_appended_message = "nomination appended"
@@ -82,18 +86,10 @@ class NominationEventService:
         nomination_event: AppendNominationEvent,
         type_: NominationEventType,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
+        self.__token_manager.decode_token(token, response)
+        self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event.append_nomination_event_data.event_id
         )
-        nomination_db = self.__nomination_manager.get_or_create(
-            decoded_token.user_id,
-            nomination_event.append_nomination_event_data.nomination_name,
-        )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
-            event_db, nomination_db
-        )
-        self.__nomination_event_manager.raise_exception_if_exists(nomination_event_db)
 
         appender = NominationEventAppender(
             self.__db, response, token, nomination_event, type_
@@ -210,9 +206,14 @@ class NominationEventService:
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
         )
+        judges = [
+            UserGetSchema.from_orm(judge_db) for judge_db in nomination_event_db.judges
+        ]
 
         return NominationEventByIdGetSchema(
+            nomination_name=nomination_db.name,
             reglament=nomination_event_db.reglament,
+            judges=judges,
             registration_finished=nomination_event_db.registration_finished,
             tournament_started=nomination_event_db.tournament_started,
             tournament_finished=(
@@ -230,16 +231,22 @@ class NominationEventService:
         nomination_id: int,
         nomination_event_update_data: NominationEventByIdUpdateSchema,
     ):
-        self.__token_manager.decode_token(token, response)
+        decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
+
+        self.__event_manager.raise_exception_if_owner_wrong(
+            event_db, decoded_token.user_id
+        )
+
         nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
+
         self.__nomination_event_manager.update_nomination_event_info(
             nomination_event_db, nomination_event_update_data
         )

@@ -14,6 +14,8 @@ from db.crud.event.event import (
     update_logo_db,
     update_rules_db,
     get_event_by_id_with_nominations_db,
+    get_events_with_nominations_by_owner_db,
+    get_events_with_nominations_by_judge_in_command_db,
 )
 from db.models.event import Event
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -43,9 +45,50 @@ class EventManager:
         return get_event_by_id_db(self.__db, event_id)
 
     def get_events_with_nominations(
-        self, published: bool | None, offset: int, limit: int
+        self,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
     ) -> list[EventWithNominationsSchema]:
-        return get_events_with_nominations_db(self.__db, published, offset, limit)
+        return get_events_with_nominations_db(
+            self.__db, published, event_name_chars, levels, offset, limit
+        )
+
+    def get_events_with_nominations_by_owner(
+        self,
+        is_owner: bool | None,
+        user_id: int,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ):
+        return get_events_with_nominations_by_owner_db(
+            self.__db,
+            is_owner,
+            user_id,
+            published,
+            event_name_chars,
+            levels,
+            offset,
+            limit,
+        )
+
+    def get_events_with_nominations_by_judge_in_command(
+        self,
+        user_id: int,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ):
+        return get_events_with_nominations_by_judge_in_command_db(
+            self.__db, user_id, published, event_name_chars, levels, offset, limit
+        )
 
     async def create(
         self,

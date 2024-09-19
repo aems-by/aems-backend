@@ -27,13 +27,56 @@ async def get_event_by_id(
     URLs.get_event_with_nominations.value,
 )
 async def get_events_with_nominations(
+    levels: Annotated[list[str], Query()],
+    event_name_chars: Annotated[str | None, Query()] = None,
     published: Annotated[bool | None, Query()] = None,
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     db: Session = Depends(get_db),
 ) -> list[EventWithNominationsSchema]:
     service = EventsService(db)
-    return service.get_with_nominations(published, offset, limit)
+    return service.get_with_nominations(
+        published, event_name_chars, levels, offset, limit
+    )
+
+
+@events.get(
+    URLs.get_event_with_nominations_by_owner.value,
+)
+async def get_event_with_nominations_by_owner(
+    response: Response,
+    levels: Annotated[list[str], Query()],
+    event_name_chars: Annotated[str | None, Query()] = None,
+    is_owner: Annotated[bool | None, Query()] = None,
+    published: Annotated[bool | None, Query()] = None,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> list[EventWithNominationsSchema]:
+    service = EventsService(db)
+    return service.get_with_nominations_by_owner(
+        response, token, is_owner, published, event_name_chars, levels, offset, limit
+    )
+
+
+@events.get(
+    URLs.get_event_with_nominations_by_judge_in_command.value,
+)
+async def get_event_with_nominations_by_judge_in_command(
+    response: Response,
+    levels: Annotated[list[str], Query()],
+    event_name_chars: Annotated[str | None, Query()] = None,
+    published: Annotated[bool | None, Query()] = None,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> list[EventWithNominationsSchema]:
+    service = EventsService(db)
+    return service.get_with_nominations_by_judge_in_command(
+        response, token, published, event_name_chars, levels, offset, limit
+    )
 
 
 @events.post(URLs.event.value)

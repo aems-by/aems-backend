@@ -13,6 +13,7 @@ def create_nomination_db(db: Session, user_id: int, nomination: NominationCreate
     nomination_db = Nomination(name=nomination.name, owner_id=user_id)
     db.add(nomination_db)
     db.commit()
+    return nomination_db
 
 
 def get_all_nominations_db(db: Session):

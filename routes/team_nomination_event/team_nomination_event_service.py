@@ -28,10 +28,12 @@ class TeamNominationEventService:
     def list_teams_nomination_event(
         self, response: Response, token: str, nomination_event: NominationEventSchema
     ) -> list:
-        decoded_token = self.__token_manager.decode_token(token, response)
+        self.__token_manager.decode_token(token, response)
 
-        nomination_db = self.__nomination_manager.get_by_id_and_user_id(
-            decoded_token.user_id, nomination_event.nomination_id
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_event.nomination_id
+            )
         )
         self.__nomination_manager.raise_exception_if_not_found(nomination_db)
 

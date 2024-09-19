@@ -4,6 +4,7 @@ from starlette.responses import Response
 from db.models.event import Event
 from db.models.nomination_event import NominationEvent
 from db.models.user import User
+from db.schemas.nomination.nomination_create import NominationCreateSchema
 from db.schemas.nomination_event.nomination_event_type import (
     AppendNominationEvent,
     NominationEventType,
@@ -77,9 +78,11 @@ class NominationEventAppender:
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event.append_nomination_event_data.event_id
         )
-        nomination_db = self.__nomination_manager.get_or_create(
+        nomination_db = self.__nomination_manager.create(
             decoded_token.user_id,
-            nomination_event.append_nomination_event_data.nomination_name,
+            NominationCreateSchema(
+                name=nomination_event.append_nomination_event_data.nomination_name
+            ),
         )
         nomination_event_db = self.__nomination_event_manager.get(
             nomination_db, event_db, type_

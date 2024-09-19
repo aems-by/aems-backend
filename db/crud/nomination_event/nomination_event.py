@@ -49,6 +49,7 @@ from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.software.software_get import SoftwareGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
+from db.schemas.user.user_role import UserRole
 
 
 def get_nominations_event_participant_count_db(
@@ -512,12 +513,35 @@ def update_nomination_event_db(
     nomination_event_update_data: NominationEventByIdUpdateSchema,
 ):
     nomination_event_update_data.reglament = str(nomination_event_update_data.reglament)
-    print(nomination_event_update_data.reglament)
-    print(nomination_event_db.reglament)
     nomination_event_db.reglament = (
         nomination_event_update_data.reglament
         if nomination_event_update_data.reglament is not None
         else nomination_event_db.reglament
     )
+    nomination_db = (
+        db.query(Nomination)
+        .filter(Nomination.id == nomination_event_db.nomination_id)
+        .first()
+    )
+    nomination_db.name = (
+        nomination_event_update_data.nomination_name
+        if nomination_event_update_data.nomination_name is not None
+        else nomination_db.name
+    )
+
+    judges = (
+        db.query(User)
+        .filter(
+            and_(
+                User.id.in_(nomination_event_update_data.judges_ids),
+                User.role == UserRole.judge,
+            )
+        )
+        .all()
+    )
+
+    nomination_event_db.judges.extend(judges)
+
+    db.add(nomination_db)
     db.add(nomination_event_db)
     db.commit()

@@ -105,7 +105,7 @@ class TeamParticipantNominationEventManager:
 
         self.raise_exception_if_participant_present_more_then_one_time(participant_ids)
         if user_db.role != UserRole.admin:
-            self.__team_manager.raise_exception_if_owner_wrong(team_db, user_db)
+            self.__team_manager.raise_exception_if_owner_wrong(team_db, user_db.id)
 
         for tp in team_participant_nomination_event.team_participants:
             participant_db = self.__participant_manager.get_by_id(tp.participant_id)

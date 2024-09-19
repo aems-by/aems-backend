@@ -1,9 +1,10 @@
 from typing import cast
 
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_
+from sqlalchemy import ColumnElement, and_, or_, not_, true, false, desc
 from db.models.event import Event
 from db.models.nomination_event import NominationEvent
+from db.models.nominatuin_event_judge import NominationEventJudge
 from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
 from db.schemas.event.event_get import EventGetSchema
@@ -13,20 +14,88 @@ from db.schemas.nomination.nomination_get import NominationGetSchema
 
 
 def get_events_with_nominations_db(
-    db: Session, published: bool | None, offset: int, limit: int
+    db: Session,
+    published: bool | None,
+    event_name_chars: str | None,
+    levels: list[str],
+    offset: int,
+    limit: int,
 ) -> list[EventWithNominationsSchema]:
+    events_db = db.query(Event)
+
+    if published is not None:
+        events_db = events_db.filter(
+            cast(
+                "ColumnElement[bool]",
+                Event.published == (true() if published is True else false()),
+            )
+        )
+
+    if event_name_chars is not None:
+        events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
+
+    if len(levels) != 0:
+        events_db = events_db.filter(Event.event_level.in_(levels))
+
+    events_db = (
+        events_db.order_by(desc(cast("ColumnElement[int]", Event.id)))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return get_events_with_nominations(
+        db,
+        events_db,
+    )
+
+
+def get_events_with_nominations_by_judge_in_command_db(
+    db: Session,
+    user_id: int,
+    published: bool,
+    event_name_chars: str | None,
+    levels: list[str],
+    offset: int,
+    limit: int,
+):
     events_db = db.query(Event)
     if published is not None:
         events_db = events_db.filter(
-            cast("ColumnElement[bool]", Event.published == published)
+            cast(
+                "ColumnElement[bool]",
+                Event.published == (true() if published is True else false()),
+            )
         )
-    events_db = events_db.offset(offset).limit(limit).all()
-    return get_events_with_nominations(db, events_db)
+
+    if event_name_chars is not None:
+        events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
+
+    nomination_events_db = get_nomination_events_db_where_user_in_in_judge_command(
+        db, user_id
+    )
+    events_ids = [
+        nomination_event_db.event_id for nomination_event_db in nomination_events_db
+    ]
+    events_db = events_db.filter(Event.id.in_(events_ids))
+
+    if len(levels) != 0:
+        events_db = events_db.filter(Event.event_level.in_(levels))
+
+    events_db = (
+        events_db.order_by(desc(cast("ColumnElement[int]", Event.id)))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    nomination_ids = get_nomination_ids_where_user_is_in_judge_command(
+        nomination_events_db
+    )
+    return get_events_with_nominations_by_judge_command(db, events_db, nomination_ids)
 
 
-def get_events_with_nominations(
-    db: Session,
-    events_db: list[type(Event)],
+def get_events_with_nominations_by_judge_command(
+    db: Session, events_db: list[type(Event)], nomination_ids
 ) -> list[EventWithNominationsSchema]:
     result = []
     events_ids = [event_db.id for event_db in events_db]
@@ -43,30 +112,173 @@ def get_events_with_nominations(
         educational_institution = event_db.owner.educational_institution
         event_schema = EventGetSchema.from_orm(event_db)
         event_schema.educational_institution = educational_institution
+        nominations = []
+        for nomination_db in event_db.nominations:
+            if nomination_db.id not in nomination_ids:
+                continue
+            nominations.append(
+                NominationGetSchema(
+                    id=nomination_db.id,
+                    name=nomination_db.name,
+                    reglament=event_id_nomination_id_to_nomination_event_db[
+                        (event_db.id, nomination_db.id)
+                    ].reglament,
+                    participant_count=len(
+                        event_id_nomination_id_to_nomination_event_db[
+                            (event_db.id, nomination_db.id)
+                        ].team_participants
+                    ),
+                    kind=event_id_nomination_id_to_nomination_event_db[
+                        (event_db.id, nomination_db.id)
+                    ].type,
+                )
+            )
         result.append(
-            EventWithNominationsSchema(
-                event=event_schema,
-                nominations=[
-                    NominationGetSchema(
-                        id=nomination_db.id,
-                        name=nomination_db.name,
-                        reglament=event_id_nomination_id_to_nomination_event_db[
-                            (event_db.id, nomination_db.id)
-                        ].reglament,
-                        participant_count=len(
-                            event_id_nomination_id_to_nomination_event_db[
-                                (event_db.id, nomination_db.id)
-                            ].team_participants
-                        ),
-                        kind=event_id_nomination_id_to_nomination_event_db[
-                            (event_db.id, nomination_db.id)
-                        ].type,
-                    )
-                    for nomination_db in event_db.nominations
-                ],
+            EventWithNominationsSchema(event=event_schema, nominations=nominations)
+        )
+
+    return result
+
+
+def get_events_with_nominations_by_owner_db(
+    db: Session,
+    is_owner: bool | None,
+    user_id: int,
+    published: bool | None,
+    event_name_chars: str | None,
+    levels: list[str],
+    offset: int,
+    limit: int,
+) -> list[EventWithNominationsSchema]:
+    events_db = db.query(Event)
+
+    if is_owner is not None:
+        events_db = events_db.filter(
+            cast(
+                "ColumnElement[bool]",
+                (
+                    Event.owner_id == user_id
+                    if is_owner is True
+                    else Event.owner_id != user_id
+                ),
             )
         )
+
+    if published is not None:
+        events_db = events_db.filter(
+            cast(
+                "ColumnElement[bool]",
+                Event.published == (true() if published is True else false()),
+            )
+        )
+
+    if event_name_chars is not None:
+        events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
+
+    if len(levels) != 0:
+        events_db = events_db.filter(Event.event_level.in_(levels))
+
+    events_db = (
+        events_db.order_by(desc(cast("ColumnElement[int]", Event.id)))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    return get_events_with_nominations(db, events_db)
+
+
+def get_events_with_nominations(
+    db: Session,
+    events_db: list[type(Event)],
+) -> list[EventWithNominationsSchema]:
+
+    result = []
+    events_ids = [event_db.id for event_db in events_db]
+    event_id_nomination_id_to_nomination_event_db = {
+        (
+            nomination_event_db.event_id,
+            nomination_event_db.nomination_id,
+        ): nomination_event_db
+        for nomination_event_db in db.query(NominationEvent)
+        .filter(NominationEvent.event_id.in_(events_ids))
+        .all()
+    }
+    for event_db in events_db:
+        educational_institution = event_db.owner.educational_institution
+        event_schema = EventGetSchema.from_orm(event_db)
+        event_schema.educational_institution = educational_institution
+        nominations = []
+        for nomination_db in event_db.nominations:
+            nominations.append(
+                NominationGetSchema(
+                    id=nomination_db.id,
+                    name=nomination_db.name,
+                    reglament=event_id_nomination_id_to_nomination_event_db[
+                        (event_db.id, nomination_db.id)
+                    ].reglament,
+                    participant_count=len(
+                        event_id_nomination_id_to_nomination_event_db[
+                            (event_db.id, nomination_db.id)
+                        ].team_participants
+                    ),
+                    kind=event_id_nomination_id_to_nomination_event_db[
+                        (event_db.id, nomination_db.id)
+                    ].type,
+                )
+            )
+        result.append(
+            EventWithNominationsSchema(event=event_schema, nominations=nominations)
+        )
+
     return result
+
+
+def get_nomination_events_db_where_user_in_in_judge_command(db: Session, user_id: int):
+    nomination_events_judge_db = (
+        db.query(NominationEventJudge)
+        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
+        .all()
+    )
+    nomination_events_ids = set()
+    for nomination_event_judge_db in nomination_events_judge_db:
+        nomination_events_ids.add(nomination_event_judge_db.nomination_event_id)
+    nomination_events_db = (
+        db.query(NominationEvent)
+        .filter(NominationEvent.id.in_(nomination_events_ids))
+        .all()
+    )
+    return nomination_events_db
+
+
+def get_nomination_ids_where_user_is_in_judge_command(
+    nomination_events_db: list[type(NominationEvent)],
+):
+    nomination_ids = set(
+        nomination_event_db.nomination_id
+        for nomination_event_db in nomination_events_db
+    )
+    return nomination_ids
+
+
+def get_nomination_events_where_is_not_owner_and_in_judge_command(
+    db: Session,
+    user_id: int,
+    nomination_events_db: list[type(NominationEvent)],
+    offset: int,
+    limit: int,
+):
+    events_ids = set(
+        nomination_event_db.event_id for nomination_event_db in nomination_events_db
+    )
+    events_db = (
+        db.query(Event)
+        .filter(and_(Event.id.in_(events_ids), Event.owner_id != user_id))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return events_db
 
 
 def get_event_by_name_db(db: Session, name: str) -> type(Event) | None:
@@ -147,7 +359,7 @@ def create_event_db(
         **event.model_dump(),
         logo_path=logo_path,
         event_rules=rule_path,
-        owner_id=owner_id
+        owner_id=owner_id,
     )
     db.add(event_db)
     db.commit()

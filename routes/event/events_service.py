@@ -29,10 +29,61 @@ class EventsService:
         return data
 
     def get_with_nominations(
-        self, published: bool | None, offset: int, limit: int
+        self,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
     ) -> list[EventWithNominationsSchema]:
         events_nominations = self.__event_manager.get_events_with_nominations(
-            published, offset, limit
+            published, event_name_chars, levels, offset, limit
+        )
+        return events_nominations
+
+    def get_with_nominations_by_owner(
+        self,
+        response: Response,
+        token: str,
+        is_owner: bool | None,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        events_nominations = self.__event_manager.get_events_with_nominations_by_owner(
+            is_owner,
+            decoded_token.user_id,
+            published,
+            event_name_chars,
+            levels,
+            offset,
+            limit,
+        )
+        return events_nominations
+
+    def get_with_nominations_by_judge_in_command(
+        self,
+        response: Response,
+        token: str,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        events_nominations = (
+            self.__event_manager.get_events_with_nominations_by_judge_in_command(
+                decoded_token.user_id,
+                published,
+                event_name_chars,
+                levels,
+                offset,
+                limit,
+            )
         )
         return events_nominations
 

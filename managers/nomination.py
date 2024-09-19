@@ -30,7 +30,8 @@ class NominationManager:
         self.__nomination_name_taken_error = "nomination name taken"
 
     def create(self, user_id: int, nomination: NominationCreateSchema):
-        create_nomination_db(self.__db, user_id, nomination)
+        nomination_db = create_nomination_db(self.__db, user_id, nomination)
+        return nomination_db
 
     def list(self, user_id: int, offset: int, limit: int) -> list[NominationGetSchema]:
         nominations_db = get_nominations_db(self.__db, user_id, offset, limit)
@@ -39,19 +40,6 @@ class NominationManager:
             for nomination_db in nominations_db
         ]
         return nominations
-
-    def get_or_create(self, user_id: int, nomination_name: str):
-        nomination_db = get_nomination_by_name_and_user_id_db(
-            self.__db, user_id, nomination_name
-        )
-        if nomination_db is None:
-            self.create(user_id, NominationCreateSchema(name=nomination_name))
-            nomination_db = (
-                self.get_by_name_and_user_id_or_raise_exception_if_not_found(
-                    user_id, nomination_name
-                )
-            )
-        return nomination_db
 
     def get_by_name_and_user_id_or_raise_exception_if_not_found(
         self, user_id: int, name: str

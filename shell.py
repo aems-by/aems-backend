@@ -1,9 +1,10 @@
 import asyncio
 import base64
+from collections import Counter
 from datetime import datetime
-from random import randint
+from random import randint, shuffle
 from time import time
-from typing import cast
+from typing import cast, Optional
 import re
 
 import rsa
@@ -53,3 +54,38 @@ with open("public.pem", "rb") as f:
     public_key = rsa.PublicKey.load_pkcs1(f.read())
 
 print(base64.b64encode(rsa.encrypt(b"7689462", public_key)).decode())
+
+
+#
+def f():
+    nominations_db = db.query(Nomination).all()
+
+    for nomination_db in nominations_db:
+        nomination_events_db = (
+            db.query(NominationEvent)
+            .filter(NominationEvent.nomination_id == nomination_db.id)
+            .all()
+        )
+
+        old_name = nomination_db.name
+
+        nomination_db.name = f"string{randint(1, 1_000_000)}"
+        db.add(nomination_db)
+        db.commit()
+
+        for nomination_event_db in nomination_events_db:
+
+            new_nomination_db = Nomination(
+                owner_id=nomination_db.owner_id,
+                owner=nomination_db.owner,
+                name=f"{old_name}{randint(0, 1_000_000)}",
+            )
+            db.add(new_nomination_db)
+            db.commit()
+            db.refresh(new_nomination_db)
+
+            nomination_event_db.nomination_id = new_nomination_db.id
+            db.add(nomination_event_db)
+            db.commit()
+        db.delete(nomination_db)
+        db.commit()
