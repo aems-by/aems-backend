@@ -2,7 +2,12 @@ from typing import cast
 
 from sqlalchemy.orm import Session
 from sqlalchemy import ColumnElement, and_, or_, not_, true, false, desc
+
+from db.crud.nomination_event.nomination_event import (
+    teams_participants_by_nomination_event_id_db,
+)
 from db.models.event import Event
+from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -10,7 +15,14 @@ from db.schemas.event.event_create import EventCreateSchema
 from db.schemas.event.event_get import EventGetSchema
 from db.schemas.event.event_list import EventListSchema
 from db.schemas.event.event_update import EventUpdateSchema
+from db.schemas.event.event_with_nominations_and_team_participants import (
+    EventWithNominationsAndTeamParticipants,
+)
 from db.schemas.nomination.nomination_get import NominationGetSchema
+from db.schemas.nomination.nomination_with_team_participants import (
+    NominationWithTeamParticipants,
+)
+from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
 
 def get_events_with_nominations_db(
@@ -384,3 +396,50 @@ def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
     event_db.event_rules = rules_path
     db.add(event_db)
     db.commit()
+
+
+def get_event_with_nominations_and_team_participants_db(
+    db: Session, user_id: int, event_db: type(Event)
+):
+
+    nomination_events_db = (
+        db.query(NominationEvent).filter(NominationEvent.event_id == event_db.id).all()
+    )
+
+    nomination_ids = {
+        nomination_event_db.nomination_id
+        for nomination_event_db in nomination_events_db
+    }
+    nominations_db = (
+        db.query(Nomination).filter(Nomination.id.in_(nomination_ids)).all()
+    )
+    nomination_id_to_nomination_db = {
+        nomination_db.id: nomination_db for nomination_db in nominations_db
+    }
+
+    nomination_event_ids_with_user_in_judge_command = set(
+        x[0]
+        for x in db.query(NominationEventJudge.nomination_event_id)
+        .filter(NominationEventJudge.judge_id == user_id)
+        .all()
+    )
+
+    result = []
+    for nomination_event_db in nomination_events_db:
+        result.append(
+            {
+                "nomination_name": nomination_id_to_nomination_db[
+                    nomination_event_db.nomination_id
+                ].name,
+                "in_judge_command": (
+                    True
+                    if nomination_event_db.id
+                    in nomination_event_ids_with_user_in_judge_command
+                    else False
+                ),
+                "team_participants": teams_participants_by_nomination_event_id_db(
+                    db, True, nomination_event_db
+                ),
+            }
+        )
+    return result

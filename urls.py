@@ -19,6 +19,9 @@ class URLs(Enum):
     get_event_with_nominations_by_judge_in_command = (
         "/events_with_nominations_by_judge_in_command"
     )
+    get_event_with_nominations_and_team_participants = (
+        "/get_event_with_nominations_and_team_participants"
+    )
     update_logo = "/event_update_logo"
     update_rules = "/event_update_doc"
 

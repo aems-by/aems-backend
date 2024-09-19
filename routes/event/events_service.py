@@ -149,3 +149,12 @@ class EventsService:
         )
         await self.__event_manager.update_rules(event_db, rules, background_tasks)
         return {"message": self.__rules_updated_message}
+
+    def get_event_with_nominations_and_team_participants(
+        self, response: Response, token: str, event_id: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        return self.__event_manager.get_event_with_nominations_and_team_participants(
+            decoded_token.user_id, event_db
+        )

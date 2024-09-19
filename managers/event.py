@@ -16,6 +16,7 @@ from db.crud.event.event import (
     get_event_by_id_with_nominations_db,
     get_events_with_nominations_by_owner_db,
     get_events_with_nominations_by_judge_in_command_db,
+    get_event_with_nominations_and_team_participants_db,
 )
 from db.models.event import Event
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -232,3 +233,10 @@ class EventManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__event_name_taken_error},
             )
+
+    def get_event_with_nominations_and_team_participants(
+        self, user_id: int, event_db: type(Event)
+    ):
+        return get_event_with_nominations_and_team_participants_db(
+            self.__db, user_id, event_db
+        )
