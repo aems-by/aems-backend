@@ -1,5 +1,6 @@
 from enum import Enum
 from functools import lru_cache
+from typing import Dict
 
 import rsa
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -15,6 +16,10 @@ class Settings(BaseSettings):
     db_user: str
     db_password: str
     db_host: str
+    mail_host: str
+    mail_port: str
+    mail_user_sender: Dict[str, str]
+    mail_system_sender: Dict[str, str]
     model_config = SettingsConfigDict(env_file=".env")
 
 

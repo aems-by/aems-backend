@@ -139,3 +139,9 @@ class URLs(Enum):
     equipment_prefix = "/api/equipment"
     equipment_tags = ["equipment"]
     equipment_update = "/equipment"
+
+    # feedback
+    feedback_prefix = "/api/feedback"
+    feedback_tag = ["feedback"]
+    send_feedback = "/send_feedback"
+    verify_email = "/verify_email"

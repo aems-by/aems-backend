@@ -31,6 +31,7 @@ from routes.team_participant_nomination_event.team_participant_nomination_event 
 )
 from routes.tournaments.tournaments import tournaments
 from routes.user.users import users
+from routes.feedback.feedback import feedback
 
 from db.models.annotations import Annotation
 from db.models.bracket import Bracket
@@ -110,7 +111,7 @@ app.include_router(annotation)
 app.include_router(criteria)
 app.include_router(software)
 app.include_router(equipment)
-
+app.include_router(feedback)
 
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"
