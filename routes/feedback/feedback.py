@@ -20,7 +20,8 @@ async def send_user_feedback(
         message: str,
         file: UploadFile = None
         ) -> None:
-    await __check_file(file)
+    if file:
+        await __check_file(file)
 
     feedback_manager = FeedbackManager()
     body = feedback_manager.form_user_feedback(name, surname, user_email, message)
