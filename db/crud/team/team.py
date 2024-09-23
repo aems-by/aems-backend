@@ -1,5 +1,5 @@
 from typing import cast
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, desc
 from pydantic import EmailStr
 from sqlalchemy import and_, not_
 from sqlalchemy.orm import Session
@@ -54,6 +54,7 @@ def get_teams_by_owner_db(
 ) -> list[type(Team)]:
     teams_db = (
         db.query(Team)
+        .order_by(desc(cast("ColumnElement[int]", Team.id)))
         .filter(
             and_(
                 cast("ColumnElement[bool]", Team.creator_id == owner_id),

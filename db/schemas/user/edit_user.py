@@ -9,6 +9,7 @@ class EditUserSchema(BaseModel):
     new_password: str | None = Field(min_length=7, default=None)
     new_password_retyped: str | None = Field(min_length=7, default=None)
 
+    email: EmailStr | None = None
     first_name: str | None = None
     second_name: str | None = None
     third_name: str | None = None

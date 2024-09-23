@@ -88,6 +88,9 @@ class URLs(Enum):
     team_participant_prefix = "/api/team_participant"
     team_participant_tags = ["team_participant"]
     team_participant = "/team_participant"
+    participants_by_relation_to_nomination_event_team = (
+        "/nomination_event_team_participants"
+    )
 
     # team_nomination_event
     team_nomination_event_prefix = "/api/team_nomination_event"
@@ -116,6 +119,7 @@ class URLs(Enum):
     user_prefix = "/api/user"
     user_tags = ["user"]
     profile = "/profile"
+    user_data = "/user_data"
     users = "/users"
     create_admin = "/create_admin"
     create_user = "/create_user"

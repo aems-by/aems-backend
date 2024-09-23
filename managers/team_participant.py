@@ -5,7 +5,9 @@ from starlette import status
 from db.crud.team_participant.team_participant import (
     append_participant_to_team_db,
     get_team_participant_db,
+    get_participants_by_relation_to_nomination_event_team_db,
 )
+from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
 
@@ -36,6 +38,16 @@ class TeamParticipantManager:
         self, participant_db: type(Participant), team_db: type(Team)
     ):
         append_participant_to_team_db(self.__db, participant_db, team_db)
+
+    def get_participants_by_relation_to_nomination_event_team(
+        self,
+        nomination_event_db: type(NominationEvent),
+        team_db: type(Team),
+        related: bool,
+    ):
+        return get_participants_by_relation_to_nomination_event_team_db(
+            self.__db, nomination_event_db, team_db, related
+        )
 
     def raise_exception_if_participant_already_in_team(
         self, participant_db: type(Participant), team_db: type(Team)

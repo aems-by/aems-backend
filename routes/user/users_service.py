@@ -1,10 +1,11 @@
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
-from managers.cypher_manager import CypherManager
+from db.schemas.user.user_get import UserGetSchema
 from managers.token import TokenManager
 from managers.user import UserManager
 
@@ -17,6 +18,7 @@ class UsersService:
         self.__token_manager = TokenManager(self.__db)
 
         self.__user_created_message = "user created"
+        self.__profile_updated_message = "profile updated"
         self.__user_data_updated_message = "user data updated"
 
     def create_user(
@@ -45,7 +47,35 @@ class UsersService:
         self.__token_manager.decode_token(token, response)
         return self.__user_manager.get_judges(offset, limit)
 
-    def edit_user_data(self, response: Response, token: str, user_data: EditUserSchema):
+    def edit_profile(
+        self, response: Response, token: str, user_data: EditProfileSchema
+    ):
         decoded_token = self.__token_manager.decode_token(token, response)
-        self.__user_manager.edit_user_data(user_data, decoded_token.user_id)
+        self.__user_manager.edit_profile(user_data, decoded_token.user_id)
+        return {"message": self.__profile_updated_message}
+
+    def edit_user_data(
+        self, response: Response, token: str, user_data: EditUserSchema, user_id: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        self.__user_manager.raise_exception_if_user_is_not_admin(user_db.role)
+        self.__user_manager.edit_user_data(user_data, user_id)
         return {"message": self.__user_data_updated_message}
+
+    def get_user_by_id(self, response: Response, token: str, user_id: int):
+        self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        user = UserGetSchema(
+            id=user_db.id,
+            email=user_db.email,
+            first_name=user_db.first_name,
+            second_name=user_db.second_name,
+            third_name=user_db.third_name,
+            phone=user_db.phone,
+            role=user_db.role,
+            educational_institution=user_db.educational_institution,
+        )
+        return user

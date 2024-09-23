@@ -2,8 +2,9 @@ from typing import cast
 
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_
+from sqlalchemy import ColumnElement, and_, desc
 from db.models.user import User
+from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_role import UserRole
@@ -30,13 +31,20 @@ def create_user_db(db: Session, user: UserCreateSchema) -> type(User):
 
 
 def get_users_db(db: Session, offset: int, limit: int):
-    users_db = db.query(User).offset(offset).limit(limit).all()
+    users_db = (
+        db.query(User)
+        .order_by(desc(cast("ColumnElement[int]", User.id)))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     return users_db
 
 
 def get_judges_db(db: Session, offset: int, limit: int):
     judges_db = (
         db.query(User)
+        .order_by(desc(cast("ColumnElement[int]", User.id)))
         .filter(cast("ColumnElement[bool]", User.role == UserRole.judge))
         .offset(offset)
         .limit(limit)
@@ -74,6 +82,33 @@ def get_user_by_id_db(db: Session, user_id: int) -> type(User) | None:
         return user_db
 
 
+def edit_profile_db(
+    db: Session, user_data: EditProfileSchema, user_id: int, update_user_password: bool
+):
+    user_db = (
+        db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
+    )
+    if update_user_password:
+        user_db.hashed_password = pwd_context.hash(user_data.new_password)
+    user_db.first_name = (
+        user_data.first_name if user_data.first_name else user_db.first_name
+    )
+    user_db.second_name = (
+        user_data.second_name if user_data.second_name else user_db.second_name
+    )
+    user_db.third_name = (
+        user_data.third_name if user_data.third_name else user_db.third_name
+    )
+    user_db.phone = user_data.phone if user_data.phone else user_db.phone
+    user_db.educational_institution = (
+        user_data.educational_institution
+        if user_data.educational_institution
+        else user_db.educational_institution
+    )
+    db.add(user_db)
+    db.commit()
+
+
 def edit_user_data_db(
     db: Session, user_data: EditUserSchema, user_id: int, update_user_password: bool
 ):
@@ -82,6 +117,7 @@ def edit_user_data_db(
     )
     if update_user_password:
         user_db.hashed_password = pwd_context.hash(user_data.new_password)
+    user_db.email = user_data.email if user_data.email else user_db.email
     user_db.first_name = (
         user_data.first_name if user_data.first_name else user_db.first_name
     )

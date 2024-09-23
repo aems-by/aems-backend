@@ -420,7 +420,7 @@ def get_event_with_nominations_and_team_participants_db(
     nomination_event_ids_with_user_in_judge_command = set(
         x[0]
         for x in db.query(NominationEventJudge.nomination_event_id)
-        .filter(NominationEventJudge.judge_id == user_id)
+        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
         .all()
     )
 
@@ -428,6 +428,7 @@ def get_event_with_nominations_and_team_participants_db(
     for nomination_event_db in nomination_events_db:
         result.append(
             {
+                "nomination_id": nomination_event_db.nomination_id,
                 "nomination_name": nomination_id_to_nomination_db[
                     nomination_event_db.nomination_id
                 ].name,

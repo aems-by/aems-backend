@@ -1,5 +1,5 @@
 from typing import cast
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, desc
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,7 @@ def get_participants_by_owner_db(
 ) -> list[type(Participant)] | None:
     participants_db = (
         db.query(Participant)
+        .order_by(desc(cast("ColumnElement[int]", Participant.id)))
         .filter(cast("ColumnElement[bool]", Participant.creator_id == owner_id))
         .offset(offset)
         .limit(limit)

@@ -1,6 +1,6 @@
 # import json
 #
-# from db.schemas.user.edit_user import EditUserSchema
+# from db.schemas.user.edit_user import EditProfileSchema
 # from .config import *
 #
 # settings = get_settings()
@@ -36,7 +36,7 @@
 #     token = db.get(User, 1).tokens[0].token
 #     response = client.patch(
 #         "/api/user/profile", cookies={"token": token}, json=
-#         EditUserSchema(
+#         EditProfileSchema(
 #             email="test123@mail.ru",
 #             password="7689462",
 #             first_name="test",

@@ -5,9 +5,11 @@ from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from db.crud.user.user import create_user_db
+from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
+from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_role import UserRole
 from dependencies.dependencies import get_db, authorized_only
 from routes.user.users_service import UsersService
@@ -53,12 +55,35 @@ async def list_judges(
 @users.patch(URLs.profile.value)
 async def edit_profile(
     response: Response,
+    user_data: EditProfileSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.edit_profile(response, token, user_data)
+
+
+@users.get(URLs.user_data.value)
+async def get_user_by_id(
+    response: Response,
+    user_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> UserGetSchema:
+    service = UsersService(db)
+    return service.get_user_by_id(response, token, user_id)
+
+
+@users.patch(URLs.user_data.value)
+async def edit_user_by_id(
+    response: Response,
+    user_id: Annotated[int, Query()],
     user_data: EditUserSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.edit_user_data(response, token, user_data)
+    return service.edit_user_data(response, token, user_data, user_id)
 
 
 @users.get(URLs.create_admin.value)

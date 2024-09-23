@@ -11,6 +11,9 @@ from db.schemas.team_participant.team_participant_append import (
 )
 from db.schemas.token.token_decoded import TokenDecodedSchema
 from db.schemas.user.user_role import UserRole
+from managers.event import EventManager
+from managers.nomination import NominationManager
+from managers.nomination_event import NominationEventManager
 from managers.participant import ParticipantManager
 from managers.team import TeamManager
 from managers.team_participant import TeamParticipantManager
@@ -30,6 +33,9 @@ class TeamParticipantService:
         self.__team_manager = TeamManager(db)
         self.__team_participant_manager = TeamParticipantManager(db)
         self.__user_manager = UserManager(db)
+        self.__nomination_event_manager = NominationEventManager(db)
+        self.__event_manager = EventManager(db)
+        self.__nomination_manager = NominationManager(db)
         self.__validator = Validator(db)
 
         self.__participant_appended_to_team_message = "participant appended to team"
@@ -76,3 +82,37 @@ class TeamParticipantService:
             self.__participant_manager.raise_exception_if_owner_wrong(
                 participant_db, user_db
             )
+
+    def get_participants_by_relation_to_nomination_event_team(
+        self,
+        response: Response,
+        token: str,
+        event_id: int,
+        nomination_id: int,
+        team_id: int,
+        related: bool,
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
+            nomination_event_db, user_db
+        )
+        return self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+            nomination_event_db, team_db, related
+        )

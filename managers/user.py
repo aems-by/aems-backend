@@ -8,11 +8,13 @@ from db.crud.user.user import (
     get_user_by_email_db,
     create_user_db,
     pwd_context,
-    edit_user_data_db,
     get_judges_db,
     get_judges_by_ids_db,
+    edit_profile_db,
+    edit_user_data_db,
 )
 from db.models.user import User
+from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
@@ -75,10 +77,20 @@ class UserManager:
         password_check = pwd_context.verify(password, user_db.hashed_password)
         self.raise_exception_if_password_incorrect(password_check)
 
+    def edit_profile(self, user_data: EditProfileSchema, user_id: int):
+        update_user_password = self.user_password_edit(user_data, user_id)
+        edit_profile_db(self.__db, user_data, user_id, update_user_password)
+
     def edit_user_data(self, user_data: EditUserSchema, user_id: int):
+        self.raise_exception_if_email_taken(user_data)
+        update_user_password = self.user_password_edit(user_data, user_id)
+        edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+
+    def user_password_edit(
+        self, user_data: EditProfileSchema | EditUserSchema, user_id: int
+    ):
         update_user_password = False
         if user_data.new_password:
-
             user_data.new_password = self.__cypher_manager.decrypt_password(
                 user_data.new_password
             )
@@ -96,7 +108,7 @@ class UserManager:
             user_db = self.get_user_by_id_or_raise_if_not_found(user_id)
             self.check_user_password(user_db, user_data.current_password)
             update_user_password = True
-        edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+        return update_user_password
 
     def get_judges(self, offset: int, limit: int):
         judges_db = get_judges_db(self.__db, offset, limit)

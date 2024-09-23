@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Body
+from fastapi import APIRouter, Depends, Body, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -26,3 +26,19 @@ async def append_participant_to_team(
 ):
     service = TeamParticipantService(db)
     return service.append_participant_to_team(response, token, participant_id, team_id)
+
+
+@team_participant.get(URLs.participants_by_relation_to_nomination_event_team.value)
+async def participants_by_relation_to_nomination_event_team(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    team_id: Annotated[int, Query()],
+    related: Annotated[bool, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = TeamParticipantService(db)
+    return service.get_participants_by_relation_to_nomination_event_team(
+        response, token, event_id, nomination_id, team_id, related
+    )
