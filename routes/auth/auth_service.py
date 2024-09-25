@@ -45,6 +45,11 @@ class AuthService:
         )
         return {"message": self.__logged_in_message}
 
+    def login_by_token(self, response: Response, token: str) -> dict[str, str]:
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user = self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
+        return self.login(response, user)
+
     def logout(self, response: Response, token: str) -> dict[str, str]:
         response.delete_cookie(key="Authorization")
         self.__token_manager.decode_token(token, response)

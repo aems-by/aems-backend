@@ -2,7 +2,7 @@ from urls import URLs
 from fastapi import APIRouter
 from config import get_settings
 from managers.feedback_manager import FeedbackManager
-from routes.feedback import mail_service
+from managers.mail_manager import MailManager
 from fastapi import UploadFile
 from managers.file_manager import FileManager
 from db.schemas.file_params.file_extensions import FileExtensions
@@ -25,8 +25,9 @@ async def send_user_feedback(
 
     feedback_manager = FeedbackManager()
     body = feedback_manager.form_user_feedback(name, surname, user_email, message)
-    await mail_service.send_mail(
-        settings.mail_user_sender, settings.mail_user_sender["login"], feedback_manager.user_feedback, body, file)
+    mail_manager = MailManager()
+    await mail_manager.send_mail(
+        settings.mail_user_sender, settings.mail_user_sender["login"], feedback_manager.subject, body, file)
 
     return {"message": "feedback sent"}
 

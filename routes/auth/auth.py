@@ -37,3 +37,9 @@ async def logout(
 ) -> dict[str, str]:
     service = AuthService(db)
     return service.logout(response, token)
+
+
+@auth.get(URLs.first_login.value)
+async def login_by_token(response: Response, token: str, db: Session = Depends(get_db)) -> dict[str, str]:
+    service = AuthService(db)
+    return service.login_by_token(response, token)

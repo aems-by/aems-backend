@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     mail_port: str
     mail_user_sender: Dict[str, str]
     mail_system_sender: Dict[str, str]
+    path_to_guide: str
+    registration_template: str
+    template_loader: str
     model_config = SettingsConfigDict(env_file=".env")
 
 

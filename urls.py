@@ -8,6 +8,7 @@ class URLs(Enum):
     authenticate = "/authenticate"
     login = "/login"
     logout = "/logout"
+    first_login = "/first_login"
 
     # event
     event_prefix = "/api/event"
@@ -148,4 +149,10 @@ class URLs(Enum):
     feedback_prefix = "/api/feedback"
     feedback_tag = ["feedback"]
     send_feedback = "/send_feedback"
-    verify_email = "/verify_email"
+
+    # system notice
+    system_notice_prefix = "/api/system_notice"
+    system_notice_tag = ["system_notice"]
+    send_registration_notice = "/send_registration_notice"
+    resend_registration_notice = "/resend_registration_notice"
+
