@@ -153,6 +153,8 @@ class URLs(Enum):
     # system notice
     system_notice_prefix = "/api/system_notice"
     system_notice_tag = ["system_notice"]
-    send_registration_notice = "/send_registration_notice"
+    send_user_registration_notice = "/send_user_registration_notice"
     resend_registration_notice = "/resend_registration_notice"
+    send_participant_registration_notice = "/send_participant_registration_notice"
+    send_judge_added_notice = "/send_judge_added_notice"
 

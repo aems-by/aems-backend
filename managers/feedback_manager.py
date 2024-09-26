@@ -8,8 +8,6 @@ class FeedbackManager:
     subject: str
 
     def __init__(self):
-        self.__sender = "Отправитель"
-        self.__user_message = "Сообщение"
         self.__env = Environment(loader=FileSystemLoader(settings.template_loader))
 
     def form_user_feedback(
@@ -20,18 +18,16 @@ class FeedbackManager:
         message: str
     ) -> str:
         self.subject = "Обратная связь с сайта championships.by"
+        context = {
+            'surname': surname,
+            'name': name,
+            'user_email': user_email,
+            'message': message
+        }
 
-        return f"""
-        <html>
-            <body>
-                <b>{self.__sender}</b>: {surname} {name}, {user_email}<br><br>
-                <b>{self.__user_message}</b>:<br>
-                {message}
-            </body>
-        </html>
-        """
+        return self.__render_template(settings.user_feedback_template, context)
 
-    def form_registration_notice(self, user_email: str, account_link: str, login: str, password: str) -> str:
+    def form_user_registration_notice(self, user_email: str, account_link: str, login: str, password: str) -> str:
         self.subject = "Регистрация на платформе championships.by"
         context = {
             'user_email': user_email,
@@ -39,7 +35,29 @@ class FeedbackManager:
             'login': login,
             'password': password
         }
-        template = self.__env.get_template(settings.registration_template)
 
+        return self.__render_template(settings.registration_template, context)
+
+    def form_participant_registration_notice(self, participant_email: str, user_full_name: str):
+        self.subject = "Регистрация на платформе championships.by"
+        context = {
+            'participant_email': participant_email,
+            'user_full_name': user_full_name
+        }
+
+        return self.__render_template(settings.participant_registration_template, context)
+
+    def form_judge_added_notice(self, judge_email: str, user_full_name: str, event_name: str, event_id: int):
+        self.subject = "Вас добавили как организатора мероприятия championships.by"
+        context = {
+            'judge_email': judge_email,
+            'user_full_name': user_full_name,
+            'event_name': event_name,
+            'event_id': event_id
+        }
+
+        return self.__render_template(settings.judge_registration_template, context)
+
+    def __render_template(self, template: str, context: dict):
+        template = self.__env.get_template(template)
         return template.render(context)
-
