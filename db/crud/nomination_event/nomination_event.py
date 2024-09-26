@@ -355,6 +355,14 @@ def delete_nomination_event_db(db: Session, nomination_event_db: type(Nomination
     db.commit()
 
 
+def start_tournament(
+    db: Session, nomination_event_db: type(NominationEvent)
+):
+    nomination_event_db.tournament_started = True
+    db.add(nomination_event_db)
+    db.commit()
+
+
 def close_registration_nomination_event_db(
     db: Session, nomination_event_db: type(NominationEvent)
 ):
@@ -376,7 +384,7 @@ def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
 
 
 def teams_participants_by_nomination_event_id_db(
-    db: Session, related: bool, nomination_event_db: type(NominationEvent)
+    db: Session, related: bool, nomination_event_db: type(NominationEvent), team_id: int = None
 ):
     team_participants = []
     if related:
@@ -390,6 +398,11 @@ def teams_participants_by_nomination_event_id_db(
             db.query(TeamParticipant)
             .filter(not_(TeamParticipant.id.in_(related_team_participants_ids)))
             .all()
+        )
+
+    if team_id:
+        team_participants = list(filter(
+            lambda participant: team_id is None or participant.team_id == team_id, team_participants)
         )
     team_id_to_participant_ids = defaultdict(list)
 

@@ -140,7 +140,6 @@ def refresh_db(
     nomination_event_db: NominationEvent,
     team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
 ):
-    team_participants_db = []
     team_db = (
         db.query(Team)
         .filter(
@@ -184,6 +183,24 @@ def refresh_db(
     )
     db.execute(delete_tpne)
     db.commit()
+
+    __append_team_participant(db, nomination_event_db, team_participant_nomination_event)
+
+
+def append_db(
+        db: Session,
+        nomination_event_db: NominationEvent,
+        team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
+):
+    __append_team_participant(db, nomination_event_db, team_participant_nomination_event)
+
+
+def __append_team_participant(
+    db: Session,
+    nomination_event_db: NominationEvent,
+    team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
+):
+    team_participants_db = []
 
     for tp in team_participant_nomination_event.team_participants:
 

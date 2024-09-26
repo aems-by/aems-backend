@@ -4,7 +4,7 @@ from starlette import status
 
 from db.crud.criteria.criteria import start_criteria_stage_db, finish_criteria_stage_db
 from db.crud.nomination_event.nomination_event import (
-    close_registration_nomination_event_db,
+    close_registration_nomination_event_db, start_tournament
 )
 from db.crud.race_round.race_round import start_time_stage_db, finish_time_stage_db
 from db.crud.team.team import team_check_existence_in_tournament_db
@@ -73,6 +73,7 @@ class TournamentManager:
 
     def start_criteria_stage(self, nomination_event_db):
         close_registration_nomination_event_db(self.__db, nomination_event_db)
+        start_tournament(self.__db, nomination_event_db)
         start_criteria_stage_db(self.__db, nomination_event_db)
 
     def finish_criteria_stage(self, nomination_event_db):

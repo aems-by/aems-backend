@@ -62,13 +62,14 @@ async def get_teams_participants_by_nomination_event_id(
     related: Annotated[bool, Query()],
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
+    team_id: Annotated[int, Query()] = None,
     kind: NominationEventType = NominationEventType.olympic,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
     return service.teams_participants_by_nomination_event_id(
-        response, token, related, event_id, nomination_id, kind
+        response, token, related, event_id, nomination_id, team_id, kind
     )
 
 

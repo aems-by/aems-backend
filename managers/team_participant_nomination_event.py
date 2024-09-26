@@ -6,7 +6,7 @@ from db.crud.team_participant_nomination_event.team_participant_nomination_event
     append_team_participant_nomination_event_db,
     update_team_participant_nomination_event_db,
     delete_team_participant_nomination_event_db,
-    refresh_db,
+    refresh_db, append_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -86,6 +86,13 @@ class TeamParticipantNominationEventManager:
         nomination_event_db: NominationEvent,
     ):
         refresh_db(self.__db, nomination_event_db, team_participant_nomination_event)
+
+    def append(
+            self,
+            team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
+            nomination_event_db: NominationEvent,
+    ):
+        append_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
     def validate_received_schema(  # todo extract to validator, (review task)
         self,

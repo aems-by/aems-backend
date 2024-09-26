@@ -171,6 +171,7 @@ class NominationEventService:
         related: bool,
         event_id: int,
         nomination_id: int,
+        team_id: int = None,
         kind: NominationEventType = NominationEventType.olympic,
     ):
         nomination_event = NominationEventSchema(
@@ -186,7 +187,7 @@ class NominationEventService:
         )
         return (
             self.__nomination_event_manager.teams_participants_by_nomination_event_id(
-                related, nomination_event_db
+                related, nomination_event_db, team_id
             )
         )
 
