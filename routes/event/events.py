@@ -85,26 +85,25 @@ async def get_event_with_nominations_by_judge_in_command(
 async def get_event_with_nominations_and_team_participants(
     response: Response,
     event_id: Annotated[int, Query()],
+    related: Annotated[bool, Query()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
     return service.get_event_with_nominations_and_team_participants(
-        response, token, event_id
+        response, token, related, event_id
     )
 
 
 @events.get(URLs.get_event_with_team_participants.value)
 async def get_event_with_team_participants(
-        response: Response,
-        event_id: Annotated[int, Query()],
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    event_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ):
     service = EventsService(db)
-    return service.get_event_with_team_participants(
-        response, token, event_id
-    )
+    return service.get_event_with_team_participants(response, token, event_id)
 
 
 @events.post(URLs.event.value)

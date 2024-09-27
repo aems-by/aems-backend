@@ -236,15 +236,11 @@ class EventManager:
             )
 
     def get_event_with_nominations_and_team_participants(
-        self, user_id: int, event_db: type(Event)
+        self, user_id: int, related: bool, event_db: type(Event)
     ):
         return get_event_with_nominations_and_team_participants_db(
-            self.__db, user_id, event_db
+            self.__db, user_id, related, event_db
         )
 
-    def get_event_with_team_participants(
-        self, user_id: int, event_db: type(Event)
-    ):
-        return get_event_with_team_participants_db(
-            self.__db, user_id, event_db
-        )
+    def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
+        return get_event_with_team_participants_db(self.__db, user_id, event_db)
