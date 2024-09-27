@@ -25,6 +25,17 @@ async def create_team(
     return service.create_team(response, token, team)
 
 
+@teams.get(URLs.get_team_by_id.value)
+async def get_team_by_id(
+    response: Response,
+    team_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> list[TeamParticipantsSchema]:
+    service = TeamsService(db)
+    return service.get_by_id(response, token, team_id)
+
+
 @teams.get(URLs.teams.value)
 async def get_teams(
     response: Response,

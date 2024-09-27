@@ -23,6 +23,7 @@ class URLs(Enum):
     get_event_with_nominations_and_team_participants = (
         "/get_event_with_nominations_and_team_participants"
     )
+    get_event_with_team_participants = "/get_event_with_team_participants"
     update_logo = "/event_update_logo"
     update_rules = "/event_update_doc"
 
@@ -84,6 +85,7 @@ class URLs(Enum):
     team_prefix = "/api/team"
     team_tags = ["team"]
     teams = "/teams"
+    get_team_by_id = "/get_team_by_id"
 
     # team_participant
     team_participant_prefix = "/api/team_participant"

@@ -93,6 +93,16 @@ class TeamManager:
         if participant_db:
             return f"default_team_{participant_db.email}"
 
+    def get_by_id_and_owner_id(self, team_id: int, owner_id: int = None):
+        team_db = get_team_by_id_db(self.__db, team_id)
+        if owner_id and team_db.creator_id != owner_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__team_not_found_error},
+            )
+
+        return [TeamParticipantsSchema.from_orm(team_db)]
+
     def get_by_id_or_raise_if_not_found(self, team_id: int) -> type(Team):
         team_db = get_team_by_id_db(self.__db, team_id)
         self.raise_exception_if_not_found(team_db)

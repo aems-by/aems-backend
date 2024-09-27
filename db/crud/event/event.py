@@ -444,3 +444,21 @@ def get_event_with_nominations_and_team_participants_db(
             }
         )
     return result
+
+
+def get_event_with_team_participants_db(
+    db: Session, user_id: int, event_db: type(Event)
+):
+    nomination_events_db = (
+        db.query(NominationEvent)
+        .filter(NominationEvent.event_id == event_db.id
+                and cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
+        .all()
+    )
+
+    result = []
+    for nomination_event_db in nomination_events_db:
+        team_data = teams_participants_by_nomination_event_id_db(db, True, nomination_event_db)
+        if team_data:
+            result.append(team_data)
+    return result
