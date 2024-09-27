@@ -82,13 +82,15 @@ def get_events_with_nominations_by_judge_in_command_db(
     if event_name_chars is not None:
         events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
 
-    nomination_events_db = get_nomination_events_db_where_user_in_in_judge_command(
+    nomination_events_db = get_nomination_events_db_where_user_is_in_judge_command(
         db, user_id
     )
     events_ids = [
         nomination_event_db.event_id for nomination_event_db in nomination_events_db
     ]
-    events_db = events_db.filter(Event.id.in_(events_ids))
+    events_db = events_db.filter(
+        and_(Event.id.in_(events_ids), Event.owner_id != user_id)
+    )
 
     if len(levels) != 0:
         events_db = events_db.filter(Event.event_level.in_(levels))
@@ -246,7 +248,7 @@ def get_events_with_nominations(
     return result
 
 
-def get_nomination_events_db_where_user_in_in_judge_command(db: Session, user_id: int):
+def get_nomination_events_db_where_user_is_in_judge_command(db: Session, user_id: int):
     nomination_events_judge_db = (
         db.query(NominationEventJudge)
         .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
