@@ -525,12 +525,11 @@ def update_nomination_event_db(
     nomination_event_db: type(NominationEvent),
     nomination_event_update_data: NominationEventByIdUpdateSchema,
 ):
-    nomination_event_update_data.reglament = str(nomination_event_update_data.reglament)
-    nomination_event_db.reglament = (
-        nomination_event_update_data.reglament
-        if nomination_event_update_data.reglament is not None
-        else nomination_event_db.reglament
-    )
+    if nomination_event_update_data.reglament is not None:
+        nomination_event_update_data.reglament = str(
+            nomination_event_update_data.reglament
+        )
+        nomination_event_db.reglament = nomination_event_update_data.reglament
     nomination_db = (
         db.query(Nomination)
         .filter(Nomination.id == nomination_event_db.nomination_id)
