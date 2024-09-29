@@ -64,8 +64,8 @@ async def get_event_with_nominations_by_owner(
 async def get_event_teams_not_related(
     response: Response,
     event_id: Annotated[int, Query()],
-    offset: Annotated[int, Query()],
-    limit: Annotated[int, Query()],
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
