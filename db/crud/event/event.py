@@ -10,6 +10,7 @@ from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.team import Team
 from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
 from db.schemas.event.event_get import EventGetSchema
@@ -401,7 +402,7 @@ def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
 
 
 def get_event_with_nominations_and_team_participants_db(
-    db: Session, user_id: int, related: bool, event_db: type(Event)
+    db: Session, user_id: int, event_db: type(Event)
 ):
 
     nomination_events_db = (
@@ -441,7 +442,7 @@ def get_event_with_nominations_and_team_participants_db(
                     else False
                 ),
                 "team_participants": teams_participants_by_nomination_event_id_db(
-                    db, related, nomination_event_db
+                    db, True, nomination_event_db
                 ),
             }
         )
@@ -467,4 +468,27 @@ def get_event_with_team_participants_db(
         )
         if team_data:
             result.append(team_data)
+    return result
+
+
+def get_event_teams_not_related_db(
+    db: Session, event_db: type(Event), offset: int, limit: int
+):
+    related_teams_ids = set()
+    nomination_events_db = (
+        db.query(NominationEvent).filter(NominationEvent.event_id == event_db.id).all()
+    )
+    for nomination_event_db in nomination_events_db:
+        for team_participant_db in nomination_event_db.team_participants:
+            related_teams_ids.add(team_participant_db.team_id)
+    teams_db = (
+        db.query(Team)
+        .filter(not_(Team.id.in_(related_teams_ids)))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    result = []
+    for team_db in teams_db:
+        result.append(TeamParticipantsSchema.from_orm(team_db))
     return result

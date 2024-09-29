@@ -60,6 +60,19 @@ async def get_event_with_nominations_by_owner(
     )
 
 
+@events.get(URLs.get_event_with_nominations_by_owner.value)
+async def get_event_teams_not_related(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    offset: Annotated[int, Query()],
+    limit: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = EventsService(db)
+    return service.get_event_teams_not_related(response, token, event_id, offset, limit)
+
+
 @events.get(
     URLs.get_event_with_nominations_by_judge_in_command.value,
 )
@@ -85,13 +98,12 @@ async def get_event_with_nominations_by_judge_in_command(
 async def get_event_with_nominations_and_team_participants(
     response: Response,
     event_id: Annotated[int, Query()],
-    related: Annotated[bool, Query()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
     return service.get_event_with_nominations_and_team_participants(
-        response, token, related, event_id
+        response, token, event_id
     )
 
 
