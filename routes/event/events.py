@@ -60,7 +60,7 @@ async def get_event_with_nominations_by_owner(
     )
 
 
-@events.get(URLs.get_event_with_nominations_by_owner.value)
+@events.get(URLs.get_event_teams_not_related.value)
 async def get_event_teams_not_related(
     response: Response,
     event_id: Annotated[int, Query()],

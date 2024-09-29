@@ -17,6 +17,7 @@ class URLs(Enum):
     event = "/event"
     get_event_with_nominations = "/events_with_nominations"
     get_event_with_nominations_by_owner = "/events_with_nominations_by_owner"
+    get_event_teams_not_related = "/get_event_teams_not_related"
     get_event_with_nominations_by_judge_in_command = (
         "/events_with_nominations_by_judge_in_command"
     )
@@ -159,4 +160,3 @@ class URLs(Enum):
     resend_registration_notice = "/resend_registration_notice"
     send_participant_registration_notice = "/send_participant_registration_notice"
     send_judge_added_notice = "/send_judge_added_notice"
-
