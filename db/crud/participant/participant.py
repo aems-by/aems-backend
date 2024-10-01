@@ -71,10 +71,15 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
         .all()
     )
 
+    participant = participants_db[0][0] if participants_db else (
+        db.query(Participant)
+        .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
+        .first()
+    )
+
+    response = {'participant': {participant}}
     if participants_db:
-        participant = participants_db[0][0]
-        response = {
-            'participant': {participant},
+        response.update({
             'team_wins': [{
                 "match_id": match.id,
                 "team_id": match.winner_id,
@@ -82,7 +87,8 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
                     match.team1_score if match.winner_id == match.team1_id else match.team2_score,
             }
                 for _, match in participants_db
-            ]}
+            ]
+        })
 
     return response
 
