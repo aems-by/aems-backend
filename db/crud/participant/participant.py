@@ -3,8 +3,10 @@ from sqlalchemy import ColumnElement, desc
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 
+from db.models.match import Match
 from db.models.participant import Participant
 from db.models.team import Team
+from db.models.team_participant import TeamParticipant
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
@@ -58,6 +60,31 @@ def get_participants_by_owner_db(
         .all()
     )
     return participants_db
+
+
+def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
+    participants_db = (
+        db.query(Participant, Match)
+        .join(TeamParticipant, TeamParticipant.participant_id == Participant.id)
+        .join(Match, Match.winner_id == TeamParticipant.team_id)
+        .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
+        .all()
+    )
+
+    if participants_db:
+        participant = participants_db[0][0]
+        response = {
+            'participant': {participant},
+            'team_wins': [{
+                "match_id": match.id,
+                "team_id": match.winner_id,
+                "team_score":
+                    match.team1_score if match.winner_id == match.team1_id else match.team2_score,
+            }
+                for _, match in participants_db
+            ]}
+
+    return response
 
 
 def hide_participant_db(db: Session, participant_db: type(Participant)):

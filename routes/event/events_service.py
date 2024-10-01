@@ -174,3 +174,4 @@ class EventsService:
         self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__event_manager.get_event_teams_not_related(event_db, offset, limit)
+

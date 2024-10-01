@@ -76,6 +76,7 @@ class URLs(Enum):
     participant_prefix = "/api/participant"
     participant_tags = ["participant"]
     participant = "/participant"
+    get_participant_stats = "/get_participant_stats"
 
     # race_round
     race_round_prefix = "/api/race_round"
@@ -160,3 +161,4 @@ class URLs(Enum):
     resend_registration_notice = "/resend_registration_notice"
     send_participant_registration_notice = "/send_participant_registration_notice"
     send_judge_added_notice = "/send_judge_added_notice"
+

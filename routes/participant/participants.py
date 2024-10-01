@@ -28,6 +28,17 @@ async def get_my_participants(
     return service.list_by_owner(response, token, offset, limit)
 
 
+@participants.get(URLs.get_participant_stats.value)
+async def get_participant_stats(
+    response: Response,
+    participant_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
+):
+    service = ParticipantsService(db)
+    return service.get_participant_stats(response, token, participant_id)
+
+
 @participants.post(URLs.participant.value)
 async def create_participant(
     response: Response,
