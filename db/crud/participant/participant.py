@@ -66,23 +66,24 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
     participants_db = (
         db.query(Participant, Match)
         .join(TeamParticipant, TeamParticipant.participant_id == Participant.id)
-        .join(Match, Match.winner_id == TeamParticipant.team_id)
+        .outerjoin(Match, Match.winner_id == TeamParticipant.team_id)
         .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
         .all()
     )
 
+    participant = participants_db[0][0]
+    response = {'participant': {participant}}
     if participants_db:
-        participant = participants_db[0][0]
-        response = {
-            'participant': {participant},
+        response.update({
             'team_wins': [{
                 "match_id": match.id,
                 "team_id": match.winner_id,
                 "team_score":
                     match.team1_score if match.winner_id == match.team1_id else match.team2_score,
             }
-                for _, match in participants_db
-            ]}
+                for _, match in participants_db if match is not None
+            ]
+        })
 
     return response
 
