@@ -472,7 +472,7 @@ def get_event_with_team_participants_db(
 
 
 def get_event_teams_not_related_db(
-    db: Session, event_db: type(Event), offset: int, limit: int
+    db: Session, event_db: type(Event), offset: int, limit: int, user_id: int
 ):
     related_teams_ids = set()
     nomination_events_db = (
@@ -483,7 +483,10 @@ def get_event_teams_not_related_db(
             related_teams_ids.add(team_participant_db.team_id)
     teams_db = (
         db.query(Team)
-        .filter(not_(Team.id.in_(related_teams_ids)))
+        .filter(
+            not_(Team.id.in_(related_teams_ids)),
+            Team.creator_id == user_id
+        )
         .offset(offset)
         .limit(limit)
         .all()

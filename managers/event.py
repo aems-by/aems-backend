@@ -247,6 +247,6 @@ class EventManager:
         return get_event_with_team_participants_db(self.__db, user_id, event_db)
 
     def get_event_teams_not_related(
-        self, event_db: type(Event), offset: int, limit: int
+        self, event_db: type(Event), offset: int, limit: int, user_id: int
     ):
-        return get_event_teams_not_related_db(self.__db, event_db, offset, limit)
+        return get_event_teams_not_related_db(self.__db, event_db, offset, limit, user_id)
