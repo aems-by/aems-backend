@@ -116,3 +116,21 @@ class TeamParticipantService:
         return self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
             nomination_event_db, team_db, related
         )
+
+    def delete_team_participant(
+        self,
+        response: Response,
+        token: str,
+        team_id: int,
+        participant_id: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
+
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        self.__team_manager.raise_exception_if_owner_wrong(team_db, decoded_token.user_id)
+
+        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
+
+        self.__team_participant_manager.delete_team_participant(participant_db, team_db)
+        return {"message": self.__participant_deleted_team}

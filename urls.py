@@ -96,6 +96,7 @@ class URLs(Enum):
     participants_by_relation_to_nomination_event_team = (
         "/nomination_event_team_participants"
     )
+    delete_team_participant = "/delete_team_participant"
 
     # team_nomination_event
     team_nomination_event_prefix = "/api/team_nomination_event"

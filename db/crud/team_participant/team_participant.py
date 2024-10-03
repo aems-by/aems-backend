@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from db.models.participant import Participant
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
+from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
 from db.schemas.participant.participant_get import ParticipantGetSchema
 
 
@@ -45,6 +48,28 @@ def delete_participant_from_team_db(
     participant_db.teams.remove(team_db)
     db.add(participant_db)
     db.commit()
+
+
+def delete_team_participant_from_all_event_nominations_db(
+    db: Session, team_participant_db: type(TeamParticipant)
+):
+    team_participant_nomination_event_db = db.query(TeamParticipantNominationEvent).filter(
+        TeamParticipantNominationEvent.team_participant_id == team_participant_db.id
+    ).all()
+
+    if team_participant_nomination_event_db:
+        db.query(TeamParticipantNominationEventSoftware).filter(
+            TeamParticipantNominationEvent.team_participant_id == team_participant_db.id
+        ).delete()
+
+        for nomination_event in team_participant_nomination_event_db:
+            db.query(TeamParticipantNominationEventEquipment).filter(
+                TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
+                == nomination_event.id
+            ).delete()
+            db.delete(nomination_event)
+
+        db.commit()
 
 
 def get_participants_by_relation_to_nomination_event_team_db(
