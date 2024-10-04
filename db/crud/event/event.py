@@ -484,6 +484,7 @@ def get_event_teams_not_related_db(
     teams_db = (
         db.query(Team)
         .filter(
+            not_(Team.name.ilike("%default_team%")),
             not_(Team.id.in_(related_teams_ids)),
             Team.creator_id == user_id
         )
