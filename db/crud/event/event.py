@@ -442,7 +442,7 @@ def get_event_with_nominations_and_team_participants_db(
                     else False
                 ),
                 "team_participants": teams_participants_by_nomination_event_id_db(
-                    db, True, nomination_event_db
+                    db, True, nomination_event_db, user_id
                 ),
             }
         )
@@ -464,7 +464,7 @@ def get_event_with_team_participants_db(
     result = []
     for nomination_event_db in nomination_events_db:
         team_data = teams_participants_by_nomination_event_id_db(
-            db, True, nomination_event_db
+            db, True, nomination_event_db, user_id
         )
         if team_data:
             result.append(team_data)

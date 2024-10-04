@@ -384,7 +384,8 @@ def teams_participants_by_nomination_event_id_db(
     db: Session,
     related: bool,
     nomination_event_db: type(NominationEvent),
-    team_id: int = None,
+    user_id: int,
+    team_id: int = None
 ):
     team_participants = []
     if related:
@@ -455,7 +456,8 @@ def teams_participants_by_nomination_event_id_db(
 
     result = []
     for team_id in team_id_to_participant_ids.keys():
-        if "default_team" in teams_db[team_id].name:
+        if ("default_team" in teams_db[team_id].name
+                or teams_db[team_id].creator_id != user_id):
             continue
 
         result.append(

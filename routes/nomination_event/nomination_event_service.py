@@ -187,7 +187,7 @@ class NominationEventService:
         )
         return (
             self.__nomination_event_manager.teams_participants_by_nomination_event_id(
-                related, nomination_event_db, team_id
+                related, nomination_event_db, decoded_token.user_id, team_id
             )
         )
 

@@ -137,10 +137,10 @@ class NominationEventManager:
         )
 
     def teams_participants_by_nomination_event_id(
-        self, related: bool, nomination_event_db: type(NominationEvent), team_id: int = None
+        self, related: bool, nomination_event_db: type(NominationEvent), user_id: int, team_id: int = None
     ):
         return teams_participants_by_nomination_event_id_db(
-            self.__db, related, nomination_event_db, team_id
+            self.__db, related, nomination_event_db, user_id, team_id
         )
 
     def update_nomination_event_info(
