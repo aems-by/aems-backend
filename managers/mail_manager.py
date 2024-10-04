@@ -17,6 +17,19 @@ class MailManager:
     def __init__(self):
         self.executor = ThreadPoolExecutor()
 
+    async def send_bulk_mail(
+        self,
+        sender: dict,
+        receivers: list[str],
+        subject: str,
+        body: dict[str, str],
+        file: UploadFile = None
+    ):
+        tasks = []
+        for receiver in receivers:
+            tasks.append(self.send_mail(sender, receiver, subject, body[receiver], file))
+        await asyncio.gather(*tasks)
+
     async def send_mail(self, sender: dict, receiver: str, subject: str, body: str, file: UploadFile = None):
         msg = MIMEMultipart()
         msg["From"] = sender["login"]

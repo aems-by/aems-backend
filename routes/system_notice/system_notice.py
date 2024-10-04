@@ -47,11 +47,18 @@ async def send_participant_registration_notice(participant_email: str, user_full
 
 
 @system_notice.post(URLs.send_judge_added_notice.value)
-async def send_judge_added_notice(judge_email, user_full_name: str, event_name: str, event_id: int):
+async def send_judge_added_notice(judges_emails: list[str], user_full_name: str, event_name: str, event_id: int):
     feedback_manager = FeedbackManager()
-    body = feedback_manager.form_judge_added_notice(judge_email, user_full_name, event_name, event_id)
+    body = {}
 
-    await __send_mail(judge_email, feedback_manager.subject, body)
+    for judge in judges_emails:
+        body.update({
+            judge: (feedback_manager.form_judge_added_notice(judge, user_full_name, event_name, event_id))
+        })
+
+    mail_manager = MailManager()
+    await mail_manager.send_bulk_mail(settings.mail_system_sender, judges_emails, feedback_manager.subject, body)
+
     return {"message": __confirmation_message}
 
 
