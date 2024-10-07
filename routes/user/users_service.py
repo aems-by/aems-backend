@@ -1,3 +1,5 @@
+import builtins
+
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -29,7 +31,7 @@ class UsersService:
         self.__user_manager.create_user(user)
         return {"message": self.__user_created_message}
 
-    def get_user_data(self, response: Response, token: str) -> UserSchema:
+    def get_user_data(self, response: Response, token: str) -> UserGetSchema:
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
@@ -46,6 +48,12 @@ class UsersService:
     def get_judges(self, response: Response, token: str, offset: int, limit: int):
         self.__token_manager.decode_token(token, response)
         return self.__user_manager.get_judges(offset, limit)
+
+    def get_users_by_name(
+        self, response: Response, token: str, name: str, offset: int, limit: int
+    ) -> builtins.list[UserSchema]:
+        self.__token_manager.decode_token(token, response)
+        return self.__user_manager.get_users_by_name(name, offset, limit)
 
     def edit_profile(
         self, response: Response, token: str, user_data: EditProfileSchema

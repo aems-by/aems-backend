@@ -1,5 +1,5 @@
 from typing import cast
-from sqlalchemy import ColumnElement, desc
+from sqlalchemy import ColumnElement, desc, or_, and_
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 
@@ -62,6 +62,32 @@ def get_participants_by_owner_db(
     return participants_db
 
 
+def get_participant_by_name_db(
+    db: Session, name: str, offset: int, limit: int, user_id: int
+) -> list[type(Participant)] | None:
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                Participant.first_name.ilike(f"%{part}%"),
+                Participant.second_name.ilike(f"%{part}%"),
+                Participant.third_name.ilike(f"%{part}%")
+            )
+        )
+
+    participants_db = (
+        db.query(Participant)
+        .filter(cast("ColumnElement[bool]", Participant.creator_id == user_id))
+        .filter(*name_filters)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return participants_db
+
+
 def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
     participants_db = (
         db.query(Participant, Match)
@@ -71,9 +97,10 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
         .all()
     )
 
-    participant = participants_db[0][0]
-    response = {'participant': {participant}}
+    response = {}
     if participants_db:
+        participant = participants_db[0][0]
+        response = {'participant': {participant}}
         response.update({
             'team_wins': [{
                 "match_id": match.id,

@@ -44,6 +44,14 @@ class ParticipantsService:
             participant_id, decoded_token.user_id
         )
 
+    def get_participant_by_name(
+        self, response: Response, token: str, name: str, offset: int, limit: int
+    ) -> list[ParticipantGetSchema]:
+        decoded_token = self.__token_manager.decode_token(token, response)
+        return self.__participant_manager.get_participant_by_name(
+            decoded_token.user_id, name, offset, limit
+        )
+
     def create(
         self, response: Response, token: str, participant: ParticipantCreateSchema
     ) -> dict[str, str]:

@@ -77,6 +77,7 @@ class URLs(Enum):
     participant_tags = ["participant"]
     participant = "/participant"
     get_participant_stats = "/get_participant_stats"
+    get_participant_by_name = "/get_participant_by_name"
 
     # race_round
     race_round_prefix = "/api/race_round"
@@ -130,6 +131,7 @@ class URLs(Enum):
     create_admin = "/create_admin"
     create_user = "/create_user"
     get_judges = "/judges"
+    get_users_by_name = "/get_users_by_name"
 
     # criteria
     criteria = "/api/criteria"
