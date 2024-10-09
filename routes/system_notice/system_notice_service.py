@@ -15,6 +15,10 @@ class SystemNoticeService:
         await self.__system_notice_manager.send_user_registration_notice(password, user_email)
         return {"message": self.__confirmation_message}
 
+    async def send_participant_registration_notice(self, participant_email: str, user_full_name: str):
+        await self.__system_notice_manager.send_participant_registration_notice(participant_email, user_full_name)
+        return {"message": self.__confirmation_message}
+
     async def regenerate_token(self, token: str, response: Response):
         await self.__system_notice_manager.regenerate_token(token, response)
         return {"message": self.__confirmation_message}

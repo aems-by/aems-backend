@@ -211,18 +211,30 @@ class NominationEventService:
             UserGetSchema.from_orm(judge_db) for judge_db in nomination_event_db.judges
         ]
 
+        criterias = None
+        race_round_amount = None
+
+        if nomination_event_db.type == NominationEventType.time.value:
+            race_round_amount = nomination_event_db.race_round_amount
+
+        elif nomination_event_db.type == NominationEventType.criteria.value:
+            criterias = nomination_event_db.criterias
+
         return NominationEventByIdGetSchema(
-            nomination_name=nomination_db.name,
-            reglament=nomination_event_db.reglament,
-            judges=judges,
-            registration_finished=nomination_event_db.registration_finished,
-            tournament_started=nomination_event_db.tournament_started,
-            tournament_finished=(
-                nomination_event_db.play_off_stage_finished
-                or nomination_event_db.race_round_stage_finished
-                or nomination_event_db.criteria_stage_finished
-            ),
-        )
+                nomination_name=nomination_db.name,
+                reglament=nomination_event_db.reglament,
+                type=nomination_event_db.type,
+                judges=judges,
+                registration_finished=nomination_event_db.registration_finished,
+                tournament_started=nomination_event_db.tournament_started,
+                tournament_finished=(
+                        nomination_event_db.play_off_stage_finished
+                        or nomination_event_db.race_round_stage_finished
+                        or nomination_event_db.criteria_stage_finished
+                ),
+                criterias=criterias,
+                race_round_amount=race_round_amount
+            )
 
     def update_nomination_event_info(
         self,

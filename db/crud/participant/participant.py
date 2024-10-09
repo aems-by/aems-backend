@@ -96,11 +96,11 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
     participants_db = (
         db.query(Participant, Nomination.name.label("nomination_name"), Event.name.label("event_name"))
         .select_from(Participant)
-        .join(TeamParticipant)
-        .join(TeamParticipantNominationEvent)
-        .join(NominationEvent)
-        .join(Nomination)
-        .join(Event)
+        .outerjoin(TeamParticipant)
+        .outerjoin(TeamParticipantNominationEvent)
+        .outerjoin(NominationEvent)
+        .outerjoin(Nomination)
+        .outerjoin(Event)
         .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
         .all()
     )
@@ -110,11 +110,11 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
         participant = participants_db[0][0]
         response = {'participant': {participant}}
 
-        response.update({'participation':[{
+        response.update({'participation': [{
                 "event_name": nomination_event.event_name,
                 "nomination_name": nomination_event.nomination_name,
             }
-            for nomination_event in participants_db]
+            for nomination_event in participants_db if nomination_event.event_name]
         })
 
     return response

@@ -41,6 +41,22 @@ class EventsService:
         )
         return events_nominations
 
+    def get_events_related_to_date(
+        self,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        date: str | None,
+        offset: int,
+        limit: int
+    ) -> dict[str, list[EventWithNominationsSchema]]:
+        events_nominations = self.__event_manager.get_events_with_nominations(
+            published, event_name_chars, levels, offset, limit
+        )
+        return self.__event_manager.group_event_with_nominations_by_date(
+            events_nominations, date
+        )
+
     def get_with_nominations_by_owner(
         self,
         response: Response,

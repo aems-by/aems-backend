@@ -16,6 +16,7 @@ class URLs(Enum):
     get_event_by_id = "/event/get_by_id"
     event = "/event"
     get_event_with_nominations = "/events_with_nominations"
+    get_events_related_to_date = "/get_events_related_to_date"
     get_event_with_nominations_by_owner = "/events_with_nominations_by_owner"
     get_event_teams_not_related = "/get_event_teams_not_related"
     get_event_with_nominations_by_judge_in_command = (
