@@ -455,9 +455,14 @@ def teams_participants_by_nomination_event_id_db(
     }
 
     result = []
+    judge_ids = [judge.id for judge in nomination_event_db.judges]
+
     for team_id in team_id_to_participant_ids.keys():
-        if ("default_team" in teams_db[team_id].name
-                or teams_db[team_id].creator_id != user_id):
+        if (
+            "default_team" in teams_db[team_id].name
+            or (teams_db[team_id].creator_id != user_id
+                and user_id not in judge_ids)
+        ):
             continue
 
         result.append(

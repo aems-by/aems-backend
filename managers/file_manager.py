@@ -19,7 +19,7 @@ class FileManager:
         self.__file_extension = None
 
     def validate_file_extension(self, filename: str, file_extensions: list[str]):
-        if filename.split(".")[1] not in file_extensions:
+        if filename.split(".")[-1] not in file_extensions:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
@@ -40,7 +40,7 @@ class FileManager:
 
     async def get_file_info(self, file: UploadFile):
         self.__file_bytes = await file.read()
-        self.__file_extension = file.filename.split(".")[1]
+        self.__file_extension = file.filename.split(".")[-1]
 
     def save_file(self, save_path: str, background_tasks: BackgroundTasks):
         file_name = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
