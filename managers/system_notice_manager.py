@@ -43,7 +43,6 @@ class SystemNoticeManager:
         body = feedback_manager.form_participant_registration_notice(participant_email, user_full_name)
 
         await self.__send_mail(participant_email, feedback_manager.subject, body)
-        return {"message": self.__confirmation_message}
 
     async def send_judge_added_notice(
         self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int
