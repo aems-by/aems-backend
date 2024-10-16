@@ -148,11 +148,11 @@ def get_nomination_event_criteria_results(
                     "team_name": team_db.name,
                     "team_id": team_db.id,
                 },
-                "participant_data": {
-                    "first_name": team_id_to_participant_db[team_db.id].first_name,
-                    "second_name": team_id_to_participant_db[team_db.id].second_name,
-                    "third_name": team_id_to_participant_db[team_db.id].third_name,
-                },
+                "participants_data": [{
+                    "first_name": participant.first_name,
+                    "second_name": participant.second_name,
+                    "third_name": participant.third_name,
+                } for participant in participants_db if participant in team_db.participants],
                 "criterias": [
                     CriteriaTeamGetSchema(
                         criteria_id=criteria_id_to_criteria_db[
@@ -177,7 +177,7 @@ def get_nomination_event_criteria_results(
         total_data.append(
             {
                 "team_data": item["team_data"],
-                "participant_data": item["participant_data"],
+                "participants_data": item["participants_data"],
                 "total_score": sum(
                     [
                         (criteria.score if criteria.score is not None else 0)
