@@ -10,7 +10,7 @@ class TeamParticipantAppendSchema(BaseModel):
     equipments: list[EquipmentCreateSchema]
 
     educational_institution: str
-    additional_educational_institution: str
+    additional_educational_institution: str | None
 
     supervisor_first_name: str
     supervisor_second_name: str

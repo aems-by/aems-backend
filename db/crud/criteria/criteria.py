@@ -42,7 +42,7 @@ def check_all_criterias_set_db(db: Session, nomination_event_db: type(Nomination
 
 
 def finish_criteria_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
-    nomination_event_db.tournament_started = False
+    nomination_event_db.tournament_started = True
     nomination_event_db.criteria_stage_finished = True
     db.add(nomination_event_db)
     db.commit()
@@ -177,7 +177,8 @@ def get_nomination_event_criteria_results(
         total_data.append(
             {
                 "team_data": item["team_data"],
-                "participants_data": item["participants_data"],
+                "participants": item["participants_data"],
+                "criterias": item["criterias"],
                 "total_score": sum(
                     [
                         (criteria.score if criteria.score is not None else 0)
@@ -187,4 +188,6 @@ def get_nomination_event_criteria_results(
             }
         )
 
-    return {"team_data": team_data, "total_data": total_data}
+    total_data = sorted(total_data, key=lambda x: x["total_score"], reverse=True)
+
+    return {"team_data": total_data}

@@ -68,6 +68,8 @@ class URLs(Enum):
     close_registration = "/close_registration"
     open_registration = "/open_registration"
 
+    get_nomination_event_protocol = "/get_nomination_event_protocol"
+
     # nomination_event_judge
     nomination_evnet_judge = "/api/nomination_event_judge"
     nomination_event_judge_tags = ["nomination_event_judge"]
@@ -142,6 +144,7 @@ class URLs(Enum):
     get_nomination_event_criterias = "/get_nomination_event_criterias"
     get_criteria_results = "/get_criteria_results"
     set_criteria_result = "/set_criteria_result"
+    set_criteria_result_in_bulk = "/set_criteria_result_in_bulk"
 
     # software
     software_prefix = "/api/software"

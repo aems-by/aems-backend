@@ -8,6 +8,14 @@ from starlette import status
 from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from db.schemas.file_params.file_types import FileType
 
+import pikepdf
+import pdfkit
+
+from config import get_settings
+
+
+settings = get_settings()
+
 
 class FileManager:
     def __init__(self):
@@ -47,6 +55,43 @@ class FileManager:
         file_path_name = f"{save_path}/{file_name}.{self.__file_extension}"
         background_tasks.add_task(self.__save_file, file_path_name)
         return file_path_name
+
+    def create_final_protocol(self, file_path: str, html_data: str, num_columns: int):
+        if num_columns <= 8:
+            options = {
+                'page-size': 'A4',
+                'orientation': 'Portrait',
+            }
+        elif num_columns <= 12:
+            options = {
+                'page-size': 'A3',
+                'orientation': 'Portrait',
+            }
+        else:
+            options = {
+                'page-size': 'A2',
+                'orientation': 'Landscape',
+            }
+
+        pdfkit.from_string(
+            html_data,
+            options=options,
+            output_path=file_path,
+            configuration=pdfkit.configuration(wkhtmltopdf=settings.path_to_wkhtmltopdf)
+        )
+
+        self.__protect_pdf(file_path)
+
+    def __protect_pdf(self, pdf_path):
+        with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+            pdf.save(pdf_path, encryption=pikepdf.Encryption(
+                allow=pikepdf.Permissions(
+                    modify_form=False,
+                    modify_other=False,
+                    modify_assembly=False,
+                    modify_annotation=False
+                )
+            ))
 
     def __save_file(self, file_path_name: str):
         with open(file_path_name, "wb") as buffer:
