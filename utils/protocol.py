@@ -27,7 +27,7 @@ class Protocol:
         self.__db = db
 
         self.__final_protocol_name = r"\Финальный протокол "
-        self.__stage_key = "score"
+        self.__stage_key = "stages"
         self.__final_score_key = "final_score"
         self.__team_key = "team_data"
         self.__column_header_key = "column"

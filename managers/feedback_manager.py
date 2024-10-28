@@ -115,7 +115,7 @@ class FeedbackManager:
                 <td rowspan="{len(participants) + 1}">{team_name}</td>
             '''
             for stage in nomination_results['stages']:
-                score = getattr(stage, 'score', None) or getattr(stage, 'result', None)
+                score = dict(stage).get('score') or dict(stage).get('result')
                 html_content += f'<td>{score}</td>'
 
             html_content += f'''
