@@ -37,3 +37,11 @@ async def send_judge_added_notice(
     return await service.send_judge_added_notice(
         judges_ids, user_full_name, event_name, event_id
     )
+
+
+@system_notice.post(URLs.send_password_changed_notice.value)
+async def send_user_password_changed_notice(
+    user_email: str
+):
+    service = SystemNoticeService()
+    return await service.send_user_password_changed_notice(user_email)

@@ -58,6 +58,7 @@ class URLs(Enum):
     nominations_events_teams_participants = "/nominations_events_teams_participants"
     teams_participants_by_nomination_event_id = "/team_participants_of_nomination_event"
     nomination_event_info_by_nomination_event_id = "/nomination_event_info"
+    nomination_event_info_no_auth = "/nomination_event_info_no_auth"
 
     append_nomination_for_event_time = "/append_nomination_for_event_time"
     append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
@@ -86,6 +87,7 @@ class URLs(Enum):
     race_round_prefix = "/api/race_round"
     race_round_tags = ["race_round"]
     race_round = "/race_round"
+    set_race_rounds_in_bulk = "/set_race_rounds_in_bulk"
 
     # team
     team_prefix = "/api/team"
@@ -168,4 +170,5 @@ class URLs(Enum):
     resend_registration_notice = "/resend_registration_notice"
     send_participant_registration_notice = "/send_participant_registration_notice"
     send_judge_added_notice = "/send_judge_added_notice"
+    send_password_changed_notice = "/send_password_changed_notice"
 

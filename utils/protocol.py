@@ -3,6 +3,7 @@ from starlette.responses import FileResponse
 
 from db.crud.criteria.criteria import get_nomination_event_criteria_results
 from db.crud.nomination_event.nomination_event import get_nomination_events_by_nomination_event_db
+from db.crud.race_round.race_round import get_race_rounds_full_info_db
 from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
@@ -26,6 +27,10 @@ class Protocol:
         self.__db = db
 
         self.__final_protocol_name = r"\Финальный протокол "
+        self.__stage_key = "score"
+        self.__final_score_key = "final_score"
+        self.__team_key = "team_data"
+        self.__column_header_key = "column"
 
     def get_protocol(self):
         file_name = self.__final_protocol_name + f"{self.__event.name} - {self.__nomination.name}"
@@ -37,30 +42,66 @@ class Protocol:
 
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
-    def __map_data(self) -> tuple[int, str]:
+    def __map_data(self):
         columns_num = 3     # 3 потому что колонки "Место", "Команда" и "Итоговый результат будут всегда
-        team_data = {}
 
         nomination_event = get_nomination_events_by_nomination_event_db(
             self.__db, self.__event, self.__nomination
         )
 
-        if nomination_event.type == NominationEventType.criteria:
-            team_data_db = get_nomination_event_criteria_results(
-                self.__db, nomination_event
-            )
+        formatted_data = self.__format_data_from_type(nomination_event)
+        columns_num += len(formatted_data[self.__column_header_key])
 
-            columns_num += len(team_data_db["team_data"][0]["criterias"])
-
-            team_data = self.__feedback_manager.create_final_protocol(
-                self.__nomination.name, self.__event.name, nomination_event, team_data_db
-            )
-
-        # оставила на время после презентации (елисей сказал сначала критерию доделать)
-        if nomination_event.type == NominationEventType.time:
-            pass
-
-        if nomination_event.type == NominationEventType.group:
-            pass
+        team_data = self.__feedback_manager.create_final_protocol(
+            self.__nomination.name, self.__event.name, formatted_data
+        )
 
         return columns_num, team_data
+
+    def __format_data_from_type(self, nomination_event):
+        nomination_event_type_info = {
+            self.__column_header_key: [],
+        }
+
+        if nomination_event.type == NominationEventType.criteria:
+            self.__format_criteria(nomination_event_type_info, nomination_event)
+
+        elif nomination_event.type == NominationEventType.time:
+            self.__format_race_round(nomination_event_type_info, nomination_event)
+
+        elif nomination_event.type == NominationEventType.group:
+            pass
+
+        return nomination_event_type_info
+
+    def __format_criteria(self, nomination_event_type_info, nomination_event):
+        team_data_db = get_nomination_event_criteria_results(
+            self.__db, nomination_event
+        )
+        criteria_names = (
+            [criteria.criteria_name for criteria in team_data_db[self.__team_key][0]["criterias"]]
+        )
+
+        nomination_event_type_info[self.__column_header_key] = criteria_names
+        nomination_event_type_info.update(team_data_db)
+
+        for team_info in nomination_event_type_info[self.__team_key]:
+            team_info[self.__stage_key] = team_info.pop("criterias")
+            team_info[self.__final_score_key] = team_info.pop("total_score")
+
+    def __format_race_round(self, nomination_event_type_info, nomination_event):
+        team_data_db = get_race_rounds_full_info_db(
+            self.__db, nomination_event
+        )
+        attempt_names = (
+            [f"Попытка {i}" for i in range(len(team_data_db[0]["attempts"]))]
+        )
+
+        nomination_event_type_info[self.__column_header_key] = attempt_names
+        nomination_event_type_info.update({self.__team_key: []})
+
+        for team_info in team_data_db:
+            nomination_event_type_info[self.__team_key].append(team_info)
+            team_info[self.__stage_key] = team_info.pop("attempts")
+            team_info[self.__final_score_key] = team_info["best_attempt"].result
+            team_info.pop("best_attempt")

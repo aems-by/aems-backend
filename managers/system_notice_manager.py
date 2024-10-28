@@ -71,6 +71,13 @@ class SystemNoticeManager:
         mail_manager = MailManager()
         await mail_manager.send_bulk_mail(settings.mail_system_sender, judges_emails, feedback_manager.subject, body)
 
+    async def send_user_password_changed_notice(self, user_email):
+        feedback_manager = FeedbackManager()
+        body = feedback_manager.form_password_changed_notice(user_email)
+
+        mail_manager = MailManager()
+        await mail_manager.send_mail(settings.mail_system_sender, user_email, feedback_manager.subject, body)
+
     async def __send_token(self, user_email: str, token: str, password: str):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_user_registration_notice(user_email, token, user_email, password)

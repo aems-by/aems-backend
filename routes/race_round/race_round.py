@@ -31,3 +31,14 @@ async def set_race_round(
 ):
     service = RaceRoundService(db)
     return service.set_race_rounds(response, token, race_round)
+
+
+@race_rounds.post(URLs.set_race_rounds_in_bulk.value)
+async def set_race_rounds_in_bulk(
+    response: Response,
+    races_rounds: list[RaceRoundSetSchema],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = RaceRoundService(db)
+    return service.set_race_rounds_in_bulk(response, token, races_rounds)
