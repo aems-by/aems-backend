@@ -82,7 +82,8 @@ class FeedbackManager:
     def form_password_changed_notice(self, user_email: str):
         self.subject = f"Изменение пароля учётной записи {settings.domain_url}"
         context = {
-            'user_email': user_email
+            'user_email': user_email,
+            'domain_url': settings.domain_url
         }
 
         return self.__render_template(settings.password_changed_notice_template, context)
