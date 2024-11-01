@@ -79,6 +79,7 @@ origins = [
     "http://localhost:3001",
     "http://127.0.0.1:3001",
     "http://127.0.0.1:9000",
+    "https://robin-zubronok.netlify.app/",
 ]
 
 app.add_middleware(

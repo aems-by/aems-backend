@@ -25,7 +25,7 @@ class ParticipantManager:
     def __init__(self, db: Session):
         self.__db = db
 
-        self.__email_taken_error = "email taken error"
+        self.__email_taken_error = "email taken"
         self.__participant_not_found_error = "participant does not exist"
         self.__wrong_participant_owner_error = "participant does not belongs to owner"
 

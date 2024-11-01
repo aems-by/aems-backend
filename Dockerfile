@@ -1,6 +1,13 @@
-FROM python:3.12-alpine
+FROM python:3.12-slim
 
-# enviroment
+# Установка wkhtmltopdf и зависимостей
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        wkhtmltopdf \
+        && apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# environment
 ENV APP_SECRET_KEY=
 
 ENV JWT_TOKEN_SECRET=
