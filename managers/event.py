@@ -1,3 +1,4 @@
+import datetime
 import json
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
@@ -247,6 +248,28 @@ class EventManager:
         return get_event_with_team_participants_db(self.__db, user_id, event_db)
 
     def get_event_teams_not_related(
-        self, event_db: type(Event), offset: int, limit: int
+        self, event_db: type(Event), offset: int, limit: int, user_id: int
     ):
-        return get_event_teams_not_related_db(self.__db, event_db, offset, limit)
+        return get_event_teams_not_related_db(self.__db, event_db, offset, limit, user_id)
+
+    def group_event_with_nominations_by_date(
+        self, events_nominations: list[EventWithNominationsSchema], date: str
+    ):
+        today_date = datetime.datetime.now().isoformat() + 'Z'
+        categorized_events = {
+            "past": [],
+            "future": [],
+            "on_date": []
+        }
+
+        for event_nomination in events_nominations:
+            if event_nomination.event.holding_finish_date < today_date:
+                categorized_events["past"].append(event_nomination)
+            elif event_nomination.event.holding_start_date > today_date:
+                categorized_events["future"].append(event_nomination)
+
+            if date \
+               and event_nomination.event.holding_start_date <= date <= event_nomination.event.holding_finish_date:
+                categorized_events["on_date"].append(event_nomination)
+
+        return categorized_events

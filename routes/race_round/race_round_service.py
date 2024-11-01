@@ -73,3 +73,11 @@ class RaceRoundService:
         )
         self.__race_round_manager.set_race_round(race_round_db, race_round)
         return {"message": self.__race_round_result_set_message}
+
+    def set_race_rounds_in_bulk(
+        self, response: Response, token: str, race_rounds: list[RaceRoundSetSchema]
+    ):
+        for race in race_rounds:
+            self.set_race_rounds(response, token, race)
+
+        return {"message": self.__race_round_result_set_message}

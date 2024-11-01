@@ -16,6 +16,7 @@ class URLs(Enum):
     get_event_by_id = "/event/get_by_id"
     event = "/event"
     get_event_with_nominations = "/events_with_nominations"
+    get_events_related_to_date = "/get_events_related_to_date"
     get_event_with_nominations_by_owner = "/events_with_nominations_by_owner"
     get_event_teams_not_related = "/get_event_teams_not_related"
     get_event_with_nominations_by_judge_in_command = (
@@ -57,6 +58,7 @@ class URLs(Enum):
     nominations_events_teams_participants = "/nominations_events_teams_participants"
     teams_participants_by_nomination_event_id = "/team_participants_of_nomination_event"
     nomination_event_info_by_nomination_event_id = "/nomination_event_info"
+    nomination_event_info_no_auth = "/nomination_event_info_no_auth"
 
     append_nomination_for_event_time = "/append_nomination_for_event_time"
     append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
@@ -67,6 +69,8 @@ class URLs(Enum):
     close_registration = "/close_registration"
     open_registration = "/open_registration"
 
+    get_nomination_event_protocol = "/get_nomination_event_protocol"
+
     # nomination_event_judge
     nomination_evnet_judge = "/api/nomination_event_judge"
     nomination_event_judge_tags = ["nomination_event_judge"]
@@ -76,11 +80,14 @@ class URLs(Enum):
     participant_prefix = "/api/participant"
     participant_tags = ["participant"]
     participant = "/participant"
+    get_participant_stats = "/get_participant_stats"
+    get_participant_by_name = "/get_participant_by_name"
 
     # race_round
     race_round_prefix = "/api/race_round"
     race_round_tags = ["race_round"]
     race_round = "/race_round"
+    set_race_rounds_in_bulk = "/set_race_rounds_in_bulk"
 
     # team
     team_prefix = "/api/team"
@@ -95,6 +102,7 @@ class URLs(Enum):
     participants_by_relation_to_nomination_event_team = (
         "/nomination_event_team_participants"
     )
+    delete_team_participant = "/delete_team_participant"
 
     # team_nomination_event
     team_nomination_event_prefix = "/api/team_nomination_event"
@@ -128,6 +136,7 @@ class URLs(Enum):
     create_admin = "/create_admin"
     create_user = "/create_user"
     get_judges = "/judges"
+    get_users_by_name = "/get_users_by_name"
 
     # criteria
     criteria = "/api/criteria"
@@ -137,6 +146,7 @@ class URLs(Enum):
     get_nomination_event_criterias = "/get_nomination_event_criterias"
     get_criteria_results = "/get_criteria_results"
     set_criteria_result = "/set_criteria_result"
+    set_criteria_result_in_bulk = "/set_criteria_result_in_bulk"
 
     # software
     software_prefix = "/api/software"
@@ -160,3 +170,5 @@ class URLs(Enum):
     resend_registration_notice = "/resend_registration_notice"
     send_participant_registration_notice = "/send_participant_registration_notice"
     send_judge_added_notice = "/send_judge_added_notice"
+    send_password_changed_notice = "/send_password_changed_notice"
+

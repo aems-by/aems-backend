@@ -442,7 +442,7 @@ def get_event_with_nominations_and_team_participants_db(
                     else False
                 ),
                 "team_participants": teams_participants_by_nomination_event_id_db(
-                    db, True, nomination_event_db
+                    db, True, nomination_event_db, user_id
                 ),
             }
         )
@@ -464,7 +464,7 @@ def get_event_with_team_participants_db(
     result = []
     for nomination_event_db in nomination_events_db:
         team_data = teams_participants_by_nomination_event_id_db(
-            db, True, nomination_event_db
+            db, True, nomination_event_db, user_id
         )
         if team_data:
             result.append(team_data)
@@ -472,7 +472,7 @@ def get_event_with_team_participants_db(
 
 
 def get_event_teams_not_related_db(
-    db: Session, event_db: type(Event), offset: int, limit: int
+    db: Session, event_db: type(Event), offset: int, limit: int, user_id: int
 ):
     related_teams_ids = set()
     nomination_events_db = (
@@ -483,7 +483,11 @@ def get_event_teams_not_related_db(
             related_teams_ids.add(team_participant_db.team_id)
     teams_db = (
         db.query(Team)
-        .filter(not_(Team.id.in_(related_teams_ids)))
+        .filter(
+            not_(Team.name.ilike("%default_team%")),
+            not_(Team.id.in_(related_teams_ids)),
+            Team.creator_id == user_id
+        )
         .offset(offset)
         .limit(limit)
         .all()

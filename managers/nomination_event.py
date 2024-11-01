@@ -37,6 +37,7 @@ from managers.criteria_manager import CriteriaManager
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.team import TeamManager
+from utils.protocol import Protocol
 
 
 class NominationEventManager:
@@ -137,10 +138,10 @@ class NominationEventManager:
         )
 
     def teams_participants_by_nomination_event_id(
-        self, related: bool, nomination_event_db: type(NominationEvent), team_id: int = None
+        self, related: bool, nomination_event_db: type(NominationEvent), user_id: int, team_id: int = None
     ):
         return teams_participants_by_nomination_event_id_db(
-            self.__db, related, nomination_event_db, team_id
+            self.__db, related, nomination_event_db, user_id, team_id
         )
 
     def update_nomination_event_info(
@@ -151,6 +152,14 @@ class NominationEventManager:
         update_nomination_event_db(
             self.__db, nomination_event_db, nomination_event_update_data
         )
+
+    def get_nomination_event_protocol(
+        self,
+        nomination_db: type(Nomination),
+        event_db: type(Event)
+    ):
+        protocol = Protocol(self.__db, nomination_db, event_db)
+        return protocol.get_protocol()
 
     def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)

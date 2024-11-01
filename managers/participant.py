@@ -10,6 +10,7 @@ from db.crud.participant.participant import (
     hide_participant_db,
     update_participant_db,
     get_participant_by_id_db,
+    get_participant_stats_db, get_participant_by_name_db,
 )
 from db.models.participant import Participant
 from db.models.user import User
@@ -48,6 +49,29 @@ class ParticipantManager:
     ) -> list[ParticipantGetSchema]:
         participants_db = get_participants_by_owner_db(
             self.__db, offset, limit, user_id
+        )
+        participants = [
+            ParticipantGetSchema.from_orm(participant_db)
+            for participant_db in participants_db
+        ]
+        return participants
+
+    def get_participant_stats(
+        self, participant_id: int, user_id: int
+    ) -> dict[str, str]:
+        participant_db = get_participant_stats_db(self.__db, participant_id, user_id)
+        if not participant_db:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__participant_not_found_error}
+            )
+        return participant_db
+
+    def get_participant_by_name(
+        self, user_id: int, name: str, offset: int, limit: int
+    ) -> list[ParticipantGetSchema]:
+        participants_db = get_participant_by_name_db(
+            self.__db, name, offset, limit, user_id
         )
         participants = [
             ParticipantGetSchema.from_orm(participant_db)

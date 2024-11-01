@@ -11,7 +11,7 @@ from db.crud.user.user import (
     get_judges_db,
     get_judges_by_ids_db,
     edit_profile_db,
-    edit_user_data_db,
+    edit_user_data_db, get_users_by_name_db,
 )
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
@@ -114,6 +114,11 @@ class UserManager:
         judges_db = get_judges_db(self.__db, offset, limit)
         judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
+
+    def get_users_by_name(self, name: str, offset: int, limit: int):
+        users_db = get_users_by_name_db(self.__db, name, offset, limit)
+        users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
+        return users
 
     def get_judges_by_ids(self, judges_ids):
         judges_db = get_judges_by_ids_db(self.__db, judges_ids)

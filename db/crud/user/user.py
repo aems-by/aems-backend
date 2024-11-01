@@ -2,7 +2,7 @@ from typing import cast
 
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_, desc
+from sqlalchemy import ColumnElement, and_, desc, or_
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
@@ -51,6 +51,31 @@ def get_judges_db(db: Session, offset: int, limit: int):
         .all()
     )
     return judges_db
+
+
+def get_users_by_name_db(
+    db: Session, name: str, offset: int, limit: int
+) -> list[type(User)] | None:
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                User.first_name.ilike(f"%{part}%"),
+                User.second_name.ilike(f"%{part}%"),
+                User.third_name.ilike(f"%{part}%")
+            )
+        )
+
+    users_db = (
+        db.query(User)
+        .filter(*name_filters)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return users_db
 
 
 def get_judges_by_ids_db(db: Session, judges_ids: list[int]):

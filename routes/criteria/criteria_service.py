@@ -111,3 +111,16 @@ class CriteriaService:
             team_criteria_db, nomination_event_criteria.score
         )
         return {"message": self.__criteria_result_set_message}
+
+    def set_nomination_event_teams_criteria_result_in_bulk(
+        self,
+        response: Response,
+        token: str,
+        nomination_event_criterias: list[CriteriaSetResultSchema]
+    ):
+        for nomination_event_criteria in nomination_event_criterias:
+            self.set_nomination_event_teams_criteria_result(
+                response, token, nomination_event_criteria
+            )
+
+        return {"message": self.__criteria_result_set_message}

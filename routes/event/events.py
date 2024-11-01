@@ -39,6 +39,22 @@ async def get_events_with_nominations(
         published, event_name_chars, levels, offset, limit
     )
 
+@events.get(
+    URLs.get_events_related_to_date.value,
+)
+async def get_events_related_to_date(
+    levels: Annotated[list[str], Query()],
+    event_name_chars: Annotated[str | None, Query()] = None,
+    published: Annotated[bool | None, Query()] = None,
+    date: Annotated[str | None, Query()] = None,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    db: Session = Depends(get_db),
+) -> dict[str, list[EventWithNominationsSchema]]:
+    service = EventsService(db)
+    return service.get_events_related_to_date(
+        published, event_name_chars, levels, date, offset, limit
+    )
 
 @events.get(
     URLs.get_event_with_nominations_by_owner.value,

@@ -55,7 +55,6 @@ from db.schemas.user.user_role import UserRole
 def get_nominations_event_participant_count_db(
     db: Session, event_db: type(Event)
 ) -> list[NominationEventParticipantCountSchema]:
-
     nominations_event_db = (
         db.query(NominationEvent)
         .filter(cast("ColumnElement[bool]", NominationEvent.event_id == event_db.id))
@@ -65,7 +64,6 @@ def get_nominations_event_participant_count_db(
     result = []
 
     for nomination_event_db in nominations_event_db:
-
         nomination_db = (
             db.query(Nomination)
             .filter(Nomination.id == nomination_event_db.nomination_id)
@@ -225,7 +223,10 @@ def get_nominations_events_teams_participants_db(
                 team_participant.team_id
                 for team_participant in nomination_event_db.team_participants
             )
-            teams = db.query(Team).filter(Team.id.in_(team_ids)).all()
+            teams = db.query(Team).filter(
+                Team.id.in_(team_ids),
+                not_(Team.name.ilike("%default_team%"))
+            ).all()
             nomination_db = (
                 db.query(Nomination)
                 .filter(Nomination.id == nomination_event_db.nomination_id)
@@ -251,7 +252,6 @@ def get_all_nominations_events_teams_participants_db(
 def get_nominations_events_teams_participants_by_owner_db(
     db: Session, offset: int, limit: int, owner_id: int
 ) -> list[NominationsEventsTeamsParticipantsSchema]:
-
     events_db = (
         db.query(Event)
         .filter(cast("ColumnElement[bool]", Event.owner_id == owner_id))
@@ -293,7 +293,6 @@ def finish_event_nomination_registration_db(
 
 
 def delete_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
-
     judges_ids = set(judge_db.id for judge_db in nomination_event_db.judges)
 
     db.query(NominationEventJudge).filter(
@@ -355,9 +354,7 @@ def delete_nomination_event_db(db: Session, nomination_event_db: type(Nomination
     db.commit()
 
 
-def start_tournament(
-    db: Session, nomination_event_db: type(NominationEvent)
-):
+def start_tournament(db: Session, nomination_event_db: type(NominationEvent)):
     nomination_event_db.tournament_started = True
     db.add(nomination_event_db)
     db.commit()
@@ -384,7 +381,11 @@ def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
 
 
 def teams_participants_by_nomination_event_id_db(
-    db: Session, related: bool, nomination_event_db: type(NominationEvent), team_id: int = None
+    db: Session,
+    related: bool,
+    nomination_event_db: type(NominationEvent),
+    user_id: int,
+    team_id: int = None
 ):
     team_participants = []
     if related:
@@ -401,8 +402,11 @@ def teams_participants_by_nomination_event_id_db(
         )
 
     if team_id:
-        team_participants = list(filter(
-            lambda participant: team_id is None or participant.team_id == team_id, team_participants)
+        team_participants = list(
+            filter(
+                lambda participant: team_id is None or participant.team_id == team_id,
+                team_participants,
+            )
         )
     team_id_to_participant_ids = defaultdict(list)
 
@@ -413,7 +417,6 @@ def teams_participants_by_nomination_event_id_db(
     }
 
     for team_participant_db in team_participants:
-
         team_id = team_participant_db.team_id
         participant_id = team_participant_db.participant_id
 
@@ -452,11 +455,22 @@ def teams_participants_by_nomination_event_id_db(
     }
 
     result = []
+    judge_ids = [judge.id for judge in nomination_event_db.judges]
+
     for team_id in team_id_to_participant_ids.keys():
+        if (
+            "default_team" in teams_db[team_id].name
+            or (teams_db[team_id].creator_id != user_id
+                and user_id not in judge_ids)
+        ):
+            continue
+
         result.append(
             {
                 "team": {
-                    "name": teams_db[team_id],
+                    "id": teams_db[team_id].id,
+                    "name": teams_db[team_id].name,
+                    "creator_id": teams_db[team_id].creator_id,
                     "participants": [
                         {
                             "participant_data": ParticipantGetSchema.from_orm(

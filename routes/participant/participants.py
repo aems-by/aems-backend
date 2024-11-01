@@ -28,6 +28,30 @@ async def get_my_participants(
     return service.list_by_owner(response, token, offset, limit)
 
 
+@participants.get(URLs.get_participant_stats.value)
+async def get_participant_stats(
+    response: Response,
+    participant_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
+):
+    service = ParticipantsService(db)
+    return service.get_participant_stats(response, token, participant_id)
+
+
+@participants.get(URLs.get_participant_by_name.value)
+async def get_participant_by_name(
+    response: Response,
+    name: Annotated[str, Query()],
+    offset: Annotated[int, Query(gte=0, lt=50)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 10,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.get_participant_by_name(response, token, name, offset, limit)
+
+
 @participants.post(URLs.participant.value)
 async def create_participant(
     response: Response,

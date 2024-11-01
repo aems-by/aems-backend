@@ -77,9 +77,6 @@ class TeamParticipantNominationEventService:
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db, user_db
-        )
 
         self.__team_participant_nomination_event_manager.validate_received_schema(
             team_participant_nomination_event, nomination_event_db, user_db

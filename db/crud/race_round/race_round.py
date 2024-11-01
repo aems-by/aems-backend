@@ -84,23 +84,28 @@ def get_race_rounds_full_info_db(
                 result=race_round_db.result if race_round_db.result else None,
             )
         ]
+
     data = []
     seconds_in_minute = 60
     milliseconds_in_second = 1000
-    for team_name in result.keys():
+
+    for team_db in teams_db:
         data.append(
             {
-                "team_name": team_name,
-                "participant_data": {
-                    "first_name": team_name_to_participant_db[team_name].first_name,
-                    "second_name": team_name_to_participant_db[team_name].second_name,
-                    "third_name": team_name_to_participant_db[team_name].third_name,
+                "team_data": {
+                    "team_name": team_db.name,
+                    "team_id": team_db.id,
                 },
+                "participants": [{
+                    "first_name": participant.first_name,
+                    "second_name": participant.second_name,
+                    "third_name": participant.third_name,
+                } for participant in participants_db if participant in team_db.participants],
                 "attempts": sorted(
-                    result.get(team_name)["race_rounds"], key=lambda x: x.id
+                    result.get(team_db.name)["race_rounds"], key=lambda x: x.id
                 ),
                 "best_attempt": min(
-                    [result for result in result.get(team_name)["race_rounds"]],
+                    [result for result in result.get(team_db.name)["race_rounds"]],
                     key=lambda x: (
                         int(x.result.split(":")[0]) * seconds_in_minute
                         + int(x.result.split(":")[1].split(".")[0])

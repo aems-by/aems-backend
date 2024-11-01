@@ -41,6 +41,22 @@ class EventsService:
         )
         return events_nominations
 
+    def get_events_related_to_date(
+        self,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        date: str | None,
+        offset: int,
+        limit: int
+    ) -> dict[str, list[EventWithNominationsSchema]]:
+        events_nominations = self.__event_manager.get_events_with_nominations(
+            published, event_name_chars, levels, offset, limit
+        )
+        return self.__event_manager.group_event_with_nominations_by_date(
+            events_nominations, date
+        )
+
     def get_with_nominations_by_owner(
         self,
         response: Response,
@@ -171,6 +187,6 @@ class EventsService:
     def get_event_teams_not_related(
         self, response: Response, token: str, event_id: int, offset: int, limit: int
     ):
-        self.__token_manager.decode_token(token, response)
+        decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        return self.__event_manager.get_event_teams_not_related(event_db, offset, limit)
+        return self.__event_manager.get_event_teams_not_related(event_db, offset, limit, decoded_token.user_id)

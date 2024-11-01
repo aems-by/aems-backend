@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Body
 from sqlalchemy.orm import Session
-from starlette.responses import Response
+from starlette.responses import Response, FileResponse
 
 from db.schemas.nomination_event.append_nomination_event_criteria import (
     AppendNominationEventCriteriaSchema,
@@ -83,6 +83,16 @@ async def get_nomination_event_info_by_nomination_event_id(
 ):
     service = NominationEventService(db)
     return service.get_nomination_event_info(response, token, event_id, nomination_id)
+
+
+@nomination_event.get(URLs.nomination_event_info_no_auth.value)
+async def get_nomination_event_info_no_auth(
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.get_nomination_event_info_no_auth(event_id, nomination_id)
 
 
 @nomination_event.patch(URLs.nomination_event_info_by_nomination_event_id.value)
@@ -183,3 +193,13 @@ async def open_registration(
 ):
     service = NominationEventService(db)
     return service.open_registration(response, token, nomination_event_data)
+
+
+@nomination_event.get(URLs.get_nomination_event_protocol.value)
+async def get_nomination_event_protocol(
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    db: Session = Depends(get_db)
+):
+    service = NominationEventService(db)
+    return service.get_nomination_event_protocol(event_id, nomination_id)

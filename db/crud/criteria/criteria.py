@@ -42,7 +42,7 @@ def check_all_criterias_set_db(db: Session, nomination_event_db: type(Nomination
 
 
 def finish_criteria_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
-    nomination_event_db.tournament_started = False
+    nomination_event_db.tournament_started = True
     nomination_event_db.criteria_stage_finished = True
     db.add(nomination_event_db)
     db.commit()
@@ -148,11 +148,11 @@ def get_nomination_event_criteria_results(
                     "team_name": team_db.name,
                     "team_id": team_db.id,
                 },
-                "participant_data": {
-                    "first_name": team_id_to_participant_db[team_db.id].first_name,
-                    "second_name": team_id_to_participant_db[team_db.id].second_name,
-                    "third_name": team_id_to_participant_db[team_db.id].third_name,
-                },
+                "participants_data": [{
+                    "first_name": participant.first_name,
+                    "second_name": participant.second_name,
+                    "third_name": participant.third_name,
+                } for participant in participants_db if participant in team_db.participants],
                 "criterias": [
                     CriteriaTeamGetSchema(
                         criteria_id=criteria_id_to_criteria_db[
@@ -177,7 +177,8 @@ def get_nomination_event_criteria_results(
         total_data.append(
             {
                 "team_data": item["team_data"],
-                "participant_data": item["participant_data"],
+                "participants": item["participants_data"],
+                "criterias": item["criterias"],
                 "total_score": sum(
                     [
                         (criteria.score if criteria.score is not None else 0)
@@ -187,4 +188,6 @@ def get_nomination_event_criteria_results(
             }
         )
 
-    return {"team_data": team_data, "total_data": total_data}
+    total_data = sorted(total_data, key=lambda x: x["total_score"], reverse=True)
+
+    return {"team_data": total_data}

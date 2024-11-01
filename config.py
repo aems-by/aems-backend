@@ -25,7 +25,13 @@ class Settings(BaseSettings):
     participant_registration_template: str
     judge_registration_template: str
     user_feedback_template: str
+    protocol_template: str
+    password_changed_notice_template: str
     template_loader: str
+    path_to_wkhtmltopdf: str
+    domain_url: str
+    events_url: str
+    first_login_with_token_url: str
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

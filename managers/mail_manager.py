@@ -2,8 +2,11 @@ import smtplib
 from email.mime.base import MIMEBase
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+
+from starlette import status
+
 from config import get_settings
-from fastapi import UploadFile
+from fastapi import UploadFile, HTTPException
 from email import encoders
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +19,20 @@ class MailManager:
 
     def __init__(self):
         self.executor = ThreadPoolExecutor()
+        self.__email_doesnt_exist = "email doesn't exist"
+
+    async def send_bulk_mail(
+        self,
+        sender: dict,
+        receivers: list[str],
+        subject: str,
+        body: dict[str, str],
+        file: UploadFile = None
+    ):
+        tasks = []
+        for receiver in receivers:
+            tasks.append(self.send_mail(sender, receiver, subject, body[receiver], file))
+        await asyncio.gather(*tasks)
 
     async def send_mail(self, sender: dict, receiver: str, subject: str, body: str, file: UploadFile = None):
         msg = MIMEMultipart()
@@ -33,7 +50,9 @@ class MailManager:
     def __send_email(self, msg, sender):
         with smtplib.SMTP_SSL(settings.mail_host, settings.mail_port) as server:
             server.login(sender["login"], sender["password"])
-            server.sendmail(msg["From"], msg["To"], msg.as_string())
+            sending_result = server.sendmail(msg["From"], msg["To"], msg.as_string())
+
+        self.__raise_exception_if_email_not_sent(sending_result)
 
     async def __attach_file(self, file: UploadFile, msg: MIMEMultipart):
         file.file.seek(0)
@@ -49,3 +68,10 @@ class MailManager:
 
         msg.attach(part)
         await file.close()
+
+    def __raise_exception_if_email_not_sent(self, sending_result: dict):
+        if sending_result:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": self.__email_doesnt_exist}
+            )

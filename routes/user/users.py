@@ -23,7 +23,7 @@ async def get_my_profile(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-) -> UserSchema:
+) -> UserGetSchema:
     service = UsersService(db)
     return service.get_user_data(response, token)
 
@@ -50,6 +50,19 @@ async def list_judges(
 ):
     service = UsersService(db)
     return service.get_judges(response, token, offset, limit)
+
+
+@users.get(URLs.get_users_by_name.value)
+async def get_users_by_name(
+    response: Response,
+    name: Annotated[str, Query()],
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
+):
+    service = UsersService(db)
+    return service.get_users_by_name(response, token, name, offset, limit)
 
 
 @users.patch(URLs.profile.value)

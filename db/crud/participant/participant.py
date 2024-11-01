@@ -1,10 +1,16 @@
 from typing import cast
-from sqlalchemy import ColumnElement, desc
+from sqlalchemy import ColumnElement, desc, or_, and_
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 
+from db.models.event import Event
+from db.models.match import Match
+from db.models.nomination import Nomination
+from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
+from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
@@ -58,6 +64,60 @@ def get_participants_by_owner_db(
         .all()
     )
     return participants_db
+
+
+def get_participant_by_name_db(
+    db: Session, name: str, offset: int, limit: int, user_id: int
+) -> list[type(Participant)] | None:
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                Participant.first_name.ilike(f"%{part}%"),
+                Participant.second_name.ilike(f"%{part}%"),
+                Participant.third_name.ilike(f"%{part}%")
+            )
+        )
+
+    participants_db = (
+        db.query(Participant)
+        .filter(cast("ColumnElement[bool]", Participant.creator_id == user_id))
+        .filter(*name_filters)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return participants_db
+
+
+def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
+    participants_db = (
+        db.query(Participant, Nomination.name.label("nomination_name"), Event.name.label("event_name"))
+        .select_from(Participant)
+        .outerjoin(TeamParticipant)
+        .outerjoin(TeamParticipantNominationEvent)
+        .outerjoin(NominationEvent)
+        .outerjoin(Nomination)
+        .outerjoin(Event)
+        .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
+        .all()
+    )
+
+    response = {}
+    if participants_db:
+        participant = participants_db[0][0]
+        response = {'participant': {participant}}
+
+        response.update({'participation': [{
+                "event_name": nomination_event.event_name,
+                "nomination_name": nomination_event.nomination_name,
+            }
+            for nomination_event in participants_db if nomination_event.event_name]
+        })
+
+    return response
 
 
 def hide_participant_db(db: Session, participant_db: type(Participant)):

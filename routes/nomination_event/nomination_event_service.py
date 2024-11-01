@@ -1,5 +1,6 @@
 from starlette.responses import Response
 
+from db.models.nomination_event import NominationEvent
 from db.schemas.nomination.nomination_create import NominationCreateSchema
 from db.schemas.nomination_event.get_nomination_event_by_id_schema import (
     NominationEventByIdGetSchema,
@@ -57,6 +58,7 @@ class NominationEventService:
         self.__registration_closed_message = "registration closed"
         self.__registration_opened_message = "registration opened"
         self.__nomination_event_updated_message = "nomination event info updated"
+        self.__event_hasnt_ended = "nomination event hasn't ended"
 
     def get_nominations_event_participant_count(
         self, response: Response, token: str, event_id: int
@@ -187,7 +189,7 @@ class NominationEventService:
         )
         return (
             self.__nomination_event_manager.teams_participants_by_nomination_event_id(
-                related, nomination_event_db, team_id
+                related, nomination_event_db, decoded_token.user_id, team_id
             )
         )
 
@@ -195,34 +197,26 @@ class NominationEventService:
         self, response: Response, token: str, event_id: int, nomination_id: int
     ):
         self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
-                nomination_id
-            )
-        )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
-            event_db, nomination_db
-        )
-        self.__nomination_event_manager.raise_exception_if_not_found(
-            nomination_event_db
-        )
-        judges = [
-            UserGetSchema.from_orm(judge_db) for judge_db in nomination_event_db.judges
-        ]
+        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
 
-        return NominationEventByIdGetSchema(
-            nomination_name=nomination_db.name,
-            reglament=nomination_event_db.reglament,
-            judges=judges,
-            registration_finished=nomination_event_db.registration_finished,
-            tournament_started=nomination_event_db.tournament_started,
-            tournament_finished=(
-                nomination_event_db.play_off_stage_finished
-                or nomination_event_db.race_round_stage_finished
-                or nomination_event_db.criteria_stage_finished
-            ),
-        )
+        return self.__get_nomination_event_info_common(nomination_event_db)
+
+    def get_nomination_event_info_no_auth(
+        self,
+        event_id: int,
+        nomination_id: int,
+    ):
+        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+
+        is_finished = (nomination_event_db.play_off_stage_finished
+                       or nomination_event_db.race_round_stage_finished
+                       or nomination_event_db.criteria_stage_finished
+                       )
+
+        if not is_finished:
+            return {"error": self.__event_hasnt_ended}
+
+        return self.__get_nomination_event_info_common(nomination_event_db, is_finished)
 
     def update_nomination_event_info(
         self,
@@ -252,3 +246,79 @@ class NominationEventService:
             nomination_event_db, nomination_event_update_data
         )
         return {"message": self.__nomination_event_updated_message}
+
+    def get_nomination_event_protocol(
+        self,
+        event_id: int,
+        nomination_id: int
+    ):
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        )
+
+        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+        self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
+
+        return self.__nomination_event_manager.get_nomination_event_protocol(nomination_db, event_db)
+
+    def __get_nomination_event_db(
+        self,
+        event_id: int,
+        nomination_id: int
+    ):
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
+
+        return nomination_event_db
+
+    def __get_nomination_event_info_common(
+        self,
+        nomination_event_db: type(NominationEvent),
+        is_finished: bool = None
+    ):
+        nomination_name = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_event_db.nomination_id
+            )
+        ).name
+
+        judges = [
+            UserGetSchema.from_orm(judge_db) for judge_db in nomination_event_db.judges
+        ]
+
+        criterias = None
+        race_round_amount = None
+
+        if nomination_event_db.type == NominationEventType.time.value:
+            race_round_amount = nomination_event_db.race_round_amount
+
+        elif nomination_event_db.type == NominationEventType.criteria.value:
+            criterias = nomination_event_db.criterias
+
+        return NominationEventByIdGetSchema(
+            nomination_name=nomination_name,
+            reglament=nomination_event_db.reglament,
+            type=nomination_event_db.type,
+            judges=judges,
+            registration_finished=nomination_event_db.registration_finished,
+            tournament_started=nomination_event_db.tournament_started,
+            tournament_finished=(
+                is_finished if is_finished is not None
+                else (nomination_event_db.play_off_stage_finished
+                      or nomination_event_db.race_round_stage_finished
+                      or nomination_event_db.criteria_stage_finished)
+            ),
+            criterias=criterias,
+            race_round_amount=race_round_amount
+        )

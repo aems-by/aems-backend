@@ -44,3 +44,16 @@ async def set_nomination_event_teams_criteria_result(
     return service.set_nomination_event_teams_criteria_result(
         response, token, nomination_event_criteria
     )
+
+
+@criteria.post(URLs.set_criteria_result_in_bulk.value)
+async def set_nomination_event_teams_criteria_result_in_bulk(
+    response: Response,
+    nomination_event_criterias: list[CriteriaSetResultSchema],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = CriteriaService(db)
+    return service.set_nomination_event_teams_criteria_result_in_bulk(
+        response, token, nomination_event_criterias
+    )
