@@ -34,17 +34,13 @@ class CriteriaService:
 
     def get_nomination_event_criterias(
         self,
-        response: Response,
-        token: str,
         nomination_event: CriteriaNominationEventSchema,
     ):
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
-                response, token, nomination_event
+        nomination_event = nomination_event.to_nomination_event_schema()
+        event_db, nomination_db, nomination_event_db = (
+            self.__retriever.get_event_nomination_nomination_event(
+                nomination_event
             )
-        )
-        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db, user_db
         )
         return self.__criteria_manager.get_nomination_event_criterias(
             nomination_event_db

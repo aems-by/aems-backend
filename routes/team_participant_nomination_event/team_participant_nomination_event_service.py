@@ -1,5 +1,7 @@
 from starlette.responses import Response
 
+from db.models.nomination_event import NominationEvent
+from db.models.team_participant import TeamParticipant
 from db.schemas.team_nomination_event.delete_team_participant_nomination_event import (
     DeleteTeamParticipantNominationEventSchema,
 )
@@ -73,6 +75,10 @@ class TeamParticipantNominationEventService:
                 team_participant_nomination_event.nomination_event.type,
             )
         )
+        self.__nomination_event_manager.raise_exception_if_registration_finished(
+            nomination_event_db
+        )
+
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
@@ -132,25 +138,24 @@ class TeamParticipantNominationEventService:
         self,
         response: Response,
         token: str,
-        team_participant_nomination_event: DeleteTeamParticipantNominationEventSchema,
+        team_participant: type(TeamParticipant),
+        nomination_event: type(NominationEvent),
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response,
                 token,
-                team_participant_nomination_event.to_nomination_event_schema(),
+                nomination_event
             )
         )
-        self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+
+        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+            team_participant.participant_id
         )
-        participant_db = self.__participant_manager.get_by_email_or_raise_if_not_found(
-            team_participant_nomination_event.participant_email
+        self.__team_participant_nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
+            user_db, participant_db, nomination_event_db
         )
-        self.__participant_manager.raise_exception_if_owner_wrong(
-            participant_db, user_db
-        )
-        self.__nomination_event_manager.raise_exception_if_registration_finished(
+        self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
         self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(

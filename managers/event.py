@@ -255,7 +255,9 @@ class EventManager:
     def group_event_with_nominations_by_date(
         self, events_nominations: list[EventWithNominationsSchema], date: str
     ):
-        today_date = datetime.datetime.now().isoformat() + 'Z'
+        if date is None:
+            date = datetime.datetime.now().isoformat() + 'Z'
+
         categorized_events = {
             "past": [],
             "future": [],
@@ -263,9 +265,9 @@ class EventManager:
         }
 
         for event_nomination in events_nominations:
-            if event_nomination.event.holding_finish_date < today_date:
+            if event_nomination.event.holding_finish_date < date:
                 categorized_events["past"].append(event_nomination)
-            elif event_nomination.event.holding_start_date > today_date:
+            elif event_nomination.event.holding_start_date > date:
                 categorized_events["future"].append(event_nomination)
 
             if date \

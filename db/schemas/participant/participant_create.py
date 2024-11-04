@@ -1,6 +1,7 @@
 import re
-
 import dateutil.parser
+from pyisemail import is_email
+
 from pydantic import BaseModel, EmailStr, field_validator
 
 
@@ -25,5 +26,13 @@ class ParticipantCreateSchema(BaseModel):
         if match_iso8601(value) is None:
             raise ValueError(
                 "Incorrect date format, correct is iso8601 - 2011-08-12T20:17:46.384Z"
+            )
+        return value
+
+    @field_validator("email")
+    def validate_email(cls, value: str):
+        if not is_email(value, check_dns=True):
+            raise ValueError(
+                "Incorrect email format"
             )
         return value

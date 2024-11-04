@@ -1,6 +1,7 @@
 from typing import cast
 from sqlalchemy import and_, not_
 from sqlalchemy.orm import Session
+from sqlalchemy.testing import in_
 from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
@@ -41,3 +42,22 @@ def get_nomination_event_teams_db(
         not_(Team.name.ilike("%default_team%"))
     ).all()
     return teams_db
+
+
+def get_nomination_event_team_by_name_db(
+    db: Session, nomination_event_db: type(NominationEvent), team_name: str
+):
+    team_participant_ids = [tp.id for tp in nomination_event_db.team_participants]
+
+    team = (
+        db.query(Team)
+        .join(TeamParticipant)
+        .filter(
+            and_(
+                TeamParticipant.id.in_(team_participant_ids),
+                Team.name == team_name
+            )
+        )
+        .first()
+    )
+    return team

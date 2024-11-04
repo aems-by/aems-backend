@@ -12,6 +12,8 @@ from db.models.software import Software
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
+from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
 from db.schemas.team_nomination_event.append_team_participant_nomination_event import (
     AppendTeamParticipantNominationEventSchema,
 )
@@ -75,13 +77,34 @@ def delete_team_participant_nomination_event_db(
         for team_participant_db in nomination_event_db.team_participants
         if team_participant_db.participant_id == participant_db.id
     ][0]
-    db.query(TeamParticipantNominationEvent).filter(
-        and_(
-            TeamParticipantNominationEvent.nomination_event_id
-            == nomination_event_db.id,
-            TeamParticipantNominationEvent.team_participant_id == team_participant_id,
+
+    team_participant_nomination_event_db = (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            and_(
+                TeamParticipantNominationEvent.nomination_event_id
+                == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id
+                == team_participant_id,
+            )
         )
+        .first()
+    )
+
+    db.query(TeamParticipantNominationEventSoftware).filter(
+        TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
+        == team_participant_nomination_event_db.id
     ).delete()
+
+    db.query(TeamParticipantNominationEventEquipment).filter(
+        TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
+        == team_participant_nomination_event_db.id
+    ).delete()
+
+    db.query(TeamParticipantNominationEvent).filter(
+        TeamParticipantNominationEvent.id == team_participant_nomination_event_db.id
+    ).delete()
+
     db.commit()
 
 
@@ -260,20 +283,20 @@ def __append_team_participant(
             tp.supervisor_third_name
         )
 
-        team_participant_nomination_event_db.softwares.clear()
-        for software in tp.softwares:
-            software_db = Software(software=software.name)
-            db.add(software_db)
-            db.commit()
-            team_participant_nomination_event_db.softwares.append(software_db)
+        if tp.softwares is not None:
+            for software in tp.softwares:
+                software_db = Software(software=software.name)
+                db.add(software_db)
+                db.commit()
+                team_participant_nomination_event_db.softwares.append(software_db)
 
-        team_participant_nomination_event_db.equipments.clear()
-        db.add(team_participant_nomination_event_db)
-        for equipment in tp.equipments:
-            equipment_db = Equipment(equipment=equipment.name)
-            db.add(equipment_db)
-            db.commit()
-            team_participant_nomination_event_db.equipments.append(equipment_db)
+        if tp.equipments is not None:
+            db.add(team_participant_nomination_event_db)
+            for equipment in tp.equipments:
+                equipment_db = Equipment(equipment=equipment.name)
+                db.add(equipment_db)
+                db.commit()
+                team_participant_nomination_event_db.equipments.append(equipment_db)
 
         db.add(team_participant_db)
         db.add(team_participant_nomination_event_db)

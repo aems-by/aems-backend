@@ -2,12 +2,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.team_nomination_event.delete_team_participant_nomination_event import (
     DeleteTeamParticipantNominationEventSchema,
 )
 from db.schemas.team_nomination_event.update_team_participant_nomination_event import (
     UpdateTeamParticipantNominationEventSchema,
 )
+from db.schemas.team_participant.team_participant_get import TeamParticipantSchema
 from db.schemas.team_participant_nomination_event.append_teams_participants_nomination_event import (
     TeamParticipantNominationEventAppendSchema,
 )
@@ -49,14 +51,15 @@ async def update_team_participant_nomination_event(
     )
 
 
-@team_participant_nomination_event.delete("/team_participant", deprecated=True)
+@team_participant_nomination_event.delete(URLs.team_participant.value)
 async def delete_team_participant_nomination_event(
     response: Response,
-    team_participant_nomination_event_data: DeleteTeamParticipantNominationEventSchema,
+    team_participant: TeamParticipantSchema,
+    nomination_event: NominationEventSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = TeamParticipantNominationEventService(db)
     return service.delete_team_participant_nomination_event(
-        response, token, team_participant_nomination_event_data
+        response, token, team_participant, nomination_event
     )

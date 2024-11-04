@@ -75,24 +75,12 @@ async def get_teams_participants_by_nomination_event_id(
 
 @nomination_event.get(URLs.nomination_event_info_by_nomination_event_id.value)
 async def get_nomination_event_info_by_nomination_event_id(
-    response: Response,
-    event_id: Annotated[int, Query()],
-    nomination_id: Annotated[int, Query()],
-    token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
-):
-    service = NominationEventService(db)
-    return service.get_nomination_event_info(response, token, event_id, nomination_id)
-
-
-@nomination_event.get(URLs.nomination_event_info_no_auth.value)
-async def get_nomination_event_info_no_auth(
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.get_nomination_event_info_no_auth(event_id, nomination_id)
+    return service.get_nomination_event_info(event_id, nomination_id)
 
 
 @nomination_event.patch(URLs.nomination_event_info_by_nomination_event_id.value)

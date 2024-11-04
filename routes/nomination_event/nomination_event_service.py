@@ -194,29 +194,10 @@ class NominationEventService:
         )
 
     def get_nomination_event_info(
-        self, response: Response, token: str, event_id: int, nomination_id: int
+        self, event_id: int, nomination_id: int
     ):
-        self.__token_manager.decode_token(token, response)
         nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
-
         return self.__get_nomination_event_info_common(nomination_event_db)
-
-    def get_nomination_event_info_no_auth(
-        self,
-        event_id: int,
-        nomination_id: int,
-    ):
-        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
-
-        is_finished = (nomination_event_db.play_off_stage_finished
-                       or nomination_event_db.race_round_stage_finished
-                       or nomination_event_db.criteria_stage_finished
-                       )
-
-        if not is_finished:
-            return {"error": self.__event_hasnt_ended}
-
-        return self.__get_nomination_event_info_common(nomination_event_db, is_finished)
 
     def update_nomination_event_info(
         self,

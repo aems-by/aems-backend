@@ -58,11 +58,12 @@ def delete_team_participant_from_all_event_nominations_db(
     ).all()
 
     if team_participant_nomination_event_db:
-        db.query(TeamParticipantNominationEventSoftware).filter(
-            TeamParticipantNominationEvent.team_participant_id == team_participant_db.id
-        ).delete()
-
         for nomination_event in team_participant_nomination_event_db:
+            db.query(TeamParticipantNominationEventSoftware).filter(
+                TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
+                == nomination_event.id
+            ).delete()
+
             db.query(TeamParticipantNominationEventEquipment).filter(
                 TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
                 == nomination_event.id

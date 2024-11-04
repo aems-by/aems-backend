@@ -72,6 +72,15 @@ class Retriever:
         self, response: Response, token: str, nomination_event: NominationEventSchema
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
+
+        return (
+            decoded_token,
+            *self.get_event_nomination_nomination_event(nomination_event),
+        )
+
+    def get_event_nomination_nomination_event(
+        self, nomination_event: NominationEventSchema
+    ):
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
@@ -85,7 +94,6 @@ class Retriever:
         )
 
         return (
-            decoded_token,
             event_db,
             nomination_db,
             nomination_event_db,

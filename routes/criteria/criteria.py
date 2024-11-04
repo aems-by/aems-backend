@@ -15,13 +15,11 @@ criteria = APIRouter(prefix=URLs.criteria.value, tags=URLs.criteria_tags.value)
 
 @criteria.get(URLs.get_nomination_event_criterias.value)
 async def get_nomination_event_criterias(
-    response: Response,
     nomination_event: CriteriaNominationEventSchema = Depends(),
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = CriteriaService(db)
-    return service.get_nomination_event_criterias(response, token, nomination_event)
+    return service.get_nomination_event_criterias(nomination_event)
 
 
 @criteria.get(URLs.get_criteria_results.value)

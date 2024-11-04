@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
+from db.crud.team_nomination_event.team_nomination_event import get_nomination_event_team_by_name_db
 from db.crud.team_participant_nomination_event.team_participant_nomination_event import (
     append_team_participant_nomination_event_db,
     update_team_participant_nomination_event_db,
@@ -10,6 +11,7 @@ from db.crud.team_participant_nomination_event.team_participant_nomination_event
 )
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
+from db.models.team import Team
 from db.models.user import User
 from db.schemas.team_nomination_event.append_team_participant_nomination_event import (
     AppendTeamParticipantNominationEventSchema,
@@ -42,6 +44,8 @@ class TeamParticipantNominationEventManager:
         self.__participant_present_more_then_one_time = (
             "participant present more then one time"
         )
+        self.__user_is_not_creator_or_judge = "user is not participant creator or judge"
+        self.__team_name_already_in_the_event = "team name already in nomination event"
 
     def append_team_participant_nomination_event(
         self,
@@ -109,6 +113,7 @@ class TeamParticipantNominationEventManager:
             team_participant_nomination_event.team_id
         )
         self.__team_manager.raise_exception_if_not_found(team_db)
+        self.raise_exception_if_team_name_in_event(nomination_event_db, team_db)
 
         self.raise_exception_if_participant_present_more_then_one_time(participant_ids)
         if user_db.role != UserRole.admin:
@@ -135,4 +140,28 @@ class TeamParticipantNominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__participant_present_more_then_one_time},
+            )
+
+    def raise_exception_if_user_not_owner_or_judge(
+        self, user: type(User), participant: type(Participant), nomination_event: type(NominationEvent)
+    ):
+        if participant.creator is not user.id \
+                and user not in nomination_event.judges:
+
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__user_is_not_creator_or_judge},
+            )
+
+    def raise_exception_if_team_name_in_event(
+        self, nomination_event: NominationEvent, team_db: Team
+    ):
+        nomination_team = get_nomination_event_team_by_name_db(
+            self.__db, nomination_event, team_db.name
+        )
+
+        if nomination_team and nomination_team.id != team_db.id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__team_name_already_in_the_event}
             )

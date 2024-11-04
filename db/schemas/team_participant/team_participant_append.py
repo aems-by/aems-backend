@@ -6,8 +6,8 @@ from db.schemas.software.software_create import SoftwareCreateSchema
 
 class TeamParticipantAppendSchema(BaseModel):
     participant_id: int
-    softwares: list[SoftwareCreateSchema]
-    equipments: list[EquipmentCreateSchema]
+    softwares: list[SoftwareCreateSchema] | None
+    equipments: list[EquipmentCreateSchema] | None
 
     educational_institution: str
     additional_educational_institution: str | None

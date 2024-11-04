@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import Column, Integer, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,13 +29,13 @@ class TeamParticipantNominationEvent(Base):
     supervisor_second_name: str = Column(String, nullable=False)
     supervisor_third_name: str = Column(String, nullable=False)
 
-    softwares: Mapped[list["Software"]] = relationship(
+    softwares: Mapped[Optional[list["Software"]]] = relationship(
         "Software",
         back_populates="team_participants_nomination_events",
         secondary="team_participants_nomination_event_software",
         cascade="all,delete",
     )
-    equipments: Mapped[list["Equipment"]] = relationship(
+    equipments: Mapped[Optional[list["Equipment"]]] = relationship(
         "Equipment",
         back_populates="team_participants_nomination_events",
         secondary="team_participants_nomination_event_equipment",

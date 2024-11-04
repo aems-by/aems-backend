@@ -62,8 +62,6 @@ class TeamManager:
             for participant_db in participants_db
         ]
 
-        team_db = get_team_by_name_db(self.__db, team.name)
-        self.raise_exception_if_name_taken(team_db)
         self.raise_exception_if_name_invalid(team.name)
         create_team_db(self.__db, team, participants_db, user_db.id)
 

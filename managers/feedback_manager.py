@@ -124,7 +124,7 @@ class FeedbackManager:
             '''
 
             for participant in participants:
-                participant_name = f"{participant['first_name']} {participant['second_name']} {participant['third_name']}"
+                participant_name = f"{participant['second_name']} {participant['first_name']} {participant['third_name']}"
                 html_content += f'''
                 <tr class="{row_class}">
                     <td colspan="{len(nomination_results['stages']) + 2}" class="participant">{participant_name}</td>
