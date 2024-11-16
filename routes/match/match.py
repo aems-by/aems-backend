@@ -47,6 +47,17 @@ async def set_group_match_result(
     return service.set_group_match_result(response, token, data)
 
 
+@match.post(URLs.set_group_match_result_in_bulk.value)
+async def set_group_match_result_in_bulk(
+    response: Response,
+    data: list[SetGroupMatchResultSchema],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = MatchService(db)
+    return service.set_group_match_result_in_bulk(response, token, data)
+
+
 @match.post(URLs.set_bracket_match_result.value)
 async def set_bracket_match_result(
     response: Response,
@@ -56,3 +67,14 @@ async def set_bracket_match_result(
 ):
     service = MatchService(db)
     return service.set_bracket_match_result(response, token, data)
+
+
+@match.post(URLs.set_bracket_match_result_in_bulk.value)
+async def set_bracket_match_result_in_bulk(
+    response: Response,
+    data: list[SetBracketMatchResultSchema],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = MatchService(db)
+    return service.set_bracket_match_result_in_bulk(response, token, data)

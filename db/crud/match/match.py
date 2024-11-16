@@ -1,7 +1,7 @@
 from typing import cast
 
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, and_
 from db.models.match import Match
 from db.models.nomination_event import NominationEvent
 from db.models.team import Team
@@ -92,35 +92,96 @@ def set_group_match_result_db(
     db.commit()
 
 
-def set_bracket_match_result_db(
-    db: Session, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team)
-):
+def get_third_place_match(db: Session, bracket_id: int):
+    match1_db, match2_db = db.query(Match).filter(
+        and_(
+            Match.next_bracket_match_id == None,
+            Match.bracket_id == bracket_id
+            )
+        ).all()
+
+    next_matches_ids = set(x[0] for x in list(filter(lambda x: x[0] is not None, db.query(Match).filter(Match.bracket_id == bracket_id).with_entities(Match.next_bracket_match_id).all(), )))
+    third_place_match = match1_db if match1_db.id not in next_matches_ids else match2_db
+    final_match = match1_db if match1_db.id in next_matches_ids else match2_db
+
+    return third_place_match, final_match
+
+
+def get_semifinal_matches(db: Session, final_match_id: int, bracket_id: int):
+    semifinal_matches = db.query(Match).filter(and_(
+        Match.bracket_id == bracket_id,
+        Match.next_bracket_match_id == final_match_id
+    )).all()
+    return semifinal_matches
+
+
+def set_bracket_match_result_db(db: Session, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team)):
     if match_db.winner == winner_team_db:
         return
+
+    bracket_id = match_db.bracket_id
+    third_place_match_db, final_match_db = get_third_place_match(db, bracket_id)
+    semifinal_matches = get_semifinal_matches(db, final_match_db.id, bracket_id)
+
+    judgeed_match_db = match_db
+
+
+    met_teams = set()
+
     match_db.winner = winner_team_db
     match_db.last_result_creator = judge_db
-    defeated_team = (
-        match_db.team1 if match_db.team1 != winner_team_db else match_db.team2
-    )
     db.add(match_db)
+    defeated_team = match_db.team1 if match_db.team1 != match_db.winner else match_db.team2
+
+    met_teams.add(match_db.team1)
+    met_teams.add(match_db.team2)
+
     match_db = match_db.next_bracket_match
     if match_db is None:
         db.commit()
         return
-    match_db.team1 = None if match_db.team1 == defeated_team else match_db.team1
-    match_db.team2 = None if match_db.team2 == defeated_team else match_db.team2
-    if match_db.team1 is None:
-        match_db.team1 = winner_team_db
-    elif match_db.team2 is None:
-        match_db.team2 = winner_team_db
-    while match_db:
-        match_db.team1 = None if match_db.team1 == defeated_team else match_db.team1
-        match_db.team2 = None if match_db.team2 == defeated_team else match_db.team2
 
+    if match_db.team1 == defeated_team or match_db.team1 is None:
+        match_db.team1 = winner_team_db
+    elif match_db.team2 == defeated_team or match_db.team2 is None:
+        match_db.team2 = winner_team_db
+    match_db.winner = None
+    match_db.last_result_creator = None
+    db.add(match_db)
+
+    met_teams.add(match_db.team1)
+    met_teams.add(match_db.team2)
+
+    match_db = match_db.next_bracket_match
+    while match_db:
         match_db.winner = None
         match_db.last_result_creator = None
+
+        match_db.team1 = None if match_db.team1 in met_teams else match_db.team1
+        match_db.team2 = None if match_db.team2 in met_teams else match_db.team2
+
+        met_teams.add(match_db.team1)
+        met_teams.add(match_db.team2)
+
         db.add(match_db)
         match_db = match_db.next_bracket_match
+
+    if judgeed_match_db != final_match_db:
+
+        third_place_match_db.team1 = None
+        third_place_match_db.team2 = None
+        third_place_match_db.winner = None
+        third_place_match_db.last_result_creator = None
+
+        if semifinal_matches[0].winner is not None:
+            third_place_match_db.team1 = semifinal_matches[0].team1 \
+                if semifinal_matches[0].team1 != semifinal_matches[0].winner else semifinal_matches[0].team2
+
+        if semifinal_matches[1].winner is not None:
+            third_place_match_db.team2 = semifinal_matches[1].team1 \
+                if semifinal_matches[1].team1 != semifinal_matches[1].winner else semifinal_matches[1].team2
+
+    db.add(third_place_match_db)
     db.commit()
 
 

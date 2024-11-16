@@ -113,10 +113,12 @@ def team_check_existence_in_tournament_db(
     teams: list[TeamSchema], nomination_event_db: type(NominationEvent)
 ):
     received_teams_ids = set([team.id for team in teams])
+
     tournament_team_ids = set(
         team_participant.team_id
         for team_participant in nomination_event_db.team_participants
     )
+
     if received_teams_ids.issubset(tournament_team_ids):
         return True
     return False

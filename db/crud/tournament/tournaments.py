@@ -93,6 +93,22 @@ def is_all_matches_finished_db(nomination_event_db: type(NominationEvent)):
     return True
 
 
+def is_all_group_matches_finished_db(nomination_event_db: type(NominationEvent)):
+    for group in nomination_event_db.groups:
+        for match in group.matches:
+            if match.last_result_creator is None and match.team1 is not None and match.team2 is not None:
+                return False
+    return True
+
+
+def is_all_bracket_matches_finished_db(nomination_event_db: type(NominationEvent)):
+    if nomination_event_db.bracket:
+        for match in nomination_event_db.bracket.matches:
+            if match.last_result_creator is None:
+                return False
+    return True
+
+
 def finish_group_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
     nomination_event_db.tournament_started = True
     nomination_event_db.group_stage_finished = True
@@ -177,6 +193,11 @@ def start_play_off_tournament_db(
             tmp_matches.append(match_db)
         matches = tmp_matches.copy()
 
+    match_db = Match()
+    match_db.next_bracket_match = None
+    match_db.bracket = bracket_db
+
+    db.add(match_db)
     db.add(bracket_db)
     db.add(nomination_event_db)
     db.commit()

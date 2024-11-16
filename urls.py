@@ -35,7 +35,9 @@ class URLs(Enum):
     get_group_matches = "/get_group_matches"
     get_bracket_matches = "/get_bracket_matches"
     set_group_match_result = "/set_group_match_result"
+    set_group_match_result_in_bulk = "/set_group_match_result_in_bulk"
     set_bracket_match_result = "/set_bracket_match_result"
+    set_bracket_match_result_in_bulk = "/set_bracket_match_result_in_bulk"
 
     # nomination
     nomination_prefix = "/api/nomination"

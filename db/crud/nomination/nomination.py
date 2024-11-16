@@ -113,14 +113,13 @@ def get_event_not_related_nominations_starts_with(
     return nominations_db
 
 
-def get_nomination_by_name_and_user_id_db(
-    db: Session, user_id: int, name: str
-) -> type(Nomination):
-    nomination_db = (
-        db.query(Nomination)
-        .filter(and_(Nomination.name == name, Nomination.owner_id == user_id))
-        .first()
-    )
+def get_nomination_by_name_and_user_id_db(db: Session, user_id: int, name: str) -> type(Nomination):
+    nomination_db = db.query(Nomination).filter(
+        and_(
+            Nomination.name == name,
+            Nomination.owner_id == user_id
+        )
+    ).first()
     return nomination_db
 
 

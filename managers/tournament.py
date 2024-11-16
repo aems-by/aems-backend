@@ -15,7 +15,7 @@ from db.crud.tournament.tournaments import (
     finish_group_stage_db,
     start_play_off_tournament_db,
     finish_play_off_stage_db,
-    start_group_stage_db,
+    start_group_stage_db, is_all_bracket_matches_finished_db, is_all_group_matches_finished_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.schemas.team.team import TeamSchema
@@ -40,6 +40,7 @@ class TournamentManager:
         self.__play_off_stage_not_started = "play off stage not started"
         self.__not_all_race_rounds_finished = "not all race_rounds_finished"
         self.__criteria_stage_finished = "criteria stage finished"
+        self.__team_count_wrong_error = "amount of teams should be at least 3"
 
     def start_group_stage(
         self, nomination_event_db: type(NominationEvent), group_count: int
@@ -85,6 +86,7 @@ class TournamentManager:
     ):
         team_count = get_count_of_participants_of_tournament_db(nomination_event_db)
         max_group_amount = int(team_count / 2)
+        self.raise_exception_if_team_count_wrong(team_count)
         if team_count <= 3 and group_count >= 2:
             self.raise_exception_if_group_count_wrong()
         if group_count > team_count:
@@ -165,6 +167,13 @@ class TournamentManager:
                 detail={"error": self.__play_off_stage_already_finished_error},
             )
 
+    def raise_exception_if_team_count_wrong(self, team_count):
+        if team_count < 3:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__team_count_wrong_error}
+            )
+
     def raise_exception_if_not_all_rounds_finished(
         self, nomination_event_db: type(NominationEvent)
     ):
@@ -187,3 +196,20 @@ class TournamentManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__criteria_stage_finished},
             )
+
+    def raise_exception_if_not_all_group_matches_finished(self, nomination_event_db):
+        group_matches_finished = is_all_group_matches_finished_db(nomination_event_db)
+        if not group_matches_finished:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__not_all_matches_finished_error}
+            )
+
+    def raise_exception_if_not_all_bracket_matches_finished(self, nomination_event_db: type(NominationEvent)):
+        bracket_matches_finished = is_all_bracket_matches_finished_db(nomination_event_db)
+        if not bracket_matches_finished:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__not_all_matches_finished_error}
+            )
+
