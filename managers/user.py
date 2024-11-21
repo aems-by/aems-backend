@@ -110,6 +110,17 @@ class UserManager:
             update_user_password = True
         return update_user_password
 
+    def create_new_password(
+        self, user_id: int, new_password: str, new_password_retyped: str
+    ):
+        self.raise_exception_if_passwords_dont_match(new_password, new_password_retyped)
+        user_data = EditProfileSchema(
+            new_password=new_password,
+        )
+
+        edit_profile_db(self.__db, user_data, user_id, True)
+
+
     def get_judges(self, offset: int, limit: int):
         judges_db = get_judges_db(self.__db, offset, limit)
         judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]

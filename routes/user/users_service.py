@@ -33,6 +33,8 @@ class UsersService:
 
     def get_user_data(self, response: Response, token: str) -> UserGetSchema:
         decoded_token = self.__token_manager.decode_token(token, response)
+        self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
+
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
@@ -42,7 +44,9 @@ class UsersService:
     def list(
         self, response: Response, token: str, offset: int, limit: int
     ) -> list[UserSchema]:
-        self.__token_manager.decode_token(token, response)
+        decoded_token = self.__token_manager.decode_token(token, response)
+        self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
+
         return self.__user_manager.list(offset, limit)
 
     def get_judges(self, response: Response, token: str, offset: int, limit: int):
@@ -52,7 +56,9 @@ class UsersService:
     def get_users_by_name(
         self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserSchema]:
-        self.__token_manager.decode_token(token, response)
+        decoded_token = self.__token_manager.decode_token(token, response)
+        self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
+
         return self.__user_manager.get_users_by_name(name, offset, limit)
 
     def edit_profile(

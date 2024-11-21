@@ -1,4 +1,7 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request
+from fastapi.params import Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -43,3 +46,14 @@ async def logout(
 async def login_by_token(response: Response, token: str, db: Session = Depends(get_db)) -> dict[str, str]:
     service = AuthService(db)
     return service.login_by_token(response, token)
+
+
+@auth.post(URLs.reset_password.value)
+async def reset_password(
+    reset_token: Annotated[str, Query()],
+    new_password: str,
+    new_password_retyped: str,
+    db: Session = Depends(get_db),
+):
+    service = AuthService(db)
+    return service.reset_password(reset_token, new_password, new_password_retyped)

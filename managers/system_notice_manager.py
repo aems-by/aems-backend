@@ -78,6 +78,13 @@ class SystemNoticeManager:
         mail_manager = MailManager()
         await mail_manager.send_mail(settings.mail_system_sender, user_email, feedback_manager.subject, body)
 
+    async def send_reset_password_link(self, user_email: str, token: str):
+        feedback_manager = FeedbackManager()
+        body = feedback_manager.form_reset_password_notice(token)
+
+        mail_manager = MailManager()
+        await mail_manager.send_mail(settings.mail_system_sender, user_email, feedback_manager.subject, body)
+
     async def __send_token(self, user_email: str, token: str, password: str):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_user_registration_notice(user_email, token, user_email, password)
@@ -96,3 +103,4 @@ class SystemNoticeManager:
     async def __generate_token(self, user_id: int, role: str, db: Session) -> str:
         token_manager = TokenManager(db)
         return token_manager.generate_token(user_id, role)
+

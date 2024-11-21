@@ -274,4 +274,17 @@ class EventManager:
                and event_nomination.event.holding_start_date <= date <= event_nomination.event.holding_finish_date:
                 categorized_events["on_date"].append(event_nomination)
 
+        categorized_events["past"] = sorted(
+            categorized_events["past"],
+            key=lambda x: (x.event.holding_finish_date, x.event.name)
+        )
+        categorized_events["future"] = sorted(
+            categorized_events["future"],
+            key=lambda x: (x.event.holding_start_date, x.event.name)
+        )
+        categorized_events["on_date"] = sorted(
+            categorized_events["on_date"],
+            key=lambda x: (x.event.holding_start_date, x.event.name)
+        )
+
         return categorized_events

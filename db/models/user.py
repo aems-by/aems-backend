@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from db.models.match import Match
     from db.models.nomination import Nomination
     from db.models.annotations import Annotation
+    from db.models.reset_token import ResetToken
 
 
 class User(Base):
@@ -49,3 +50,4 @@ class User(Base):
     judged_events: Mapped[list["NominationEvent"]] = relationship(
         "NominationEvent", back_populates="judges", secondary="nomination_event_judge"
     )
+    reset_tokens: Mapped[list["ResetToken"]] = relationship("ResetToken", back_populates="user")

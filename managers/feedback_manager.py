@@ -1,6 +1,7 @@
 from jinja2 import Environment, FileSystemLoader
 from config import get_settings
 from db.models.nomination_event import NominationEvent
+from urls import URLs
 
 settings = get_settings()
 
@@ -88,6 +89,15 @@ class FeedbackManager:
 
         return self.__render_template(settings.password_changed_notice_template, context)
 
+    def form_reset_password_notice(self, token: str):
+        self.subject = f"Сброс пароля учётной записи {settings.domain_url}"
+        context = {
+            'domain_url': settings.domain_url,
+            'reset_link': URLs.reset_password.value + '/?reset_token=' + token
+        }
+
+        return self.__render_template(settings.reset_password_notice_template, context)
+
     def create_final_protocol(
         self,
         nomination_name: str,
@@ -144,3 +154,5 @@ class FeedbackManager:
     def __render_template(self, template: str, context: dict):
         template = self.__env.get_template(template)
         return template.render(context)
+
+

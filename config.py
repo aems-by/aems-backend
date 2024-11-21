@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     jwt_token_secret: str
     jwt_algorithm: str
     jwt_token_expiration_time_days: int
+    reset_token_expiration_time_days: int
     db: str
     db_name: str
     db_user: str
@@ -32,6 +33,7 @@ class Settings(BaseSettings):
     domain_url: str
     events_url: str
     first_login_with_token_url: str
+    reset_password_notice_template: str
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

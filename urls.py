@@ -9,6 +9,7 @@ class URLs(Enum):
     login = "/login"
     logout = "/logout"
     first_login = "/first_login"
+    reset_password = "/reset_password"
 
     # event
     event_prefix = "/api/event"
@@ -172,4 +173,5 @@ class URLs(Enum):
     send_participant_registration_notice = "/send_participant_registration_notice"
     send_judge_added_notice = "/send_judge_added_notice"
     send_password_changed_notice = "/send_password_changed_notice"
+    send_reset_password_link = "/send_reset_password_link"
 

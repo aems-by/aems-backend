@@ -1,6 +1,9 @@
 from starlette.responses import Response
 from sqlalchemy.orm import Session
+
+from managers.reset_token_manager import ResetTokenManager
 from managers.system_notice_manager import SystemNoticeManager
+from managers.user import UserManager
 
 
 class SystemNoticeService:
@@ -33,4 +36,11 @@ class SystemNoticeService:
 
     async def send_user_password_changed_notice(self, user_email: str):
         await self.__system_notice_manager.send_user_password_changed_notice(user_email)
+        return {"message": self.__confirmation_message}
+
+    async def send_reset_password_link(self, user_email: str):
+        reset_token_manager = ResetTokenManager(self.__db)
+        token = reset_token_manager.create_reset_token(user_email)
+
+        await self.__system_notice_manager.send_reset_password_link(user_email, token)
         return {"message": self.__confirmation_message}

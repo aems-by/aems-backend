@@ -45,3 +45,12 @@ async def send_user_password_changed_notice(
 ):
     service = SystemNoticeService()
     return await service.send_user_password_changed_notice(user_email)
+
+
+@system_notice.post(URLs.send_reset_password_link.value)
+async def send_reset_password_link(
+    user_email: str,
+    db: Session = Depends(get_db)
+):
+    service = SystemNoticeService(db)
+    return await service.send_reset_password_link(user_email)

@@ -6,6 +6,7 @@ from starlette.responses import Response
 from config import get_settings
 from db.schemas.user.user_login import UserLoginSchema
 from managers.cypher_manager import CypherManager
+from managers.reset_token_manager import ResetTokenManager
 from managers.token import TokenManager
 from managers.user import UserManager
 
@@ -22,6 +23,7 @@ class AuthService:
         self.__logged_in_message = "logged in"
         self.__logged_out_message = "logged out"
         self.__authenticated = "authenticated"
+        self.__password_reset = "password was reset"
 
     def login(self, response: Response, user_login: UserLoginSchema) -> dict[str, str]:
         user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(
@@ -60,3 +62,13 @@ class AuthService:
     def authenticate(self, response: Response, token: str):
         self.__token_manager.decode_token(token, response)
         return {"message": self.__authenticated}
+
+    def reset_password(self, reset_token: str, new_password: str, new_password_retyped: str):
+        reset_token_manager = ResetTokenManager(self.__db)
+        user_id, token_id = reset_token_manager.validate_reset_token(reset_token)
+        reset_token_manager.delete_reset_token(token_id)
+
+        self.__user_manager.create_new_password(user_id, new_password, new_password_retyped)
+        return {"message": self.__password_reset}
+
+
