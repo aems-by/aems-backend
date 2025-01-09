@@ -26,10 +26,10 @@ class TokenManager:
         self.__jwt_token_secret = settings.jwt_token_secret
         self.__jwt_algorithm = settings.jwt_algorithm
 
-        self.__token_expired_error = "Token expired, you are currently logged out"
-        self.__token_signature_error = "Token signature error, invalid token"
-        self.__token_not_found_error = "Token does not exist"
-        self.__invalid_token_error = "Token is invalid"
+        self.__token_expired_error = "token expired, you are currently logged out"
+        self.__token_signature_error = "token signature error, invalid token"
+        self.__token_not_found_error = "token does not exist"
+        self.__invalid_token_error = "token is invalid"
 
     def save_token_db(self, token: str, user_id: int):
         save_token_db(self.__db, token, user_id)

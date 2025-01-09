@@ -87,9 +87,9 @@ class NominationEventJudgeService:
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
-        self.__nomination_event_judge_manager.raise_exception_if_user_is_owner(
-            decoded_token.user_id, nomination_event_judge.judge_id
-        )
+        # self.__nomination_event_judge_manager.raise_exception_if_user_is_owner(
+        #     decoded_token.user_id, nomination_event_judge.judge_id
+        # )
 
         self.__nomination_event_manager.raise_exception_if_registration_finished(
             nomination_event_db

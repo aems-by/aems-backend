@@ -124,7 +124,7 @@ async def append_nomination_for_event_criteria(
     )
 
 
-@nomination_event.post(URLs.append_nomination_for_event_group.value, deprecated=True)
+@nomination_event.post(URLs.append_nomination_for_event_group.value)
 async def append_nomination_for_event_group(
     response: Response,
     nomination_event_data: AppendNominationEventGroupSchema,

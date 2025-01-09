@@ -81,6 +81,12 @@ def get_nominations_event_participant_count_db(
     return result
 
 
+def check_if_nomination_has_participants_db(db: Session, nomination_event_id: int):
+    return db.query(
+        exists().where(TeamParticipantNominationEvent.nomination_event_id == nomination_event_id)
+    ).scalar()
+
+
 def set_nomination_event_criterias(
     db: Session, criterias: list[CriteriaCreateSchema], nomination_event_id: int
 ):

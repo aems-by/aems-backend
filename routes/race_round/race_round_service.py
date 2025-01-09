@@ -30,7 +30,7 @@ class RaceRoundService:
         self.__event_manger = EventManager(db)
         self.__nomination_manager = NominationManager(db)
 
-        self.__race_round_result_set_message = "Race round result set"
+        self.__race_round_result_set_message = "race round result set"
 
     def get_race_rounds(
         self,

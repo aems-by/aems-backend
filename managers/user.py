@@ -113,7 +113,11 @@ class UserManager:
     def create_new_password(
         self, user_id: int, new_password: str, new_password_retyped: str
     ):
+        new_password = self.__cypher_manager.decrypt_password(new_password)
+        new_password_retyped = self.__cypher_manager.decrypt_password(new_password_retyped)
+
         self.raise_exception_if_passwords_dont_match(new_password, new_password_retyped)
+        
         user_data = EditProfileSchema(
             new_password=new_password,
         )

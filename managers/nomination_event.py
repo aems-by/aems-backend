@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.nomination_event.nomination_event import (
+    check_if_nomination_has_participants_db,
     get_nominations_event_participant_count_db,
     delete_nomination_event_db,
     close_registration_nomination_event_db,
@@ -61,6 +62,7 @@ class NominationEventManager:
         self.__participant_not_in_nomination_event = (
             "participant not in nomination event"
         )
+        self.__no_participants_error = "there are no participants in the nomination"
         self.__registration_finished_error = "registration finished"
         self.__participant_already_in_nomination_event = (
             "participant already in nomination event"
@@ -258,4 +260,13 @@ class NominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error": self.__nomination_event_does_not_exist_error},
+            )
+
+    def raise_exception_if_no_participants(self, nomination_event_db: type(NominationEvent)):
+        has_paricipants = check_if_nomination_has_participants_db(self.__db, nomination_event_db.id)
+        
+        if not has_paricipants:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__no_participants_error}
             )

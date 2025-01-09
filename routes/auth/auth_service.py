@@ -66,9 +66,10 @@ class AuthService:
     def reset_password(self, reset_token: str, new_password: str, new_password_retyped: str):
         reset_token_manager = ResetTokenManager(self.__db)
         user_id, token_id = reset_token_manager.validate_reset_token(reset_token)
-        reset_token_manager.delete_reset_token(token_id)
 
         self.__user_manager.create_new_password(user_id, new_password, new_password_retyped)
+        
+        reset_token_manager.delete_reset_token(token_id)
         return {"message": self.__password_reset}
 
 

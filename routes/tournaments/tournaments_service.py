@@ -151,6 +151,9 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
+        self.__nomination_event_manager.raise_exception_if_no_participants(
+            nomination_event_db
+        )
         self.__tournament_manager.start_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_started}
 
@@ -180,6 +183,9 @@ class TournamentService:
             )
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(
+            nomination_event_db
+        )
+        self.__nomination_event_manager.raise_exception_if_no_participants(
             nomination_event_db
         )
         self.__tournament_manager.start_criteria_stage(nomination_event_db)
