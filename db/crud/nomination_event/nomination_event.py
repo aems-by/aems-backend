@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import cast
 
-from sqlalchemy import and_, not_, ColumnElement
+from sqlalchemy import and_, not_, ColumnElement, exists
 from sqlalchemy.orm import Session
 
 from db.models.criteria import Criteria
