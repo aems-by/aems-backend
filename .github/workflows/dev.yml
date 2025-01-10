@@ -1,0 +1,27 @@
+name: DOCKERBUILDDEV
+
+on:
+  push:
+    branches:
+        - dev
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: docker login
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          docker login -u $DOCKER_USER -p $DOCKER_PASSWORD
+      - name: rsa_keys
+        run: |
+          touch public.pem && touch private.pem && echo "${{ secrets.PUBLIC_RSA_KEY }}" > public.pem && echo "${{ secrets.PRIVATE_RSA_KEY }}" > private.pem  && ls 
+      - name: docker build
+        run: |
+          docker build . -t 1akiaki1/tournament_backend
+      - name: docker push
+        run: |
+          docker push 1akiaki1/tournament_backend
