@@ -23,20 +23,28 @@ class Match(Base):
     team2_id: int = Column(Integer, ForeignKey("team.id"), nullable=True)
     team2: Mapped["Team"] = relationship("Team", foreign_keys="[Match.team2_id]")
 
+    team1_score: int = Column(Integer, nullable=False, default=0)
+    team2_score: int = Column(Integer, nullable=False, default=0)
+
     winner_id: int = Column(Integer, ForeignKey("team.id"))
     winner: Mapped["Team"] = relationship("Team", foreign_keys="[Match.winner_id]")
 
-    last_result_creator_id: int = Column(Integer, ForeignKey("users.id"), nullable=True, default=None)
-    last_result_creator: Mapped["User"] = relationship("User", back_populates="condemned_matches")
+    last_result_creator_id: int = Column(
+        Integer, ForeignKey("users.id"), nullable=True, default=None
+    )
+    last_result_creator: Mapped["User"] = relationship(
+        "User", back_populates="condemned_matches"
+    )
 
     group_id: int = Column(Integer, ForeignKey("tournament_group.id"), nullable=True)
     group: Mapped["Group"] = relationship("Group", back_populates="matches")
 
     match_queue_number: int = Column(Integer, nullable=True)
 
-    bracket_id: int = Column(Integer, ForeignKey("tournament_bracket.id"), nullable=True)
+    bracket_id: int = Column(
+        Integer, ForeignKey("tournament_bracket.id"), nullable=True
+    )
     bracket: Mapped["Bracket"] = relationship("Bracket", back_populates="matches")
 
     next_bracket_match_id: int = Column(Integer, ForeignKey("match.id"), nullable=True)
-    next_bracket_match: Mapped["Match"] = relationship("Match",  remote_side=[id])
-
+    next_bracket_match: Mapped["Match"] = relationship("Match", remote_side=[id])

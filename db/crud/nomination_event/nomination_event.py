@@ -1,10 +1,11 @@
+from collections import defaultdict
 from typing import cast
 
-from sqlalchemy import and_
+from sqlalchemy import and_, not_, ColumnElement
 from sqlalchemy.orm import Session
 
-from db.crud.event.event import get_all_events_by_owner_db, get_all_events_db
-from db.crud.nomination.nomination import get_all_nominations_db
+from db.models.criteria import Criteria
+from db.models.criteria_team import CriteriaTeam
 from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
@@ -13,284 +14,369 @@ from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.participant import Participant
+from db.models.race_round import RaceRound
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
 from db.models.user import User
-from db.schemas.nomination_event.nomination_event import NominationEventSchema
-from db.schemas.nomination_event.nomination_event_full_info_schema import NominationEventFullInfoSchema
-from db.schemas.nomination_event.nomination_event_participant_count import NominationEventParticipantCountSchema
-from db.schemas.nomination_event.nomination_event_pdf import NominationEventPDFSchema
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
+from db.schemas.equipment.equipment_get import EquipmentGetSchema
+from db.schemas.nomination_event.append_nomination_event_criteria import (
+    AppendNominationEventCriteriaSchema,
+)
+from db.schemas.nomination_event.append_nomination_event_olympic import (
+    AppendNominationEventOlympicSchema,
+)
+from db.schemas.nomination_event.append_nomination_event_time import (
+    AppendNominationEventTimeSchema,
+)
+from db.schemas.nomination_event.nomination_event_participant_count import (
+    NominationEventParticipantCountSchema,
+)
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
-from db.schemas.participant.participant_pdf import ParticipantPDFSchema
+from db.schemas.nomination_event.nominations_events_teams_participants_schema import (
+    NominationsEventsTeamsParticipantsSchema,
+)
+from db.schemas.nomination_event.update_nomination_event_by_id_schema import (
+    NominationEventByIdUpdateSchema,
+)
+from db.schemas.participant.participant_get import ParticipantGetSchema
+from db.schemas.software.software_get import SoftwareGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
+from db.schemas.user.user_role import UserRole
 
 
 def get_nominations_event_participant_count_db(
-        db: Session,
-        event_db: type(Event)
+    db: Session, event_db: type(Event)
 ) -> list[NominationEventParticipantCountSchema]:
-
-    nomination_events_db = db.query(NominationEvent).\
-        filter(
-        cast("ColumnElement[bool]", NominationEvent.event_id == event_db.id)
-    ).all()
+    nominations_event_db = (
+        db.query(NominationEvent)
+        .filter(cast("ColumnElement[bool]", NominationEvent.event_id == event_db.id))
+        .all()
+    )
 
     result = []
 
-    for nomination_event_db in nomination_events_db:
-
-        nomination_db = db.query(Nomination).filter(
-            Nomination.id == nomination_event_db.nomination_id
-        ).first()
+    for nomination_event_db in nominations_event_db:
+        nomination_db = (
+            db.query(Nomination)
+            .filter(Nomination.id == nomination_event_db.nomination_id)
+            .first()
+        )
 
         result.append(
             NominationEventParticipantCountSchema(
                 nomination_name=nomination_db.name,
                 type=nomination_event_db.type,
-                participant_count=len(nomination_event_db.team_participants)
+                participant_count=len(nomination_event_db.team_participants),
             )
         )
 
     return result
 
 
-def append_event_nomination_db(
-        db: Session,
-        nomination_db: type(Nomination),
-        event_db: type(Event),
-        user_db: type(User),
-        nomination_event: NominationEventSchema
+def check_if_nomination_has_participants_db(db: Session, nomination_event_id: int):
+    return db.query(
+        exists().where(TeamParticipantNominationEvent.nomination_event_id == nomination_event_id)
+    ).scalar()
+
+
+def set_nomination_event_criterias(
+    db: Session, criterias: list[CriteriaCreateSchema], nomination_event_id: int
+):
+    for criteria in criterias:
+        criteria_db = Criteria(
+            name=criteria.name,
+            max_score=criteria.max_score,
+            nomination_event_id=nomination_event_id,
+        )
+        db.add(criteria_db)
+
+
+def append_nomination_for_event_time_db(
+    db: Session,
+    nomination_db: type(Nomination),
+    event_db: type(Event),
+    user_db: type(User),
+    judges_db: list[User],
+    nomination_event: AppendNominationEventTimeSchema,
 ):
     nomination_event_db = NominationEvent(
         event_id=event_db.id,
         nomination_id=nomination_db.id,
         registration_finished=False,
-        type=nomination_event.type,
-        race_round_length=nomination_event.race_round_length if nomination_event.race_round_length else None
+        type=NominationEventType.time,
+        race_round_amount=nomination_event.race_round_amount,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
     )
     nomination_event_db.judges.append(user_db)
+    nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
     db.commit()
-    db.refresh(event_db)
+
+
+def append_nomination_for_event_criteria_db(
+    db: Session,
+    nomination_db: type(Nomination),
+    event_db: type(Event),
+    user_db: type(User),
+    judges_db: list[User],
+    nomination_event: AppendNominationEventCriteriaSchema,
+):
+    nomination_event_db = NominationEvent(
+        event_id=event_db.id,
+        nomination_id=nomination_db.id,
+        registration_finished=False,
+        type=NominationEventType.criteria,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
+    )
+    nomination_event_db.judges.append(user_db)
+    nomination_event_db.judges.extend(judges_db)
+    db.add(nomination_event_db)
+    db.commit()
+    db.refresh(nomination_event_db)
+    set_nomination_event_criterias(
+        db, nomination_event.criterias, nomination_event_db.id
+    )
+    db.commit()
+
+
+def append_nomination_for_event_group_db(
+    db: Session,
+    nomination_db: type(Nomination),
+    event_db: type(Event),
+    user_db: type(User),
+    judges_db: list[User],
+):
+    pass
+
+
+def append_nomination_for_event_olympic_db(
+    db: Session,
+    nomination_db: type(Nomination),
+    event_db: type(Event),
+    user_db: type(User),
+    judges_db: list[User],
+    nomination_event: AppendNominationEventOlympicSchema,
+):
+    nomination_event_db = NominationEvent(
+        event_id=event_db.id,
+        nomination_id=nomination_db.id,
+        registration_finished=False,
+        type=NominationEventType.olympic,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
+    )
+    nomination_event_db.judges.append(user_db)
+    nomination_event_db.judges.extend(judges_db)
+    db.add(nomination_event_db)
+    db.commit()
 
 
 def get_nomination_event_db(
-        db: Session,
-        nomination_db: type(Nomination),
-        event_db: type(Event),
-        type_: NominationEventType
+    db: Session,
+    nomination_db: type(Nomination),
+    event_db: type(Event),
+    type_: NominationEventType,
 ) -> type(NominationEvent) | None:
-    nomination_event_db = db.query(NominationEvent). \
-        filter(and_(
-            NominationEvent.event_id == event_db.id,
-            NominationEvent.nomination_id == nomination_db.id,
-            NominationEvent.type == type_
+    nomination_event_db = (
+        db.query(NominationEvent)
+        .filter(
+            and_(
+                NominationEvent.event_id == event_db.id,
+                NominationEvent.nomination_id == nomination_db.id,
+                NominationEvent.type == type_.value,
+            )
         )
-    ).first()
+        .first()
+    )
     return nomination_event_db
 
 
-def get_nomination_events_info_db(db: Session, events_db: list[type(Event)]):
+def get_nomination_events_by_nomination_event_db(
+    db: Session, event_db: type(Event), nomination_db: type(Nomination)
+):
+    nomination_event_db = (
+        db.query(NominationEvent)
+        .filter(
+            and_(
+                event_db.id == NominationEvent.event_id,
+                nomination_db.id == NominationEvent.nomination_id,
+            )
+        )
+        .first()
+    )
+    return nomination_event_db
+
+
+def get_nominations_events_teams_participants_db(
+    db: Session, events_db: list[type(Event)]
+) -> list[NominationsEventsTeamsParticipantsSchema]:
     nomination_event_full_info_list = []
     for event_db in events_db:
-        nominations_event_db = db.query(NominationEvent).filter(
-            NominationEvent.event_id == event_db.id
-        ).all()
+        nominations_event_db = (
+            db.query(NominationEvent)
+            .filter(NominationEvent.event_id == event_db.id)
+            .all()
+        )
         for nomination_event_db in nominations_event_db:
-
-            team_ids = set(team_participant.team_id for team_participant in nomination_event_db.team_participants)
-            teams = db.query(Team).filter(Team.id.in_(team_ids)).all()
-
-            nomination_db = db.query(Nomination).filter(
-                Nomination.id == nomination_event_db.nomination_id
-            ).first()
-            nomination_event_full_info = NominationEventFullInfoSchema(
+            team_ids = set(
+                team_participant.team_id
+                for team_participant in nomination_event_db.team_participants
+            )
+            teams = db.query(Team).filter(
+                Team.id.in_(team_ids),
+                not_(Team.name.ilike("%default_team%"))
+            ).all()
+            nomination_db = (
+                db.query(Nomination)
+                .filter(Nomination.id == nomination_event_db.nomination_id)
+                .first()
+            )
+            nomination_event_full_info = NominationsEventsTeamsParticipantsSchema(
                 event_name=event_db.name,
                 nomination_name=nomination_db.name,
                 type=nomination_event_db.type,
-                teams=[
-                    TeamParticipantsSchema.from_orm(
-                        team
-                    ) for team in teams
-                ]
+                teams=[TeamParticipantsSchema.from_orm(team) for team in teams],
             )
-
             nomination_event_full_info_list.append(nomination_event_full_info)
     return nomination_event_full_info_list
 
 
-def get_nomination_events_full_info_db(
-        db: Session,
-        offset: int,
-        limit: int
-) -> list[NominationEventFullInfoSchema]:
+def get_all_nominations_events_teams_participants_db(
+    db: Session, offset: int, limit: int
+) -> list[NominationsEventsTeamsParticipantsSchema]:
     events_db = db.query(Event).offset(offset).limit(limit).all()
-    return get_nomination_events_info_db(db, events_db)
+    return get_nominations_events_teams_participants_db(db, events_db)
 
 
-def get_nomination_events_full_info_by_owner_db(
-        db: Session,
-        offset: int,
-        limit: int,
-        owner_id: int
-) -> list[NominationEventFullInfoSchema]:
-
-    events_db = db.query(Event). \
-        filter(cast("ColumnElement[bool]", Event.owner_id == owner_id)). \
-        offset(offset).limit(limit).all()
-
-    return get_nomination_events_info_db(db, events_db)
-
-
-def get_nomination_events_all_names_db(db: Session, offset: int, limit: int):
-    events_db = get_all_events_db(db)
-    nominations_db = get_all_nominations_db(db)
-    return get_nomination_events_names_db(db, nominations_db, events_db, offset, limit)
-
-
-def get_nomination_events_all_names_by_owner_db(db: Session, offset: int, limit: int, owner_id: int):
-    events_db = get_all_events_by_owner_db(db, owner_id)
-    nominations_db = get_all_nominations_db(db)
-    return get_nomination_events_names_db(db, nominations_db, events_db, offset, limit)
-
-
-def finish_event_nomination_registration_db(db: Session, nomination_name: str, event_name: str):
-    event_db = db.query(Event).filter(cast("ColumnElement[bool]", Event.name == event_name)).first()
-    nomination_db = db.query(Nomination). \
-        filter(cast("ColumnElement[bool]", Nomination.name == nomination_name)).first()
-
-    nomination_event_db = db.query(NominationEvent).filter(and_(
-        NominationEvent.nomination_id == nomination_db.id,
-        NominationEvent.event_id == event_db.id
+def get_nominations_events_teams_participants_by_owner_db(
+    db: Session, offset: int, limit: int, owner_id: int
+) -> list[NominationsEventsTeamsParticipantsSchema]:
+    events_db = (
+        db.query(Event)
+        .filter(cast("ColumnElement[bool]", Event.owner_id == owner_id))
+        .offset(offset)
+        .limit(limit)
+        .all()
     )
-    ).first()
+    return get_nominations_events_teams_participants_db(db, events_db)
+
+
+def finish_event_nomination_registration_db(
+    db: Session, nomination_name: str, event_name: str
+):
+    event_db = (
+        db.query(Event)
+        .filter(cast("ColumnElement[bool]", Event.name == event_name))
+        .first()
+    )
+    nomination_db = (
+        db.query(Nomination)
+        .filter(cast("ColumnElement[bool]", Nomination.name == nomination_name))
+        .first()
+    )
+
+    nomination_event_db = (
+        db.query(NominationEvent)
+        .filter(
+            and_(
+                NominationEvent.nomination_id == nomination_db.id,
+                NominationEvent.event_id == event_db.id,
+            )
+        )
+        .first()
+    )
 
     nomination_event_db.registration_finished = True
     db.add(nomination_event_db)
     db.commit()
 
 
-def get_nomination_events_names_db(
-        db: Session,
-        nominations_db: list[type(Nomination)],
-        events_db: list[type(Event)],
-        offset: int,
-        limit: int
-):
-    event_id_name_pairs = {event_db.id: event_db.name for event_db in events_db}
-    nomination_id_name_pairs = {nomination_db.id: nomination_db.name for nomination_db in nominations_db}
-
-    nominations_events_db = db.query(NominationEvent). \
-        filter(NominationEvent.event_id.in_(event_id_name_pairs)). \
-        offset(offset).limit(limit).all()
-
-    nomination_events = []
-
-    for nomination_event_db in nominations_events_db:
-        nomination_events.append(
-            NominationEventSchema(
-                event_name=event_id_name_pairs[nomination_event_db.event_id],
-                nomination_name=nomination_id_name_pairs[nomination_event_db.nomination_id],
-            )
-        )
-
-    return nomination_events
-
-
 def delete_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
-
     judges_ids = set(judge_db.id for judge_db in nomination_event_db.judges)
 
-    db.query(NominationEventJudge).filter(NominationEventJudge.judge_id.in_(judges_ids)).delete()
+    db.query(NominationEventJudge).filter(
+        NominationEventJudge.judge_id.in_(judges_ids)
+    ).delete()
 
     for group in nomination_event_db.groups:
         for team in group.teams:
-            db.query(GroupTeam).filter(and_(
-                GroupTeam.tournament_group_id == group.id,
-                GroupTeam.team_id == team.id
-            )).delete()
+            db.query(GroupTeam).filter(
+                and_(
+                    GroupTeam.tournament_group_id == group.id,
+                    GroupTeam.team_id == team.id,
+                )
+            ).delete()
         for match in group.matches:
             db.query(Match).filter(Match.id == match.id).delete()
         db.query(Group).filter(Group.id == group.id).delete()
 
-    db.query(TeamParticipantNominationEvent).\
-        filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id).all()
+    for criteria in nomination_event_db.criterias:
+        for team in criteria.teams:
+            db.query(CriteriaTeam).filter(
+                and_(
+                    CriteriaTeam.criteria_id == criteria.id,
+                    CriteriaTeam.team_id == team.id,
+                )
+            ).delete()
+        db.query(Criteria).filter(criteria.id == Criteria.id).delete()
 
-    db.query(TeamParticipantNominationEvent).\
-        filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id).delete()
+    for race_round in nomination_event_db.race_rounds:
+        db.query(RaceRound).filter(RaceRound.id == race_round.id).delete()
+
+    software_ids = []
+    equipment_ids = []
+    for tpne in (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
+        )
+        .all()
+    ):
+        for software in tpne.softwares:
+            software_ids.append(software.id)
+        for equipment in tpne.equipments:
+            equipment_ids.append(equipment.id)
+
+    db.query(TeamParticipantNominationEventSoftware).filter(
+        TeamParticipantNominationEventSoftware.software_id.in_(software_ids)
+    ).delete()
+    db.query(TeamParticipantNominationEventEquipment).filter(
+        TeamParticipantNominationEventEquipment.equipment_id.in_(equipment_ids)
+    ).delete()
+
+    db.query(TeamParticipantNominationEvent).filter(
+        TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
+    ).delete()
+
     db.commit()
     db.delete(nomination_event_db)
     db.commit()
 
 
-def get_nomination_event_pdf_data_db(db: Session, data: list[type(Nomination), type(Event), type(NominationEvent)]):
-
-    pdf_data = []
-
-    for i, item in enumerate(data):
-        pdf_data.append(NominationEventPDFSchema(
-                nomination_name=item[0].name,
-                event_name=item[1].name,
-                type=item[2].type,
-                participants=[]
-            )
-        )
-        team_participants_nominations_event_db = db.query(TeamParticipantNominationEvent).filter(
-            TeamParticipantNominationEvent.nomination_event_id == item[2].id
-        ).all()
-
-        team_participant_id_software = {}
-        team_participant_id_equipment = {}
-
-        team_participant_ids = set()
-        for team_participant_nomination_event_db in team_participants_nominations_event_db:
-            team_participant_ids.add(team_participant_nomination_event_db.team_participant_id)
-            team_participant_id_software[team_participant_nomination_event_db.team_participant_id] = team_participant_nomination_event_db.software
-            team_participant_id_equipment[team_participant_nomination_event_db.team_participant_id] = team_participant_nomination_event_db.equipment
-
-        participant_ids = set()
-        participant_id_software = {}
-        participant_id_equipment = {}
-        for team_participant in db.query(TeamParticipant).filter(TeamParticipant.id.in_(team_participant_ids)).all():
-            participant_ids.add(team_participant.participant_id)
-            participant_id_software[team_participant.participant_id] = team_participant_id_software[team_participant.id]
-            participant_id_equipment[team_participant.participant_id] = team_participant_id_equipment[team_participant.id]
-
-        participants_db = [
-            participant_db for participant_db  in
-            db.query(Participant).filter(Participant.id.in_(participant_ids)).all()
-                           ]
-
-        [
-            pdf_data[i].participants.append(
-                ParticipantPDFSchema(
-                    first_name=participant_db.first_name,
-                    second_name=participant_db.second_name,
-                    third_name=participant_db.third_name,
-                    region=participant_db.region,
-                    birth_date=participant_db.birth_date,
-                    educational_institution=participant_db.educational_institution,
-                    additional_educational_institution=participant_db.additional_educational_institution,
-                    supervisor_first_name=participant_db.supervisor_first_name,
-                    supervisor_second_name=participant_db.supervisor_second_name,
-                    supervisor_third_name=participant_db.supervisor_third_name,
-                    software=participant_id_software[participant_db.id],
-                    equipment=participant_id_equipment[participant_db.id]
-                )
-            )
-            for participant_db in participants_db
-        ]
-    return pdf_data
+def start_tournament(db: Session, nomination_event_db: type(NominationEvent)):
+    nomination_event_db.tournament_started = True
+    db.add(nomination_event_db)
+    db.commit()
 
 
-def close_registration_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
+def close_registration_nomination_event_db(
+    db: Session, nomination_event_db: type(NominationEvent)
+):
     nomination_event_db.registration_finished = True
     db.add(nomination_event_db)
     db.commit()
 
 
-def open_registration_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
+def open_registration_nomination_event_db(
+    db: Session, nomination_event_db: type(NominationEvent)
+):
     nomination_event_db.registration_finished = False
     db.add(nomination_event_db)
     db.commit()
@@ -298,3 +384,196 @@ def open_registration_nomination_event_db(db: Session, nomination_event_db: type
 
 def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
     return set(judge_db.id for judge_db in nomination_event_db.judges)
+
+
+def teams_participants_by_nomination_event_id_db(
+    db: Session,
+    related: bool,
+    nomination_event_db: type(NominationEvent),
+    user_id: int,
+    team_id: int = None
+):
+    team_participants = []
+    if related:
+        team_participants = nomination_event_db.team_participants
+    if not related:
+        related_team_participants_ids = [
+            team_participant_db.id
+            for team_participant_db in nomination_event_db.team_participants
+        ]
+        team_participants = (
+            db.query(TeamParticipant)
+            .filter(not_(TeamParticipant.id.in_(related_team_participants_ids)))
+            .all()
+        )
+
+    if team_id:
+        team_participants = list(
+            filter(
+                lambda participant: team_id is None or participant.team_id == team_id,
+                team_participants,
+            )
+        )
+    team_id_to_participant_ids = defaultdict(list)
+
+    teams_db = {team_db.id: team_db for team_db in db.query(Team).all()}
+    participants_db = {
+        participant_db.id: participant_db
+        for participant_db in db.query(Participant).all()
+    }
+
+    for team_participant_db in team_participants:
+        team_id = team_participant_db.team_id
+        participant_id = team_participant_db.participant_id
+
+        team_id_to_participant_ids[team_id].append(participant_id)
+
+    team_id_to_participant_ids = dict(team_id_to_participant_ids)
+
+    team_participant_id_to_participant_id = {
+        team_participant_db.id: team_participant_db.participant_id
+        for team_participant_db in nomination_event_db.team_participants
+    }
+
+    team_participants_nomination_event_db = (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
+        )
+        .all()
+    )
+
+    participant_id_to_data = {
+        team_participant_id_to_participant_id[tpne.team_participant_id]: {
+            "softwares": tpne.softwares,
+            "equipments": tpne.equipments,
+            "supervisor_data": {
+                "supervisor_first_name": tpne.supervisor_first_name,
+                "supervisor_second_name": tpne.supervisor_second_name,
+                "supervisor_third_name": tpne.supervisor_third_name,
+            },
+            "educational_institution": {
+                "educational_institution": tpne.educational_institution,
+                "additional_educational_institution": tpne.additional_educational_institution,
+            },
+        }
+        for tpne in team_participants_nomination_event_db
+    }
+
+    result = []
+    judge_ids = [judge.id for judge in nomination_event_db.judges]
+
+    for team_id in team_id_to_participant_ids.keys():
+        if (
+            "default_team" in teams_db[team_id].name
+            or (teams_db[team_id].creator_id != user_id
+                and user_id not in judge_ids)
+        ):
+            continue
+
+        result.append(
+            {
+                "team": {
+                    "id": teams_db[team_id].id,
+                    "name": teams_db[team_id].name,
+                    "creator_id": teams_db[team_id].creator_id,
+                    "participants": [
+                        {
+                            "participant_data": ParticipantGetSchema.from_orm(
+                                participants_db[participant_id]
+                            ),
+                            "participant_additional_data": (
+                                {
+                                    "softwares": [
+                                        SoftwareGetSchema.from_orm(software_db)
+                                        for software_db in participant_id_to_data[
+                                            participant_id
+                                        ]["softwares"]
+                                    ],
+                                    "equipments": [
+                                        EquipmentGetSchema.from_orm(equipment_db)
+                                        for equipment_db in participant_id_to_data[
+                                            participant_id
+                                        ]["equipments"]
+                                    ],
+                                    "supervisor_data": {
+                                        "supervisor_first_name": participant_id_to_data[
+                                            participant_id
+                                        ]["supervisor_data"]["supervisor_first_name"],
+                                        "supervisor_second_name": participant_id_to_data[
+                                            participant_id
+                                        ][
+                                            "supervisor_data"
+                                        ][
+                                            "supervisor_second_name"
+                                        ],
+                                        "supervisor_third_name": participant_id_to_data[
+                                            participant_id
+                                        ]["supervisor_data"]["supervisor_third_name"],
+                                    },
+                                    "educational_institution": {
+                                        "educational_institution": participant_id_to_data[
+                                            participant_id
+                                        ][
+                                            "educational_institution"
+                                        ][
+                                            "educational_institution"
+                                        ],
+                                        "additional_educational_institution": participant_id_to_data[
+                                            participant_id
+                                        ][
+                                            "educational_institution"
+                                        ][
+                                            "additional_educational_institution"
+                                        ],
+                                    },
+                                }
+                                if related
+                                else None
+                            ),
+                        }
+                        for participant_id in team_id_to_participant_ids[team_id]
+                    ],
+                }
+            }
+        )
+    return result
+
+
+def update_nomination_event_db(
+    db: Session,
+    nomination_event_db: type(NominationEvent),
+    nomination_event_update_data: NominationEventByIdUpdateSchema,
+):
+    if nomination_event_update_data.reglament is not None:
+        nomination_event_update_data.reglament = str(
+            nomination_event_update_data.reglament
+        )
+        nomination_event_db.reglament = nomination_event_update_data.reglament
+    nomination_db = (
+        db.query(Nomination)
+        .filter(Nomination.id == nomination_event_db.nomination_id)
+        .first()
+    )
+    nomination_db.name = (
+        nomination_event_update_data.nomination_name
+        if nomination_event_update_data.nomination_name is not None
+        else nomination_db.name
+    )
+
+    judges = (
+        db.query(User)
+        .filter(
+            and_(
+                User.id.in_(nomination_event_update_data.judges_ids),
+                User.role == UserRole.judge,
+            )
+        )
+        .all()
+    )
+
+    nomination_event_db.judges.extend(judges)
+
+    db.add(nomination_db)
+    db.add(nomination_event_db)
+    db.commit()

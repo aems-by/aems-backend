@@ -1,7 +1,1 @@
-def f(lst=[]):
-    lst = lst or []
-    lst.append(1)
-    print(lst)
-
-f()
-f()
+print("123456789 10 11")

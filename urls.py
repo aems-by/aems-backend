@@ -1,0 +1,177 @@
+from enum import Enum
+
+
+class URLs(Enum):
+    # auth
+    auth_prefix = "/api/auth"
+    auth_tags = ["auth"]
+    authenticate = "/authenticate"
+    login = "/login"
+    logout = "/logout"
+    first_login = "/first_login"
+    reset_password = "/reset_password"
+
+    # event
+    event_prefix = "/api/event"
+    event_tags = ["event"]
+    get_event_by_id = "/event/get_by_id"
+    event = "/event"
+    get_event_with_nominations = "/events_with_nominations"
+    get_events_related_to_date = "/get_events_related_to_date"
+    get_event_with_nominations_by_owner = "/events_with_nominations_by_owner"
+    get_event_teams_not_related = "/get_event_teams_not_related"
+    get_event_with_nominations_by_judge_in_command = (
+        "/events_with_nominations_by_judge_in_command"
+    )
+    get_event_with_nominations_and_team_participants = (
+        "/get_event_with_nominations_and_team_participants"
+    )
+    get_event_with_team_participants = "/get_event_with_team_participants"
+    update_logo = "/event_update_logo"
+    update_rules = "/event_update_doc"
+
+    # match
+    match_prefix = "/api/match"
+    match_tags = ["match"]
+    get_group_matches = "/get_group_matches"
+    get_bracket_matches = "/get_bracket_matches"
+    set_group_match_result = "/set_group_match_result"
+    set_group_match_result_in_bulk = "/set_group_match_result_in_bulk"
+    set_bracket_match_result = "/set_bracket_match_result"
+    set_bracket_match_result_in_bulk = "/set_bracket_match_result_in_bulk"
+
+    # nomination
+    nomination_prefix = "/api/nomination"
+    nomination_tags = ["nomination"]
+    nomination = "/nomination"
+    get_nominations_related_to_event = "/get_nominations_related_to_event"
+    get_nominations_not_related_to_event = "/get_nominations_not_related_to_event"
+    get_nominations_related_to_event_starts_with = (
+        "/get_nominations_related_to_event_starts_with"
+    )
+    get_nominations_not_related_to_event_starts_with = (
+        "/get_nominations_not_related_to_event_starts_with"
+    )
+
+    # nomination_event
+    nomination_event_prefix = "/api/nomination_event"
+    nomination_event_tags = ["nomination_event"]
+    nomination_event_pdf = "/nomination_event_pdf"
+    nominations_event_participant_count = "/nominations_event_participant_count"
+    nominations_events_teams_participants = "/nominations_events_teams_participants"
+    teams_participants_by_nomination_event_id = "/team_participants_of_nomination_event"
+    nomination_event_info_by_nomination_event_id = "/nomination_event_info"
+
+    append_nomination_for_event_time = "/append_nomination_for_event_time"
+    append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
+    append_nomination_for_event_group = "/append_nomination_for_event_group"
+    append_nomination_for_event_olympic = "/append_nomination_for_event_olympic"
+
+    delete_nomination_from_event = "/delete_nomination_from_event"
+    close_registration = "/close_registration"
+    open_registration = "/open_registration"
+
+    get_nomination_event_protocol = "/get_nomination_event_protocol"
+
+    # nomination_event_judge
+    nomination_evnet_judge = "/api/nomination_event_judge"
+    nomination_event_judge_tags = ["nomination_event_judge"]
+    nomination_event_judge = "/nomination_event_judge"
+
+    # participant
+    participant_prefix = "/api/participant"
+    participant_tags = ["participant"]
+    participant = "/participant"
+    get_participant_stats = "/get_participant_stats"
+    get_participant_by_name = "/get_participant_by_name"
+
+    # race_round
+    race_round_prefix = "/api/race_round"
+    race_round_tags = ["race_round"]
+    race_round = "/race_round"
+    set_race_rounds_in_bulk = "/set_race_rounds_in_bulk"
+
+    # team
+    team_prefix = "/api/team"
+    team_tags = ["team"]
+    teams = "/teams"
+    get_team_by_id = "/get_team_by_id"
+
+    # team_participant
+    team_participant_prefix = "/api/team_participant"
+    team_participant_tags = ["team_participant"]
+    team_participant = "/team_participant"
+    participants_by_relation_to_nomination_event_team = (
+        "/nomination_event_team_participants"
+    )
+    delete_team_participant = "/delete_team_participant"
+
+    # team_nomination_event
+    team_nomination_event_prefix = "/api/team_nomination_event"
+    team_nomination_event_tags = ["team_nomination_event"]
+    team_nomination_event = "/team_participant"
+
+    # team_participant_nomination_event
+    team_participant_nomination_event_prefix = "/api/team_participant_nomination_event"
+    team_participant_nomination_event_tags = ["team_participant_nomination_event"]
+
+    # tournament
+    tournaments_prefix = "/api/tournaments"
+    tournaments_tags = ["tournaments"]
+    get_groups_of_tournament = "/get_groups_of_tournament"
+    start_group_stage = "/start_group_stage"
+    finish_group_stage = "/finish_group_stage"
+    start_play_off_stage = "/start_play_off_stage"
+    finish_play_off_stage = "/finish_play_off_stage"
+    start_time_stage = "/start_time_stage"
+    finish_time_stage = "/finish_time_stage"
+    start_criteria_stage = "/start_criteria_stage"
+    finish_criteria_stage = "/finish_criteria_state"
+    get_best_race_round_results = "/race_round_best_result"
+
+    # user
+    user_prefix = "/api/user"
+    user_tags = ["user"]
+    profile = "/profile"
+    user_data = "/user_data"
+    users = "/users"
+    create_admin = "/create_admin"
+    create_user = "/create_user"
+    get_judges = "/judges"
+    get_users_by_name = "/get_users_by_name"
+
+    # criteria
+    criteria = "/api/criteria"
+    criteria_tags = ["criteria"]
+
+    create_criterias = "/create_criterias"
+    get_nomination_event_criterias = "/get_nomination_event_criterias"
+    get_criteria_results = "/get_criteria_results"
+    set_criteria_result = "/set_criteria_result"
+    set_criteria_result_in_bulk = "/set_criteria_result_in_bulk"
+
+    # software
+    software_prefix = "/api/software"
+    software_tags = ["software"]
+    software_update = "/update"
+
+    # equipment
+    equipment_prefix = "/api/equipment"
+    equipment_tags = ["equipment"]
+    equipment_update = "/equipment"
+
+    # feedback
+    feedback_prefix = "/api/feedback"
+    feedback_tag = ["feedback"]
+    send_feedback = "/send_feedback"
+
+    # system notice
+    system_notice_prefix = "/api/system_notice"
+    system_notice_tag = ["system_notice"]
+    send_user_registration_notice = "/send_user_registration_notice"
+    resend_registration_notice = "/resend_registration_notice"
+    send_participant_registration_notice = "/send_participant_registration_notice"
+    send_judge_added_notice = "/send_judge_added_notice"
+    send_password_changed_notice = "/send_password_changed_notice"
+    send_reset_password_link = "/send_reset_password_link"
+

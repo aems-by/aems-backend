@@ -4,13 +4,11 @@ from sqlalchemy.orm import Session
 
 from db.models.nomination import Nomination
 from db.models.team import Team
-from db.schemas.nomination.nomination import NominationSchema
+from db.schemas.nomination.nomination_get import NominationGetSchema
 
 
 def create_missing_items(
-        db: Session,
-        model_name: type(Nomination),
-        items: list[NominationSchema]
+    db: Session, model_name: type(Nomination), items: list[NominationGetSchema]
 ) -> list[type(Nomination)] | None:
     if not items:
         return None
@@ -26,9 +24,10 @@ def create_missing_items(
     created_items_names = {item.name for item in new_items}
 
     existing_items = [
-        item for item in db.query(model_name).filter(
-            model_name.name.in_(received_items_names - created_items_names)
-        ).all()
+        item
+        for item in db.query(model_name)
+        .filter(model_name.name.in_(received_items_names - created_items_names))
+        .all()
     ]
 
     for db_item in new_items:
@@ -53,11 +52,11 @@ def round_robin(teams: list[Team | None]):
         matches.extend(round_)
         teams.insert(1, teams.pop())
 
-    return matches
+    return [match for match in matches if match[0] is not None and match[1] is not None]
 
 
 def get_person_age(birth_date: datetime.datetime):
-    year, month, day = map(int, str(birth_date).split('-'))
+    year, month, day = map(int, str(birth_date).split("-"))
     today = datetime.date.today()
     age = today.year - year - ((today.month, today.day) < (month, day))
     return age

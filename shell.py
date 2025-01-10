@@ -1,82 +1,91 @@
-from typing import cast
-from db.database import *
-from sqlalchemy import and_
-from db.models.event import Event
-from db.models.nomination import Nomination
-from db.models.nomination_event import NominationEvent
+import asyncio
+import base64
+from collections import Counter
+from datetime import datetime
+from random import randint, shuffle
+from time import time
+from typing import cast, Optional
+import re
+
+import rsa
+from pydantic import BaseModel, EmailStr, field_validator
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+
+from db.crud.user.user import pwd_context
+from db.database import settings, SessionLocal
+from sqlalchemy import and_, not_, select, text
 from itertools import combinations
 
-
-from db.models.user import User
-from db.models.group import Group
+from db.models.annotations import Annotation
 from db.models.bracket import Bracket
-from db.models.nominatuin_event_judge import NominationEventJudge
-from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
-from db.models.team_participant import TeamParticipant
-from db.models.token import Token
-from db.models.team import Team
-from db.models.participant import Participant
+from db.models.bracket_team import BracketTeam
+from db.models.criteria import Criteria
+from db.models.criteria_team import CriteriaTeam
+from db.models.equipment import Equipment
+from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
-from db.models.bracket_team import BracketTeam
 from db.models.match import Match
-from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.models.nomination import Nomination
+from db.models.nomination_event import NominationEvent
+from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.participant import Participant
+from db.models.race_round import RaceRound
+from db.models.software import Software
+from db.models.team import Team
+from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
+from db.models.token import Token
+from db.models.user import User
+from db.schemas.event.event_level import EventLevel
+from db.schemas.event.event_update import EventUpdateSchema
+from sqlalchemy.orm import sessionmaker
+
 
 db = SessionLocal()
 
-db.query(User).first()
+with open("public.pem", "rb") as f:
+    public_key = rsa.PublicKey.load_pkcs1(f.read())
+
+print(base64.b64encode(rsa.encrypt(b"7689462", public_key)).decode())
 
 
-owner = db.query(User).filter(User.id == 1).first()
-event_db = Event(name="string", owner=owner)
-nomination_db = Nomination(name="string")
-event_db.nominations.append(nomination_db)
+#
+def f():
+    nominations_db = db.query(Nomination).all()
 
-db.add(nomination_db)
-db.add(event_db)
-db.commit()
+    for nomination_db in nominations_db:
+        nomination_events_db = (
+            db.query(NominationEvent)
+            .filter(NominationEvent.nomination_id == nomination_db.id)
+            .all()
+        )
 
-nomination_event_db = db.query(NominationEvent).filter(
-    and_(
-        NominationEvent.event_id == event_db.id,
-        NominationEvent.nomination_id == nomination_db.id
-    )
-).first()
+        old_name = nomination_db.name
 
-nomination_event_db.judges.append(owner)
+        nomination_db.name = f"string{randint(1, 1_000_000)}"
+        db.add(nomination_db)
+        db.commit()
 
-for i in range(6):
-    participant_db = Participant(
-        email=f"user{i+1}@example.com",
-        first_name=f"user{i+1}",
-        second_name=f"user{i+1}",
-        third_name=f"user{i+1}",
-        region=f"user{i+1}",
-        birth_date="2003-05-19",
-        educational_institution="user{i+1}",
-        additional_educational_institution="user{i+1}",
-        supervisor_first_name="user{i+1}",
-        supervisor_second_name="user{i+1}",
-        supervisor_third_name="user{i+1}",
-        hidden=False,
+        for nomination_event_db in nomination_events_db:
 
-        creator=owner
-    )
-    team_db = Team(name=f"default_team_{participant_db.email}", creator=owner)
-    participant_db.teams.append(team_db)
-    db.add(participant_db)
-db.commit()
+            new_nomination_db = Nomination(
+                owner_id=nomination_db.owner_id,
+                owner=nomination_db.owner,
+                name=f"{old_name}{randint(0, 1_000_000)}",
+            )
+            db.add(new_nomination_db)
+            db.commit()
+            db.refresh(new_nomination_db)
 
-for i in range(6):
-
-    participant_db = db.query(Participant).filter(Participant.email == f"user{i+1}@example.com").first()
-    team_db = db.query(Team).filter(Team.name == f"default_team_user{i+1}@example.com").first()
-
-    team_participant_db = db.query(TeamParticipant).filter(and_(
-        TeamParticipant.participant_id == participant_db.id,
-        TeamParticipant.team_id == team_db.id
-    )).first()
-    nomination_event_db.team_participants.append(team_participant_db)
-
-db.add(nomination_event_db)
-db.commit()
+            nomination_event_db.nomination_id = new_nomination_db.id
+            db.add(nomination_event_db)
+            db.commit()
+        db.delete(nomination_db)
+        db.commit()

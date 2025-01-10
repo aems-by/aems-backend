@@ -1,18 +1,28 @@
 from typing import cast
-
+from sqlalchemy import ColumnElement, desc, or_, and_
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 
+from db.models.event import Event
+from db.models.match import Match
+from db.models.nomination import Nomination
+from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
-from db.schemas.participant.participant import ParticipantSchema
+from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
 
-def create_participant_db(db: Session, participant: ParticipantSchema, creator_id: int) -> type(Participant):
+def create_participant_db(
+    db: Session, participant: ParticipantCreateSchema, creator_id: int
+) -> type(Participant):
     participant_db = Participant(**participant.model_dump())
     participant_db.creator_id = creator_id
-    team_db = Team(name=f"default_team_{participant.email}", creator_id=participant_db.creator_id)
+    team_db = Team(
+        name=f"default_team_{participant.email}", creator_id=participant_db.creator_id
+    )
     participant_db.teams.append(team_db)
     db.add(participant_db)
     db.add(team_db)
@@ -20,26 +30,94 @@ def create_participant_db(db: Session, participant: ParticipantSchema, creator_i
     return participant_db
 
 
-def get_participant_by_email_db(db: Session, email: EmailStr) -> type(Participant) | None:
-    participant = db.query(Participant).filter(
-        cast("ColumnElement[bool]", Participant.email == email)
-    ).first()
+def get_participant_by_email_db(
+    db: Session, email: EmailStr
+) -> type(Participant) | None:
+    participant_db = (
+        db.query(Participant)
+        .filter(cast("ColumnElement[bool]", Participant.email == email))
+        .first()
+    )
+    return participant_db
+
+
+def get_participant_by_id_db(
+    db: Session, participant_id: int
+) -> type(Participant) | None:
+    participant = (
+        db.query(Participant)
+        .filter(cast("ColumnElement[bool]", Participant.id == participant_id))
+        .first()
+    )
     return participant
 
 
 def get_participants_by_owner_db(
-        db: Session,
-        offset: int,
-        limit: int,
-        owner_id: int
+    db: Session, offset: int, limit: int, owner_id: int
 ) -> list[type(Participant)] | None:
-    participants_db = db.query(Participant).\
-        filter(cast("ColumnElement[bool]", Participant.creator_id == owner_id)).\
-        filter(cast("ColumnElement[bool]", Participant.hidden == "f")).\
-        offset(offset).limit(limit)
+    participants_db = (
+        db.query(Participant)
+        .order_by(desc(cast("ColumnElement[int]", Participant.id)))
+        .filter(cast("ColumnElement[bool]", Participant.creator_id == owner_id))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return participants_db
 
-    participants = [ParticipantSchema.from_orm(participant_db) for participant_db in participants_db]
-    return participants
+
+def get_participant_by_name_db(
+    db: Session, name: str, offset: int, limit: int, user_id: int
+) -> list[type(Participant)] | None:
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                Participant.first_name.ilike(f"%{part}%"),
+                Participant.second_name.ilike(f"%{part}%"),
+                Participant.third_name.ilike(f"%{part}%")
+            )
+        )
+
+    participants_db = (
+        db.query(Participant)
+        .filter(cast("ColumnElement[bool]", Participant.creator_id == user_id))
+        .filter(*name_filters)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return participants_db
+
+
+def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
+    participants_db = (
+        db.query(Participant, Nomination.name.label("nomination_name"), Event.name.label("event_name"))
+        .select_from(Participant)
+        .outerjoin(TeamParticipant)
+        .outerjoin(TeamParticipantNominationEvent)
+        .outerjoin(NominationEvent)
+        .outerjoin(Nomination)
+        .outerjoin(Event)
+        .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
+        .all()
+    )
+
+    response = {}
+    if participants_db:
+        participant = participants_db[0][0]
+        response = {'participant': {participant}}
+
+        response.update({'participation': [{
+                "event_name": nomination_event.event_name,
+                "nomination_name": nomination_event.nomination_name,
+            }
+            for nomination_event in participants_db if nomination_event.event_name]
+        })
+
+    return response
 
 
 def hide_participant_db(db: Session, participant_db: type(Participant)):
@@ -48,12 +126,33 @@ def hide_participant_db(db: Session, participant_db: type(Participant)):
     db.commit()
 
 
-def update_participant_db(db: Session, participant_db: type(Participant), participant_data: ParticipantUpdateSchema):
-    team_db = db.query(Team).filter(
-        cast("ColumnElement[bool]", Team.name == f"default_team_{participant_data.old_email}")
-    ).first()
-    participant_db.email = participant_data.new_email
-    team_db.name = f"default_team_{participant_data.new_email}"
+def update_participant_db(
+    db: Session,
+    participant_db: type(Participant),
+    participant_data: ParticipantUpdateSchema,
+):
+    team_db = (
+        db.query(Team)
+        .filter(
+            cast(
+                "ColumnElement[bool]",
+                Team.name == f"default_team_{participant_db.email}",
+            )
+        )
+        .first()
+    )
+    team_db.name = (
+        f"default_team_{participant_data.email}"
+        if participant_data.email is not None
+        else team_db.name
+    )
+
+    for var, value in vars(participant_data).items():
+        (
+            setattr(participant_db, var, value)
+            if value is not None
+            else getattr(participant_db, var)
+        )
     db.add(participant_db)
     db.add(team_db)
     db.commit()

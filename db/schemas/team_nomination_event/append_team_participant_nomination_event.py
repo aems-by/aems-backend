@@ -5,7 +5,7 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 
 
 class AppendTeamParticipantNominationEventSchema(BaseModel):
-    team_name: str | EmailStr
+    team_id: int
     participant_email: EmailStr
     nomination_name: str
     event_name: str
@@ -17,5 +17,5 @@ class AppendTeamParticipantNominationEventSchema(BaseModel):
         return NominationEventSchema(
             event_name=self.event_name,
             nomination_name=self.nomination_name,
-            type=self.nomination_event_type
+            type=self.nomination_event_type,
         )

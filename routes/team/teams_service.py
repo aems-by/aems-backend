@@ -1,12 +1,14 @@
 from starlette.responses import Response
 
 from db.crud.team.team import get_team_by_name_db
-from db.schemas.team.team import TeamSchema
+from db.schemas.team.team_create import TeamCreateSchema
 from db.schemas.team.team_update import TeamUpdateSchema
+from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 from db.schemas.user.user_role import UserRole
 from managers.event import EventManager
 from managers.team import TeamManager
 from managers.token import TokenManager
+from managers.user import UserManager
 from utils.validation_util import Validator
 
 
@@ -16,6 +18,7 @@ class TeamsService:
         self.__token_manager = TokenManager(db)
         self.__team_manager = TeamManager(db)
         self.__event_manager = EventManager(db)
+        self.__user_manager = UserManager(db)
 
         self.__validator = Validator(db)
 
@@ -24,15 +27,28 @@ class TeamsService:
         self.__software_and_equipment_set_message = "software & equipment was set"
         self.__team_updated_message = "team updated"
 
-    def create_team(self, response, token: str, team: TeamSchema):
+    def create_team(
+        self, response, token: str, team: TeamCreateSchema
+    ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        self.__team_manager.create(
-            team,
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
+
+        self.__team_manager.create(team, user_db)
         return {"message": self.__team_created_message}
 
-    def list_by_owner(self, response: Response, token: str, offset: int, limit: int):
+    def get_by_id(
+        self, response: Response, token: str, team_id: int
+    ) -> list[TeamParticipantsSchema]:
+        decoded_token = self.__token_manager.decode_token(token, response)
+        if decoded_token.role == UserRole.admin:
+            decoded_token.user_id = None
+        return self.__team_manager.get_by_id_and_owner_id(team_id, decoded_token.user_id)
+
+    def list_by_owner(
+        self, response: Response, token: str, offset: int, limit: int
+    ) -> list[TeamParticipantsSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
         if decoded_token.role == UserRole.admin:
             return self.__team_manager.list(offset, limit)
@@ -40,10 +56,15 @@ class TeamsService:
 
     def update(self, response: Response, token: str, team_data: TeamUpdateSchema):
         decoded_token = self.__token_manager.decode_token(token, response)
+        self.__team_manager.raise_exception_if_name_invalid(team_data.new_name)
 
-        team_db = self.__team_manager.get_by_name_or_raise_if_not_found(team_data.old_name)
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_data.id)
+        self.__team_manager.raise_exception_if_owner_wrong(
+            team_db, decoded_token.user_id
+        )
+        self.__team_manager.raise_exception_if_team_default(team_db.name)
+
         existing_team_db = get_team_by_name_db(self.__db, team_data.new_name)
         self.__team_manager.raise_exception_if_name_taken(existing_team_db)
-        self.__team_manager.raise_exception_if_owner_wrong(team_db, decoded_token.user_id)
         self.__team_manager.update(team_db, team_data)
         return {"message": self.__team_updated_message}

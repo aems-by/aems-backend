@@ -1,4 +1,3 @@
-
 from sqlalchemy import Column, Integer, ForeignKey, UniqueConstraint
 
 from db.database import Base
@@ -12,4 +11,11 @@ class NominationEventJudge(Base):
     nomination_event_id: int = Column(Integer, ForeignKey("nomination_event.id"))
     judge_id: int = Column(Integer, ForeignKey("users.id"))
 
-    __table_args__ = (UniqueConstraint('id', 'nomination_event_id', 'judge_id', name='_id_nomination_event_id_judge_id'),)
+    __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "nomination_event_id",
+            "judge_id",
+            name="_id_nomination_event_id_judge_id",
+        ),
+    )

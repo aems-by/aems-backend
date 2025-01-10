@@ -7,7 +7,6 @@ from db.database import Base
 
 if TYPE_CHECKING:
     from db.models.nomination_event import NominationEvent
-    from db.models.race_round import RaceRound
 
 
 class TeamParticipant(Base):
@@ -21,7 +20,9 @@ class TeamParticipant(Base):
     nomination_events: Mapped[list["NominationEvent"]] = relationship(
         "NominationEvent",
         back_populates="team_participants",
-        secondary="team_participant_nomination_event"
+        secondary="team_participant_nomination_event",
     )
 
-    __table_args__ = (UniqueConstraint('team_id', 'participant_id', name='_team_id__participant_id'),)
+    __table_args__ = (
+        UniqueConstraint("team_id", "participant_id", name="_team_id__participant_id"),
+    )

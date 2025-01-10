@@ -1,18 +1,34 @@
-from fastapi import HTTPException
+import datetime
+import json
+
+from fastapi import HTTPException, UploadFile, BackgroundTasks
+from pydantic_core import ValidationError
 from sqlalchemy.orm import Session
 from starlette import status
 
-from db.crud.event.event import create_event_db, \
-    get_events_by_owner_db, get_events_db, get_events_with_nominations_db, \
-    get_events_with_nominations_by_owner_db, get_event_by_name_db, update_event_db, delete_event_db, get_event_by_id_db
+from db.crud.event.event import (
+    create_event_db,
+    get_events_with_nominations_db,
+    get_event_by_name_db,
+    update_event_db,
+    get_event_by_id_db,
+    update_logo_db,
+    update_rules_db,
+    get_event_by_id_with_nominations_db,
+    get_events_with_nominations_by_owner_db,
+    get_events_with_nominations_by_judge_in_command_db,
+    get_event_with_nominations_and_team_participants_db,
+    get_event_with_team_participants_db,
+    get_event_teams_not_related_db,
+)
 from db.models.event import Event
-from db.schemas.event.event import EventSchema
-from db.schemas.event.event_by_id import EventByIdSchema
+from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
-from db.schemas.event.event_list import EventListSchema
 from db.schemas.event.event_update import EventUpdateSchema
-from db.schemas.nomination.nomination import NominationSchema
-from db.schemas.token.token_decoded import TokenDecodedSchema
+from db.schemas.file_params.file_extensions import FileExtensions
+from db.schemas.file_params.file_save_path import FileSavePath
+from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
+from managers.file_manager import FileManager
 
 
 class EventManager:
@@ -26,79 +42,249 @@ class EventManager:
         self.__event_does_not_exist_error = "event does not exist"
         self.__wrong_event_owner_error = "this event is not yours"
         self.__user_not_in_judge_command_error = "user not in judge command"
+        self.__invalid_json = "invalid json"
+        self.__invalid_event_id = "invalid event id"
 
-    def create(self, event: EventCreateSchema, owner_id: int):
+    def get_by_id(self, event_id: int) -> Event | None:
+        return get_event_by_id_db(self.__db, event_id)
+
+    def get_events_with_nominations(
+        self,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ) -> list[EventWithNominationsSchema]:
+        return get_events_with_nominations_db(
+            self.__db, published, event_name_chars, levels, offset, limit
+        )
+
+    def get_events_with_nominations_by_owner(
+        self,
+        is_owner: bool | None,
+        user_id: int,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ):
+        return get_events_with_nominations_by_owner_db(
+            self.__db,
+            is_owner,
+            user_id,
+            published,
+            event_name_chars,
+            levels,
+            offset,
+            limit,
+        )
+
+    def get_events_with_nominations_by_judge_in_command(
+        self,
+        user_id: int,
+        published: bool | None,
+        event_name_chars: str | None,
+        levels: list[str],
+        offset: int,
+        limit: int,
+    ):
+        return get_events_with_nominations_by_judge_in_command_db(
+            self.__db, user_id, published, event_name_chars, levels, offset, limit
+        )
+
+    async def create(
+        self,
+        event: EventCreateSchema,
+        logo: UploadFile,
+        rules: UploadFile,
+        background_tasks,
+        owner_id: int,
+    ):
         event_db = get_event_by_name_db(self.__db, event.name)
         if event_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__event_name_taken_error}
+                detail={"error": self.__event_name_taken_error},
             )
-        create_event_db(self.__db, event, owner_id)
 
-    def list(self, offset: int, limit: int) -> list[EventSchema]:
-        events_db = get_events_db(self.__db, offset, limit)
-        events = [EventSchema.from_orm(event_db) for event_db in events_db]
-        return events
+        logo_file_manager = FileManager()
+        await logo_file_manager.get_file_info(logo)
+        logo_file_manager.validate_file_extension(
+            logo.filename, FileExtensions.IMG.value
+        )
+        logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
+        logo_path = logo_file_manager.save_file(
+            FileSavePath.IMG.value, background_tasks
+        )
 
-    def list_by_owner(self, offset: int, limit: int, owner_id: int) -> list:
-        events_db = get_events_by_owner_db(self.__db, offset, limit, owner_id)
-        events = [EventSchema.from_orm(event_db) for event_db in events_db]
-        return events
+        rules_file_manager = FileManager()
+        await rules_file_manager.get_file_info(rules)
+        rules_file_manager.validate_file_extension(
+            rules.filename, FileExtensions.DOC.value
+        )
+        rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
+        rule_path = rules_file_manager.save_file(
+            FileSavePath.DOC.value, background_tasks
+        )
 
-    def list_with_nominations(self, offset, limit):
-        return get_events_with_nominations_db(self.__db, offset, limit)
-
-    def list_with_nominations_by_owner(self, offset, limit, owner_id):
-        return get_events_with_nominations_by_owner_db(self.__db, offset, limit, owner_id)
-
-    def get_by_name_or_raise_if_not_found(self, name: str) -> type(Event):
-        event_db = get_event_by_name_db(self.__db, name)
-        if not event_db:
-            raise HTTPException(
-               status_code=status.HTTP_404_NOT_FOUND,
-               detail={"error": self.__event_does_not_exist_error}
-            )
-        return event_db
+        create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 
     def update(self, event_data: EventUpdateSchema):
-        event_db = get_event_by_name_db(self.__db, event_data.new_name)
-        if event_db:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__event_name_taken_error}
-            )
-        event_db = self.get_by_name_or_raise_if_not_found(event_data.old_name)
+        if event_data.name:
+            event_db = get_event_by_name_db(self.__db, event_data.name)
+            self.raise_exception_if_name_taken(event_db)
+        event_db = self.get_by_id_or_raise_if_not_found(event_data.id)
         update_event_db(self.__db, event_db, event_data)
 
-    def delete(self, event_db: type(Event)):
-        delete_event_db(self.__db, event_db)
-
-    def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
-        if event_db.owner_id != user_id:#todo with judge command
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__wrong_event_owner_error}
-            )
-
-    def get_by_id_or_raise_exception_if_not_found(self,  decoded_token: TokenDecodedSchema, event_id: int) \
-            -> EventByIdSchema:
+    def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
         event_db = get_event_by_id_db(self.__db, event_id)
+        self.raise_exception_if_event_not_found(event_db)
+        return event_db
+
+    def get_event_with_nominations_by_id_or_raise_exception_if_not_found(
+        self, event_id: int
+    ) -> EventWithNominationsSchema:
+        event_db = self.get_by_id_or_raise_if_not_found(event_id)
+        return get_event_by_id_with_nominations_db(self.__db, event_db)
+
+    async def update_logo(
+        self, event_db: type(Event), logo: UploadFile, background_tasks: BackgroundTasks
+    ):
+
+        logo_file_manager = FileManager()
+        logo_file_manager.delete_file(event_db.logo_path, background_tasks)
+
+        await logo_file_manager.get_file_info(logo)
+
+        logo_file_manager.validate_file_extension(
+            logo.filename, FileExtensions.IMG.value
+        )
+        logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
+        logo_path = logo_file_manager.save_file(
+            FileSavePath.IMG.value, background_tasks
+        )
+
+        update_logo_db(self.__db, event_db, logo_path)
+
+    async def update_rules(
+        self,
+        event_db: type(Event),
+        rules: UploadFile,
+        background_tasks: BackgroundTasks,
+    ):
+        rules_file_manager = FileManager()
+        rules_file_manager.delete_file(event_db.event_rules, background_tasks)
+
+        await rules_file_manager.get_file_info(rules)
+
+        rules_file_manager.validate_file_extension(
+            rules.filename, FileExtensions.DOC.value
+        )
+        rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
+        logo_path = rules_file_manager.save_file(
+            FileSavePath.DOC.value, background_tasks
+        )
+
+        update_rules_db(self.__db, event_db, logo_path)
+
+    def parse_create_schema(self, event_data: str):
+        try:
+            event: EventCreateSchema = EventCreateSchema(**json.loads(event_data))
+        except (json.JSONDecodeError, ValidationError):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
+            )
+        return event
+
+    def parse_update_schema(self, event_data: str):
+        try:
+            event: EventUpdateSchema = EventUpdateSchema(**json.loads(event_data))
+        except (json.JSONDecodeError, ValidationError):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_json
+            )
+        return event
+
+    def parse_event_id(self, event_id: str):
+        try:
+            event_id = int(event_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=self.__invalid_event_id
+            )
+        return event_id
+
+    def raise_exception_if_event_not_found(self, event_db: Event | None):
         if not event_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": self.__event_does_not_exist_error}
+                detail={"error": self.__event_does_not_exist_error},
             )
-        return EventByIdSchema(
-            edit_access=decoded_token.user_id == event_db.owner_id,
-            event_data=EventListSchema(
-                name=event_db.name,
-                date=event_db.date,
-                nominations=[
-                    NominationSchema(
-                        name=nomination_db.name
-                    )
-                    for nomination_db in event_db.nominations
-                ]
+
+    def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
+        if event_db.owner_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__wrong_event_owner_error},
             )
+
+    def raise_exception_if_name_taken(self, event_db: Event | None):
+        if event_db:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__event_name_taken_error},
+            )
+
+    def get_event_with_nominations_and_team_participants(
+        self, user_id: int, event_db: type(Event)
+    ):
+        return get_event_with_nominations_and_team_participants_db(
+            self.__db, user_id, event_db
         )
+
+    def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
+        return get_event_with_team_participants_db(self.__db, user_id, event_db)
+
+    def get_event_teams_not_related(
+        self, event_db: type(Event), offset: int, limit: int, user_id: int
+    ):
+        return get_event_teams_not_related_db(self.__db, event_db, offset, limit, user_id)
+
+    def group_event_with_nominations_by_date(
+        self, events_nominations: list[EventWithNominationsSchema], date: str
+    ):
+        if date is None:
+            date = datetime.datetime.now().isoformat() + 'Z'
+
+        categorized_events = {
+            "past": [],
+            "future": [],
+            "on_date": []
+        }
+
+        for event_nomination in events_nominations:
+            if event_nomination.event.holding_finish_date < date:
+                categorized_events["past"].append(event_nomination)
+            elif event_nomination.event.holding_start_date > date:
+                categorized_events["future"].append(event_nomination)
+
+            if date \
+               and event_nomination.event.holding_start_date <= date <= event_nomination.event.holding_finish_date:
+                categorized_events["on_date"].append(event_nomination)
+
+        categorized_events["past"] = sorted(
+            categorized_events["past"],
+            key=lambda x: (x.event.holding_finish_date, x.event.name)
+        )
+        categorized_events["future"] = sorted(
+            categorized_events["future"],
+            key=lambda x: (x.event.holding_start_date, x.event.name)
+        )
+        categorized_events["on_date"] = sorted(
+            categorized_events["on_date"],
+            key=lambda x: (x.event.holding_start_date, x.event.name)
+        )
+
+        return categorized_events

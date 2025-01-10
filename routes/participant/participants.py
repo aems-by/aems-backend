@@ -4,55 +4,71 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from db.schemas.participant.participant import ParticipantSchema
-from db.schemas.participant.participant_hide import ParticipantHideSchema
+from db.schemas.participant.participant_create import ParticipantCreateSchema
+from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
-from dependencies import get_db, authorized_only
+from dependencies.dependencies import get_db, authorized_only
 from routes.participant.participants_service import ParticipantsService
+from urls import URLs
 
-participants = APIRouter(prefix="/api/participant", tags=["participant"])
+participants = APIRouter(
+    prefix=URLs.participant_prefix.value, tags=URLs.participant_tags.value
+)
 
 
-@participants.get("/participant")
+@participants.get(URLs.participant.value)
 async def get_my_participants(
-        response: Response,
-        offset: Annotated[int, Query(gte=0, lt=50)] = 0,
-        limit: Annotated[int, Query(lt=50, gt=0)] = 10,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
-):
+    response: Response,
+    offset: Annotated[int, Query(gte=0, lt=50)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 10,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> list[ParticipantGetSchema]:
     service = ParticipantsService(db)
     return service.list_by_owner(response, token, offset, limit)
 
 
-@participants.post("/participant")
-async def create_participant(
-        response: Response,
-        participant: ParticipantSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+@participants.get(URLs.get_participant_stats.value)
+async def get_participant_stats(
+    response: Response,
+    participant_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
 ):
+    service = ParticipantsService(db)
+    return service.get_participant_stats(response, token, participant_id)
+
+
+@participants.get(URLs.get_participant_by_name.value)
+async def get_participant_by_name(
+    response: Response,
+    name: Annotated[str, Query()],
+    offset: Annotated[int, Query(gte=0, lt=50)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 10,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.get_participant_by_name(response, token, name, offset, limit)
+
+
+@participants.post(URLs.participant.value)
+async def create_participant(
+    response: Response,
+    participant: ParticipantCreateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
     service = ParticipantsService(db)
     return service.create(response, token, participant)
 
 
-@participants.put("/participant")
+@participants.patch(URLs.participant.value)
 async def update_participant(
-        response: Response,
-        participant_data: ParticipantUpdateSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
+    response: Response,
+    participant_data: ParticipantUpdateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
 ):
     service = ParticipantsService(db)
     return service.update(response, token, participant_data)
-
-
-@participants.post("/hide_participant")
-async def hide_participant(
-        response: Response,
-        participant_data: ParticipantHideSchema,
-        token: str = Depends(authorized_only),
-        db: Session = Depends(get_db)
-):
-    service = ParticipantsService(db)
-    return service.hide(response, token, participant_data)

@@ -2,7 +2,8 @@ from pydantic import BaseModel, Field
 
 
 class NominationSchema(BaseModel):
-    name: str = Field(min_length=5)
+    id: int
+    name: str = Field()
 
     class Config:
         from_attributes = True

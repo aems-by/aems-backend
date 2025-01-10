@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты команд</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+         th {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+            background-color: #BBC8FD;
+        }
+        td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+            word-wrap: break-word;
+        }
+        .participant {
+            text-align: left;
+        }
+        .row-light {
+            background-color: #EAEDFF;
+        }
+        .row-dark {
+            background-color: #CDDDFF;
+        }
+        h2 {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<h2>{{event}} - {{nomination}}</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Место</th>
+            <th>Команда</th>
+            {{headers}}
+            <th>Итоговый результат</th>
+        </tr>
+    </thead>
+    <tbody>

@@ -1,43 +1,47 @@
 from enum import Enum
 from functools import lru_cache
+from typing import Dict
 
+import rsa
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_secret_key: str = "dc0c7dc1017da8a20c2ece2d6bea864d81fde85a04a692ea3bc8d2365603263349d712db953651a3d1bd6128bb5ab44496cacac30f3433f6763e4b14cb3f5918"
+    app_secret_key: str
+    jwt_token_secret: str
+    jwt_algorithm: str
+    jwt_token_expiration_time_days: int
+    reset_token_expiration_time_days: int
+    db: str
+    db_name: str
+    db_user: str
+    db_password: str
+    db_host: str
+    mail_host: str
+    mail_port: str
+    mail_user_sender: Dict[str, str]
+    mail_system_sender: Dict[str, str]
+    path_to_guide: str
+    registration_template: str
+    participant_registration_template: str
+    judge_registration_template: str
+    user_feedback_template: str
+    protocol_template: str
+    password_changed_notice_template: str
+    template_loader: str
+    path_to_wkhtmltopdf: str
+    domain_url: str
+    events_url: str
+    first_login_with_token_url: str
+    reset_password_notice_template: str
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    jwt_token_secret: str = "8508cc437a8ceca2a1a930ced2f40f57e617c5d790e2d662425d20c72386adc0c0a67bff18286870cfe86d859620a86177651afd2a817f69c0e0c7aa1b553ccf"
-    jwt_algorithm: str = "HS256"
-    jwt_token_expiration_time_days: int = 2
 
-    frontend_domain: str = "127.0.0.1"
-
-    db: str = "postgresql"
-    db_name: str = "tournament_db"
-    db_user: str = "postgres"
-    db_password: str = "postgres"
-    db_host: str = "127.0.0.1"
-
-    model_config = SettingsConfigDict(env_file='.env')
-
-
-# class Settings(BaseSettings):
-#     app_secret_key: str = "supersecret"
-#
-#     jwt_token_secret: str = "supersecret"
-#     jwt_algorithm: str = "supersecret"
-#     jwt_token_expiration_time_days: int = 2
-#
-#     frontend_domain: str = "supersecret"
-#
-#     db: str = "supersecret"
-#     db_name: str = "supersecret"
-#     db_user: str = "supersecret"
-#     db_password: str = "supersecret"
-#     db_host: str = "supersecret"
-#
-#     model_config = SettingsConfigDict(env_file='.env')
+@lru_cache
+def get_private_key():
+    with open("private.pem", "rb") as f:
+        private_key = rsa.PrivateKey.load_pkcs1(f.read())
+    return private_key
 
 
 @lru_cache

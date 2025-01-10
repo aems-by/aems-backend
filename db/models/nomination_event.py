@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from db.models.group import Group
     from db.models.bracket import Bracket
     from db.models.race_round import RaceRound
+    from db.models.criteria import Criteria
 
 
 class NominationEvent(Base):
@@ -24,26 +25,27 @@ class NominationEvent(Base):
 
     registration_finished: bool = Column(Boolean, nullable=False, default=False)
     tournament_started: bool = Column(Boolean, nullable=False, default=False)
-    type: NominationEventType = Column(String, nullable=False, default=NominationEventType.olympyc)
+    type: NominationEventType = Column(
+        String, nullable=False, default=NominationEventType.olympic
+    )
 
     group_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     play_off_stage_finished: bool = Column(Boolean, nullable=False, default=False)
 
-    race_round_length: int = Column(Integer, nullable=False, default=3)
+    race_round_stage_finished: bool = Column(Boolean, nullable=False, default=False)
+    criteria_stage_finished: bool = Column(Boolean, nullable=False, default=False)
+
+    reglament: str = Column(String, nullable=False, default="no reglament")
 
     groups: Mapped[list["Group"]] = relationship(
-        "Group",
-        back_populates="nomination_event"
+        "Group", back_populates="nomination_event"
     )
     bracket: Mapped["Bracket"] = relationship(
-        "Bracket",
-        back_populates="nomination_event"
+        "Bracket", back_populates="nomination_event"
     )
 
     judges: Mapped[list["User"]] = relationship(
-        "User",
-        back_populates="judged_events",
-        secondary="nomination_event_judge"
+        "User", back_populates="judged_events", secondary="nomination_event_judge"
     )
 
     team_participants: Mapped[list["TeamParticipant"]] = relationship(
@@ -52,6 +54,15 @@ class NominationEvent(Base):
         secondary="team_participant_nomination_event",
     )
 
-    race_rounds: Mapped[list["RaceRound"]] = relationship("RaceRound", back_populates="nomination_event")
+    criterias: Mapped[list["Criteria"]] = relationship(
+        "Criteria", back_populates="nomination_event"
+    )
 
-    __table_args__ = (UniqueConstraint('event_id', 'nomination_id', 'type', name='_event_id__nomination_id__type'),)
+    race_round_amount: int = Column(Integer, nullable=True)
+    race_rounds: Mapped[list["RaceRound"]] = relationship(
+        "RaceRound", back_populates="nomination_event"
+    )
+
+    __table_args__ = (
+        UniqueConstraint("event_id", "nomination_id", name="_event_id__nomination_id"),
+    )

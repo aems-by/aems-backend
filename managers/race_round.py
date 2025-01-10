@@ -1,16 +1,14 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
-from starlette.responses import Response
 
-from db.crud.race_round.race_round import get_race_rounds_db, set_race_round_result_db
+from db.crud.race_round.race_round import (
+    set_race_round_result_db,
+    get_race_rounds_full_info_db,
+)
 from db.models.nomination_event import NominationEvent
-from db.models.team import Team
-from db.models.team_participant import TeamParticipant
-from db.schemas.race_round.race_roun_result import RaceRoundResultSchema
-from db.schemas.race_round.race_round import RaceRoundSchema
-from db.schemas.race_round.race_round_create import RaceRoundCreateSchema
-from db.schemas.race_round.race_round_update import RaceRoundUpdateSchema
+from db.models.race_round import RaceRound
+from db.schemas.race_round.race_round_create import RaceRoundSetSchema
 
 
 class RaceRoundManager:
@@ -18,39 +16,38 @@ class RaceRoundManager:
     def __init__(self, db: Session):
         self.__db = db
 
-        self.__too_many_rounds_error = "too many rounds"
+        self.__race_round_not_found_error = "race round not found"
 
-    def get_race_rounds(
-            self,
-            nomination_event_db: type(NominationEvent)
+    def get_race_rounds(self, nomination_event_db: type(NominationEvent)):
+        return get_race_rounds_full_info_db(self.__db, nomination_event_db)
+
+    def set_race_round(
+        self, race_round_db: type(RaceRound), race_round: RaceRoundSetSchema
     ):
-        race_rounds_db = get_race_rounds_db(nomination_event_db)
-        race_rounds = [
-            RaceRoundResultSchema(team_name=race_round_db.team.name, result=race_round_db.result)
-            for race_round_db in race_rounds_db
-        ]
-        return race_rounds
+        set_race_round_result_db(self.__db, race_round_db, race_round)
 
-    def set_race_rounds(
-            self,
-            nomination_event_db: type(NominationEvent),
-            team_db: type(Team),
-            result: float
+    def get_race_round_from_list_or_none(
+        self, nomination_event_db: type(NominationEvent), race_round_id: int
     ):
-        set_race_round_result_db(self.__db, nomination_event_db, team_db, result)
+        for race_round_db in nomination_event_db.race_rounds:
+            if race_round_db.id == race_round_id:
+                return race_round_db
+        return None
 
-    def update_race_rounds(self, response: Response, token: str, race_round: RaceRoundUpdateSchema):
-        pass
+    def get_race_round_by_id_or_raise_exception_if_not_found(
+        self, nomination_event_db: type(NominationEvent), race_round_id: int
+    ):
+        race_round_db = self.get_race_round_from_list_or_none(
+            nomination_event_db, race_round_id
+        )
+        self.raise_exception_if_race_round_not_found(race_round_db)
+        return race_round_db
 
-    def raise_exception_if_round_overlast(self, nomination_event_db: type(NominationEvent), team_db: type(Team)):
-        race_rounds_of_nomination_event_with_team = [
-            race_round_db
-            for race_round_db in nomination_event_db.race_rounds
-            if race_round_db.team == team_db
-        ]
-        print(nomination_event_db.race_rounds)
-        if len(race_rounds_of_nomination_event_with_team) == nomination_event_db.race_round_length:
+    def raise_exception_if_race_round_not_found(
+        self, race_round_db: type(RaceRound) | None
+    ):
+        if race_round_db is None:
             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__too_many_rounds_error}
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__race_round_not_found_error},
             )
