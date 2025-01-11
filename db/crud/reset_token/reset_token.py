@@ -27,12 +27,25 @@ def get_reset_token_by_user_id_db(db: Session, user_id: int) -> ResetToken:
         db.query(ResetToken)
         .filter(cast(ResetToken.user_id, Integer) == int(user_id))
         .order_by(
-            desc(cast(ResetToken.expiration_date, Date))
+            desc(ResetToken.id)
         )
         .first()
     )
 
     return token_db
+
+
+def delete_users_reset_tokens_db(db: Session, user_id: int):
+    tokens_db = (
+        db.query(ResetToken)
+        .filter(ResetToken.user_id == user_id)
+        .all()
+    )
+    
+    for token_db in tokens_db:
+        db.delete(token_db)
+
+    db.commit()
 
 
 def delete_reset_token_db(db: Session, token_id: int):

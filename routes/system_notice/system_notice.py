@@ -10,9 +10,9 @@ system_notice = APIRouter(prefix=URLs.system_notice_prefix.value, tags=URLs.syst
 
 
 @system_notice.post(URLs.send_user_registration_notice.value)
-async def send_user_registration_notice(password: str, user_email: str, db: Session = Depends(get_db)):
+async def send_user_registration_notice(user_email: str, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
-    return await service.send_user_registration_notice(password, user_email)
+    return await service.send_user_registration_notice(user_email)
 
 
 @system_notice.post(URLs.resend_registration_notice.value)

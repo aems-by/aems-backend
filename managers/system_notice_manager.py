@@ -1,4 +1,5 @@
 from fastapi import HTTPException
+from managers.reset_token_manager import ResetTokenManager
 from starlette import status
 from starlette.responses import Response
 
@@ -22,21 +23,23 @@ class SystemNoticeManager:
 
         self.__judges_not_found = "judges not found"
 
-    async def send_user_registration_notice(self, password: str, user_email: str):
+    async def send_user_registration_notice(self, user_email: str):
         user_manager = UserManager(self.__db)
-        user = user_manager.get_user_by_email_or_raise_if_not_found(user_email)
-        token = self.__generate_token(user.id, user.role, self.__db)
+        
+        user_manager.get_user_by_email_or_raise_if_not_found(user_email)
+        token = await self.__generate_token(user_email)
+        
+        await self.__send_token(user_email, token)
 
-        await self.__send_token(user_email, token, password)
+    async def regenerate_token(self, token: str, response: Response):
+        token_manager = ResetTokenManager(self.__db)
+        user_manager = UserManager(self.__db)
 
-    async def regenerate_token(self, token: str, response: Response, db: Session):
-        token_manager = TokenManager(db)
-        user_manager = UserManager(db)
-        decoded_token = token_manager.decode_token(token, response)
-        user = user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
-        new_token = self.__generate_token(user.id, user.role, db)
+        user_id = token_manager.decode_expired_token(token)
+        user = user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        new_token = await self.__generate_token(user.email)
 
-        await self.__send_token(user.email, new_token, CypherManager().decrypt_password(user.hashed_password))
+        await self.__send_token(user.email, new_token)
 
     async def send_participant_registration_notice(self, participant_email: str, user_full_name: str):
         feedback_manager = FeedbackManager()
@@ -85,9 +88,9 @@ class SystemNoticeManager:
         mail_manager = MailManager()
         await mail_manager.send_mail(settings.mail_system_sender, user_email, feedback_manager.subject, body)
 
-    async def __send_token(self, user_email: str, token: str, password: str):
+    async def __send_token(self, user_email: str, token: str):
         feedback_manager = FeedbackManager()
-        body = feedback_manager.form_user_registration_notice(user_email, token, user_email, password)
+        body = feedback_manager.form_user_registration_notice(user_email, token)
 
         guide_file = LocalFile(settings.path_to_guide)
         await guide_file.open()
@@ -100,7 +103,6 @@ class SystemNoticeManager:
             settings.mail_system_sender, user_email, subject, body, file
         )
 
-    async def __generate_token(self, user_id: int, role: str, db: Session) -> str:
-        token_manager = TokenManager(db)
-        return token_manager.generate_token(user_id, role)
-
+    async def __generate_token(self, user_email: str) -> str:
+        token_manager = ResetTokenManager(self.__db)
+        return token_manager.create_reset_token(user_email)

@@ -33,15 +33,11 @@ class FeedbackManager:
         self,
         user_email: str,
         account_link: str,
-        login: str,
-        password: str
     ) -> str:
         self.subject = f"Регистрация на платформе {settings.domain_url}"
         context = {
             'user_email': user_email,
             'account_link': account_link,
-            'login': login,
-            'password': password,
             'domain_url': settings.domain_url,
             'first_login_with_token_url': settings.first_login_with_token_url
         }

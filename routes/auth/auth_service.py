@@ -33,24 +33,21 @@ class AuthService:
             user_login.password
         )
         self.__user_manager.check_user_password(user_db, user_login.password)
-        token = self.__token_manager.generate_token(user_db.id, user_db.role)
-        expires = datetime.utcnow() + timedelta(
-            days=settings.jwt_token_expiration_time_days + 1
-        )
-        response.set_cookie(
-            key="Authorization",
-            value=f"Bearer {token}",
-            httponly=True,
-            samesite="lax",
-            secure=False,
-            expires=expires.strftime("%a, %d %b %Y %H:%M:%S GMT"),
-        )
+
+        self.__create_jwt(response, user_db.id, user_db.role)
+
         return {"message": self.__logged_in_message}
 
     def login_by_token(self, response: Response, token: str) -> dict[str, str]:
-        decoded_token = self.__token_manager.decode_token(token, response)
-        user = self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
-        return self.login(response, user)
+        reset_token_manager = ResetTokenManager(self.__db)
+        
+        user_id, token_id = reset_token_manager.validate_reset_token(token)
+        user = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        
+        self.__create_jwt(response, user_id, user.role)
+        reset_token_manager.delete_users_token(user_id)
+
+        return {"message": self.__logged_in_message}
 
     def logout(self, response: Response, token: str) -> dict[str, str]:
         response.delete_cookie(key="Authorization")
@@ -69,7 +66,20 @@ class AuthService:
 
         self.__user_manager.create_new_password(user_id, new_password, new_password_retyped)
         
-        reset_token_manager.delete_reset_token(token_id)
+        reset_token_manager.delete_users_token(user_id)
         return {"message": self.__password_reset}
 
+    def __create_jwt(self, response: Response, user_id: int, user_role: str, ):
+        token = self.__token_manager.generate_token(user_id, user_role)
+        expires = datetime.utcnow() + timedelta(
+            days=settings.jwt_token_expiration_time_days + 1
+        )
+        response.set_cookie(
+            key="Authorization",
+            value=f"Bearer {token}",
+            httponly=True,
+            samesite="lax",
+            secure=False,
+            expires=expires.strftime("%a, %d %b %Y %H:%M:%S GMT"),
+        )
 
