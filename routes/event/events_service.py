@@ -41,6 +41,16 @@ class EventsService:
         )
         return events_nominations
 
+    def get_all_events_judged_nominations(
+        self, event_id: int, response: Response, token: str
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+
+        return self.__event_manager.get_all_events_judged_nominations(
+            event_db, decoded_token.user_id
+        )
+
     def get_events_related_to_date(
         self,
         published: bool | None,

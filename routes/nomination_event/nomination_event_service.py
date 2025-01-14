@@ -215,13 +215,11 @@ class NominationEventService:
             )
         )
 
-        self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
-        )
-
         nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
+
+        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(decoded_token.user_id, nomination_event_db, event_db)
 
         self.__nomination_event_manager.update_nomination_event_info(
             nomination_event_db, nomination_event_update_data

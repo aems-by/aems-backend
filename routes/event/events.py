@@ -39,6 +39,18 @@ async def get_events_with_nominations(
         published, event_name_chars, levels, offset, limit
     )
 
+@events.get(URLs.get_all_events_judged_nominations.value)
+async def get_all_events_judged_nominations(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = EventsService(db)
+    return service.get_all_events_judged_nominations(
+        event_id, response, token
+    )
+
 @events.get(
     URLs.get_events_related_to_date.value,
 )
