@@ -16,10 +16,10 @@ class TeamParticipantNominationEvent(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     team_participant_id: Mapped["int"] = mapped_column(
-        ForeignKey("team_participant.id")
+        ForeignKey("team_participant.id", ondelete="CASCADE")
     )
     nomination_event_id: Mapped["int"] = mapped_column(
-        ForeignKey("nomination_event.id")
+        ForeignKey("nomination_event.id", ondelete="CASCADE")
     )
 
     educational_institution: str = Column(String, nullable=False)

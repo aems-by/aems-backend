@@ -199,3 +199,16 @@ async def update_rules(
     return await service.update_rules(
         response, token, event_id, rules, background_tasks
     )
+
+
+@events.delete(URLs.delete_event.value)
+async def delete_event(
+    response: Response, 
+    event_id: int,     
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = EventsService(db)
+    return service.delete_event(
+        response, token, event_id
+    )

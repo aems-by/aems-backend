@@ -30,6 +30,7 @@ class URLs(Enum):
     get_all_events_judged_nominations = "/get_all_events_judged_nominations"
     update_logo = "/event_update_logo"
     update_rules = "/event_update_doc"
+    delete_event = "/delete_event"
 
     # match
     match_prefix = "/api/match"

@@ -522,3 +522,8 @@ def get_event_teams_not_related_db(
     for team_db in teams_db:
         result.append(TeamParticipantsSchema.from_orm(team_db))
     return result
+
+
+def delete_event_db(db: Session, event_db: Event):
+    db.delete(event_db)
+    db.commit()
