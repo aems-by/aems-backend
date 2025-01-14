@@ -105,7 +105,9 @@ class MatchService:
                 response, token, nomination_event.to_nomination_event_schema()
             )
         )
-        self.__event_manager.raise_exception_if_owner_wrong(event_db, user_db.id)
+        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
+            nomination_event_db, user_db
+        )
         return self.__match_manager.get_group_matches(nomination_event_db)
 
     def get_bracket_matches(

@@ -1,5 +1,7 @@
 import datetime
 import json
+from db.schemas.event.event_get import EventGetSchema
+from db.schemas.nomination.nomination_get import NominationGetSchema
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from pydantic_core import ValidationError
@@ -7,7 +9,9 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.event.event import (
+    check_if_user_judge_in_event_db,
     create_event_db,
+    get_events_judged_nominations_db,
     get_events_with_nominations_db,
     get_event_by_name_db,
     update_event_db,
@@ -44,6 +48,7 @@ class EventManager:
         self.__user_not_in_judge_command_error = "user not in judge command"
         self.__invalid_json = "invalid json"
         self.__invalid_event_id = "invalid event id"
+        self.__user_not_owner_or_judge = "user is not a part of event organizers"
 
     def get_by_id(self, event_id: int) -> Event | None:
         return get_event_by_id_db(self.__db, event_id)
@@ -58,6 +63,24 @@ class EventManager:
     ) -> list[EventWithNominationsSchema]:
         return get_events_with_nominations_db(
             self.__db, published, event_name_chars, levels, offset, limit
+        )
+
+    def get_all_events_judged_nominations(
+        self, event_db: Event, user_id: int
+    ) -> list[EventWithNominationsSchema]:
+        nominations_db = get_events_judged_nominations_db(
+            self.__db, event_db, user_id
+        )
+
+        event_schema = EventGetSchema.from_orm(event_db)
+        nominations_schema = [
+            NominationGetSchema(id=nomination_event.id, name=nomination_name)
+            for nomination_event, nomination_name in nominations_db
+        ]
+
+        return EventWithNominationsSchema(
+            event=event_schema,
+            nominations=nominations_schema
         )
 
     def get_events_with_nominations_by_owner(
@@ -228,6 +251,16 @@ class EventManager:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_event_owner_error},
+            )
+
+    def raise_exception_if_user_not_judge_or_owner(
+        self, event_db: Event, user_id: int
+    ):
+        is_judge = check_if_user_judge_in_event_db(self.__db, event_db.id, user_id)
+        if not is_judge and event_db.owner_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__user_not_owner_or_judge}
             )
 
     def raise_exception_if_name_taken(self, event_db: Event | None):

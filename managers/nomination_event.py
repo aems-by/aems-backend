@@ -70,6 +70,7 @@ class NominationEventManager:
         self.__user_not_in_judge_command_error = "you are not in judge command"
         self.__invalid_race_round_length = "race round length should be at least 1"
         self.__race_tournament_finished_error = "race tournament finished"
+        self.__user_not_judge_or_owner = "you are not judge or owner"
 
     def get(
         self,
@@ -269,4 +270,13 @@ class NominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__no_participants_error}
+            )
+
+    def raise_exception_if_user_not_owner_or_judge(self, user_id: int, nomination_event_db: NominationEvent, event_db: Event):
+        judge_command_ids = get_judge_command_ids_db(nomination_event_db)
+
+        if user_id not in judge_command_ids and event_db.owner_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__user_not_judge_or_owner},
             )

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from config import get_settings
-from db.crud.reset_token.reset_token import create_reset_token_db, delete_reset_token_db, get_reset_token_by_user_id_db
+from db.crud.reset_token.reset_token import create_reset_token_db, delete_reset_token_db, delete_users_reset_tokens_db, get_reset_token_by_user_id_db
 from db.models.reset_token import ResetToken
 from db.schemas.reset_token.reset_token_decoded_schema import ResetTokenDecodedSchema
 from managers.user import UserManager
@@ -64,9 +64,21 @@ class ResetTokenManager:
             )
 
         return user_id, token_db.id
+    
+    def decode_expired_token(self, token: str):
+        decoded = jwt.decode(
+            token, key=settings.jwt_token_secret, algorithms=[settings.jwt_algorithm], options={"verify_signature": False}
+        )
+        token_db = get_reset_token_by_user_id_db(self.__db, decoded['user_id'])
+        self.__raise_exception_if_token_not_found(token_db)
 
-    def delete_reset_token(self, token: str):
-        delete_reset_token_db(self.__db, token)
+        return decoded['user_id']
+
+    def delete_reset_token(self, token_id: int):
+        delete_reset_token_db(self.__db, token_id)
+
+    def delete_users_token(self, user_id: int):
+        delete_users_reset_tokens_db(self.__db, user_id)
 
     def __decode_token(self, token: str):
         try:
@@ -74,7 +86,6 @@ class ResetTokenManager:
                 token, key=settings.jwt_token_secret, algorithms=[settings.jwt_algorithm]
             )
         except jwt.exceptions.ExpiredSignatureError:
-            delete_reset_token_db(self.__db, token)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail={"error": self.__token_expired_error},

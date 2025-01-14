@@ -1,7 +1,7 @@
 from typing import cast
 
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_, or_, not_, true, false, desc
+from sqlalchemy import ColumnElement, and_, or_, not_, true, false, desc, exists
 
 from db.crud.nomination_event.nomination_event import (
     teams_participants_by_nomination_event_id_db,
@@ -11,6 +11,7 @@ from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.team import Team
+from db.models.user import User
 from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
 from db.schemas.event.event_get import EventGetSchema
@@ -247,6 +248,31 @@ def get_events_with_nominations(
         )
 
     return result
+
+
+def get_events_judged_nominations_db(
+    db: Session, event_db: Event, user_id: int
+) -> list:
+    nominations_db = (
+        db.query(NominationEvent, Nomination.name)
+        .join(Nomination, Nomination.id == NominationEvent.nomination_id)
+        .filter(
+            NominationEvent.event_id == event_db.id,
+            NominationEvent.judges.any(User.id == user_id)
+        )
+        .all()
+    )
+    
+    return nominations_db
+
+
+def check_if_user_judge_in_event_db(db: Session, event_id: int, user_id: int):
+    return (db.query(
+            exists().where(
+                NominationEvent.event_id == event_id,
+                NominationEvent.judges.any(User.id == user_id))
+            )
+        ).scalar()
 
 
 def get_nomination_events_db_where_user_is_in_judge_command(db: Session, user_id: int):

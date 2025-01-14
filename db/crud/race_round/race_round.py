@@ -1,3 +1,4 @@
+from datetime import datetime
 from sqlalchemy.orm import Session
 
 from db.crud.team_nomination_event.team_nomination_event import (
@@ -90,6 +91,16 @@ def get_race_rounds_full_info_db(
     milliseconds_in_second = 1000
 
     for team_db in teams_db:
+        best_attempt = min(
+            [result for result in result.get(team_db.name)["race_rounds"]],
+            key=lambda x: (
+                datetime.strptime(x.result, "%M:%S.%f") if x.result else datetime.max
+            ),
+        )
+    
+        if best_attempt.result is None:
+            best_attempt = None
+        
         data.append(
             {
                 "team_data": {
@@ -104,17 +115,7 @@ def get_race_rounds_full_info_db(
                 "attempts": sorted(
                     result.get(team_db.name)["race_rounds"], key=lambda x: x.id
                 ),
-                "best_attempt": min(
-                    [result for result in result.get(team_db.name)["race_rounds"]],
-                    key=lambda x: (
-                        int(x.result.split(":")[0]) * seconds_in_minute
-                        + int(x.result.split(":")[1].split(".")[0])
-                        + float(x.result.split(":")[1].split(".")[1])
-                        / milliseconds_in_second
-                        if x.result
-                        else float("inf")
-                    ),
-                ),
+                "best_attempt": best_attempt,
             }
         )
 

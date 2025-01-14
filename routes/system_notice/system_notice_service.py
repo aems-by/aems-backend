@@ -14,8 +14,8 @@ class SystemNoticeService:
 
         self.__confirmation_message = "confirmation message sent"
 
-    async def send_user_registration_notice(self, password: str, user_email: str):
-        await self.__system_notice_manager.send_user_registration_notice(password, user_email)
+    async def send_user_registration_notice(self, user_email: str):
+        await self.__system_notice_manager.send_user_registration_notice(user_email)
         return {"message": self.__confirmation_message}
 
     async def send_participant_registration_notice(self, participant_email: str, user_full_name: str):
