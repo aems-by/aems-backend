@@ -11,7 +11,6 @@ from starlette import status
 from db.crud.event.event import (
     check_if_user_judge_in_event_db,
     create_event_db,
-    delete_event_db,
     get_events_judged_nominations_db,
     get_events_with_nominations_db,
     get_event_by_name_db,
@@ -49,7 +48,6 @@ class EventManager:
         self.__user_not_in_judge_command_error = "user not in judge command"
         self.__invalid_json = "invalid json"
         self.__invalid_event_id = "invalid event id"
-        self.__user_has_no_access = "user doesn't have acces for this operation"
         self.__user_not_owner_or_judge = "user is not a part of event organizers"
 
     def get_by_id(self, event_id: int) -> Event | None:
@@ -76,14 +74,8 @@ class EventManager:
 
         event_schema = EventGetSchema.from_orm(event_db)
         nominations_schema = [
-            NominationGetSchema(
-                    id=nomination.id, 
-                    name=nomination.name,
-                    reglament=nomination_event.reglament,
-                    participant_count=len(nomination_event.team_participants),
-                    kind=nomination_event.type
-                )
-            for nomination_event, nomination in nominations_db
+            NominationGetSchema(id=nomination_event.id, name=nomination_name)
+            for nomination_event, nomination_name in nominations_db
         ]
 
         return EventWithNominationsSchema(
@@ -278,13 +270,6 @@ class EventManager:
                 detail={"error": self.__event_name_taken_error},
             )
 
-    def raise_exception_if_not_owner_or_admin(self, event_db: Event, user_id: int, role: str):
-        if user_id != event_db.owner_id and role != "admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__user_has_no_access}
-            )
-
     def get_event_with_nominations_and_team_participants(
         self, user_id: int, event_db: type(Event)
     ):
@@ -336,6 +321,3 @@ class EventManager:
         )
 
         return categorized_events
-
-    def delete_event(self, event_db: Event):
-        delete_event_db(self.__db, event_db)

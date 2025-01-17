@@ -16,13 +16,10 @@ from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
 
 def create_participant_db(
-    db: Session, participant: ParticipantCreateSchema, photo_path: str, creator_id: int,
+    db: Session, participant: ParticipantCreateSchema, creator_id: int
 ) -> type(Participant):
     participant_db = Participant(**participant.model_dump())
     participant_db.creator_id = creator_id
-    if photo_path:
-        participant_db.photo_path = photo_path
-
     team_db = Team(
         name=f"default_team_{participant.email}", creator_id=participant_db.creator_id
     )
@@ -133,7 +130,6 @@ def update_participant_db(
     db: Session,
     participant_db: type(Participant),
     participant_data: ParticipantUpdateSchema,
-    photo_path: str
 ):
     team_db = (
         db.query(Team)
@@ -157,9 +153,6 @@ def update_participant_db(
             if value is not None
             else getattr(participant_db, var)
         )
-    if photo_path:
-        participant_db.photo_path = photo_path
-
     db.add(participant_db)
     db.add(team_db)
     db.commit()

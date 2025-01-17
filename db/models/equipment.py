@@ -25,6 +25,4 @@ class Equipment(Base):
         "TeamParticipantNominationEvent",
         back_populates="equipments",
         secondary="team_participants_nomination_event_equipment",
-        cascade="all, delete-orphan",
-        single_parent=True
     )

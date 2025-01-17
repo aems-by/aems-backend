@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, UploadFile, BackgroundTasks
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -56,23 +56,19 @@ async def get_participant_by_name(
 async def create_participant(
     response: Response,
     participant: ParticipantCreateSchema,
-    background_tasks: BackgroundTasks,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-    photo: UploadFile = None,
 ) -> dict[str, str]:
     service = ParticipantsService(db)
-    return service.create(response, token, participant, photo, background_tasks)
+    return service.create(response, token, participant)
 
 
 @participants.patch(URLs.participant.value)
 async def update_participant(
     response: Response,
     participant_data: ParticipantUpdateSchema,
-    background_tasks: BackgroundTasks,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-    photo: UploadFile = None
 ):
     service = ParticipantsService(db)
-    return service.update(response, token, participant_data, photo, background_tasks)
+    return service.update(response, token, participant_data)

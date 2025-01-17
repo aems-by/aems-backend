@@ -1,4 +1,3 @@
-from fastapi import UploadFile, BackgroundTasks
 from starlette.responses import Response
 
 from db.crud.participant.participant import get_participant_by_email_db
@@ -54,24 +53,14 @@ class ParticipantsService:
         )
 
     def create(
-        self,
-        response: Response,
-        token: str,
-        participant: ParticipantCreateSchema,
-        photo: UploadFile,
-        background_tasks: BackgroundTasks
+        self, response: Response, token: str, participant: ParticipantCreateSchema
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        self.__participant_manager.create(participant, decoded_token.user_id, photo, background_tasks)
+        self.__participant_manager.create(participant, decoded_token.user_id)
         return {"message": self.__participant_created_message}
 
     def update(
-        self,
-        response: Response,
-        token: str,
-        participant_data: ParticipantUpdateSchema,
-        photo: UploadFile,
-        background_tasks: BackgroundTasks
+        self, response: Response, token: str, participant_data: ParticipantUpdateSchema
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
@@ -92,5 +81,5 @@ class ParticipantsService:
         self.__participant_manager.raise_exception_if_owner_wrong(
             participant_db, user_db
         )
-        self.__participant_manager.update(participant_db, participant_data, photo, background_tasks)
+        self.__participant_manager.update(participant_db, participant_data)
         return {"message": self.__participant_updated_message}

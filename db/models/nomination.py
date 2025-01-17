@@ -22,8 +22,6 @@ class Nomination(Base):
         "Event",
         secondary="nomination_event",
         back_populates="nominations",
-        cascade="all, delete",
-        passive_deletes=True
     )
 
     __table_args__ = (UniqueConstraint("id", name="_id"),)

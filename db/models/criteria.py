@@ -25,7 +25,7 @@ class Criteria(Base):
     )
 
     nomination_event_id: int = Column(
-        Integer, ForeignKey("nomination_event.id", ondelete="CASCADE"), nullable=False
+        Integer, ForeignKey("nomination_event.id"), nullable=False
     )
     nomination_event: Mapped["NominationEvent"] = relationship(
         "NominationEvent",

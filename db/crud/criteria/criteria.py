@@ -191,10 +191,3 @@ def get_nomination_event_criteria_results(
     total_data = sorted(total_data, key=lambda x: x["total_score"], reverse=True)
 
     return {"team_data": total_data}
-
-
-def delete_criteria_from_nomination_db(
-    db: Session, criteria_db: Criteria
-):
-    db.delete(criteria_db)
-    db.commit()

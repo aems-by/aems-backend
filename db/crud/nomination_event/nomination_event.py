@@ -178,13 +178,6 @@ def append_nomination_for_event_olympic_db(
     db.commit()
 
 
-def add_criteria_to_existing_nomination_db(
-    db: Session, nomination_event: NominationEvent, criterias: list[Criteria]
-):
-    nomination_event.criterias.extend(criterias)
-    db.commit()
-
-
 def get_nomination_event_db(
     db: Session,
     nomination_db: type(Nomination),
@@ -587,10 +580,4 @@ def update_nomination_event_db(
         nomination_event_db.judges.extend(judges)
 
     db.add(nomination_event_db)
-    db.commit()
-
-
-def save_update_nomination_event_db(
-    db: Session, nomination_event: NominationEvent
-):
     db.commit()

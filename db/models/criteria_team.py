@@ -16,8 +16,8 @@ class CriteriaTeam(Base):
 
     score: int = Column(Integer, unique=False, nullable=True)
 
-    team_id: Mapped[int] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
-    criteria_id: Mapped[int] = mapped_column(ForeignKey("criteria.id", ondelete="CASCADE"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("team.id"))
+    criteria_id: Mapped[int] = mapped_column(ForeignKey("criteria.id"))
 
     __table_args__ = (
         UniqueConstraint("team_id", "criteria_id", name="_team_id__criteria_id"),

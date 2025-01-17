@@ -36,17 +36,9 @@ class User(Base):
         "Match", back_populates="last_result_creator"
     )
     tokens: Mapped[list["Token"]] = relationship("Token", back_populates="owner")
-    events: Mapped[list["Event"]] = relationship(
-        "Event", 
-        back_populates="owner",
-        cascade="all, delete",
-        passive_deletes=True
-    )
+    events: Mapped[list["Event"]] = relationship("Event", back_populates="owner")
     nominations: Mapped[list["Nomination"]] = relationship(
-        "Nomination", 
-        back_populates="owner",
-        cascade="all, delete",
-        passive_deletes=True
+        "Nomination", back_populates="owner"
     )
     annotations: Mapped[list["Annotation"]] = relationship(
         "Annotation", back_populates="owner"
@@ -56,10 +48,6 @@ class User(Base):
         "Participant", back_populates="creator"
     )
     judged_events: Mapped[list["NominationEvent"]] = relationship(
-        "NominationEvent", 
-        back_populates="judges", 
-        secondary="nomination_event_judge",
-        cascade="all, delete",
-        passive_deletes=True
+        "NominationEvent", back_populates="judges", secondary="nomination_event_judge"
     )
     reset_tokens: Mapped[list["ResetToken"]] = relationship("ResetToken", back_populates="user")

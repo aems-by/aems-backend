@@ -16,10 +16,10 @@ class TeamParticipantNominationEvent(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     team_participant_id: Mapped["int"] = mapped_column(
-        ForeignKey("team_participant.id", ondelete="CASCADE")
+        ForeignKey("team_participant.id")
     )
     nomination_event_id: Mapped["int"] = mapped_column(
-        ForeignKey("nomination_event.id", ondelete="CASCADE")
+        ForeignKey("nomination_event.id")
     )
 
     educational_institution: str = Column(String, nullable=False)
@@ -33,15 +33,11 @@ class TeamParticipantNominationEvent(Base):
         "Software",
         back_populates="team_participants_nomination_events",
         secondary="team_participants_nomination_event_software",
-        cascade="all, delete-orphan",
-        single_parent=True,
-        passive_deletes=True,
+        cascade="all,delete",
     )
     equipments: Mapped[Optional[list["Equipment"]]] = relationship(
         "Equipment",
         back_populates="team_participants_nomination_events",
         secondary="team_participants_nomination_event_equipment",
-        cascade="all, delete-orphan",
-        single_parent=True,
-        passive_deletes=True,
+        cascade="all,delete",
     )
