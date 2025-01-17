@@ -17,7 +17,7 @@ class Group(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     nomination_event_id: int = Column(
-        Integer, ForeignKey("nomination_event.id"), nullable=False
+        Integer, ForeignKey("nomination_event.id", ondelete="CASCADE"), nullable=False
     )
     nomination_event: Mapped["NominationEvent"] = relationship(
         "NominationEvent",
@@ -26,7 +26,14 @@ class Group(Base):
     )
 
     teams: Mapped[list["Team"]] = relationship(
-        "Team", back_populates="groups", secondary="group_team"
+        "Team", 
+        back_populates="groups", 
+        secondary="group_team"
     )
 
-    matches: Mapped[list["Match"]] = relationship("Match", back_populates="group")
+    matches: Mapped[list["Match"]] = relationship(
+        "Match", 
+        back_populates="group",
+        cascade="all, delete",
+        passive_deletes=True
+    )
