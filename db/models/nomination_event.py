@@ -62,12 +62,14 @@ class NominationEvent(Base):
         "TeamParticipant",
         back_populates="nomination_events",
         secondary="team_participant_nomination_event",
+        cascade="all, delete",
+        passive_deletes=True
     )
 
     criterias: Mapped[list["Criteria"]] = relationship(
         "Criteria", 
         back_populates="nomination_event",
-        cascade="all, delete",
+        cascade="all, delete-orphan",
         passive_deletes=True
     )
 
@@ -75,7 +77,7 @@ class NominationEvent(Base):
     race_rounds: Mapped[list["RaceRound"]] = relationship(
         "RaceRound", 
         back_populates="nomination_event",
-        cascade="all, delete",
+        cascade="all, delete-orphan",
         passive_deletes=True
     )
 

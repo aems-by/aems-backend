@@ -254,7 +254,7 @@ def get_events_judged_nominations_db(
     db: Session, event_db: Event, user_id: int
 ) -> list:
     nominations_db = (
-        db.query(NominationEvent, Nomination.name)
+        db.query(NominationEvent, Nomination)
         .join(Nomination, Nomination.id == NominationEvent.nomination_id)
         .filter(
             NominationEvent.event_id == event_db.id,

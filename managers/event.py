@@ -76,8 +76,14 @@ class EventManager:
 
         event_schema = EventGetSchema.from_orm(event_db)
         nominations_schema = [
-            NominationGetSchema(id=nomination_event.id, name=nomination_name)
-            for nomination_event, nomination_name in nominations_db
+            NominationGetSchema(
+                    id=nomination.id, 
+                    name=nomination.name,
+                    reglament=nomination_event.reglament,
+                    participant_count=len(nomination_event.team_participants),
+                    kind=nomination_event.type
+                )
+            for nomination_event, nomination in nominations_db
         ]
 
         return EventWithNominationsSchema(
@@ -273,7 +279,7 @@ class EventManager:
             )
 
     def raise_exception_if_not_owner_or_admin(self, event_db: Event, user_id: int, role: str):
-        if user_id != event_db.owner_id or role != "admin":
+        if user_id != event_db.owner_id and role != "admin":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__user_has_no_access}

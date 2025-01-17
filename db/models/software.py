@@ -25,6 +25,6 @@ class Software(Base):
         "TeamParticipantNominationEvent",
         back_populates="softwares",
         secondary="team_participants_nomination_event_software",
-        cascade="all, delete",
-        passive_deletes=True
+        cascade="all, delete-orphan",
+        single_parent=True
     )

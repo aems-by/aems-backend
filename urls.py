@@ -75,6 +75,11 @@ class URLs(Enum):
 
     get_nomination_event_protocol = "/get_nomination_event_protocol"
 
+    add_criteria_to_existing_nomination = "/add_criteria"
+    delete_criteria_from_nomination = "/delete_criteria_from_nomination"
+    
+    edit_number_of_race_rounds = "/edit_number_of_race_rounds"
+
     # nomination_event_judge
     nomination_evnet_judge = "/api/nomination_event_judge"
     nomination_event_judge_tags = ["nomination_event_judge"]

@@ -1,4 +1,5 @@
 from typing import Annotated
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 
 from fastapi import APIRouter, Depends, Query, Body
 from sqlalchemy.orm import Session
@@ -95,6 +96,51 @@ async def update_nomination_event_info_by_nomination_event_id(
     service = NominationEventService(db)
     return service.update_nomination_event_info(
         response, token, event_id, nomination_id, nomination_event_update_data
+    )
+
+
+@nomination_event.patch(URLs.add_criteria_to_existing_nomination.value)
+async def add_criterias_to_existing_nomination(
+    response: Response,
+    nomination_id: Annotated[int, Query()],
+    event_id: Annotated[int, Query()],
+    criterias: list[CriteriaCreateSchema],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.add_criterias_to_existing_nomination(
+        response, token, nomination_id, event_id, criterias
+    )
+
+
+@nomination_event.delete(URLs.delete_criteria_from_nomination.value)
+async def delete_criteria_from_nomination(
+    response: Response,
+    nomination_id: Annotated[int, Query()],
+    event_id: Annotated[int, Query()],
+    criteria_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.delete_criteria_from_nomination(
+        response, token, nomination_id, event_id, criteria_id
+    )
+
+
+@nomination_event.patch(URLs.edit_number_of_race_rounds.value)
+async def edit_number_of_race_rounds(
+    response: Response,
+    nomination_id: Annotated[int, Query()],
+    event_id: Annotated[int, Query()],
+    race_rounds_num: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.edit_number_of_race_rounds(
+        response, token, nomination_id, event_id, race_rounds_num
     )
 
 
