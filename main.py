@@ -1,13 +1,20 @@
 import logging
 import os
 from contextlib import asynccontextmanager
-
+import time
+import traceback
+from starlette.concurrency import iterate_in_threadpool
+from fastapi import HTTPException
+from starlette import status
 from starlette.staticfiles import StaticFiles
 
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+
+from generated_code.generate_helper import generate_request
 
 from config import get_settings
 from db import database
@@ -62,7 +69,9 @@ from db.models.team_participant_nomination_event_software import (
 )
 from db.models.token import Token
 from db.models.user import User
-
+from db.models.requests import Request
+from db.models.responses import Response
+from db.database import SessionLocal
 
 settings = get_settings()
 
@@ -93,7 +102,61 @@ app.add_middleware(
 
 @app.get("/")
 async def main():
+    print(test)
     return {"message": "hello world test"}
+
+
+@app.middleware("http")
+async def logging_middleware(request: Request, call_next):
+    if "no_logging" in request.headers:
+        response = await call_next(request)
+        return response
+    with SessionLocal() as db:
+        request_log: Request = Request(
+            timestamp=str(time.time()),
+            url=str(request.url),
+            method=request.method,
+            headers=str(request.headers.raw),
+            query_params=str(request.query_params),
+            path_params=str(Request.path_params),
+            body=str(await request.body()),
+        )
+        db.add(request_log)
+        db.commit()
+
+        traceback_: str = ''
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            traceback_: str = ''.join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        finally:
+            response_body = ''
+            status_code = ''
+            try:
+                response_body = [chunk async for chunk in response.body_iterator]
+                response.body_iterator = iterate_in_threadpool(iter(response_body))
+                response_body = response_body[0].decode()
+                status_code = str(response.status_code)
+
+            except Exception as e:
+                response_body = 'no body (INTERNAL SERVER ERROR)'
+                status_code="500"
+            response_log: Response = Response(
+                timestamp=str(time.time()),
+                status=status_code,
+                body=response_body,
+                traceback=traceback_
+            )
+            db.add(response_log)
+            db.commit()
+
+            request_log.response = response_log
+            request_log.response_id = response_log.id
+            request_log.filename = generate_request(request_log)
+            db.add(request_log)
+            db.commit()
+
+            return response
 
 
 app.include_router(auth)
@@ -124,5 +187,6 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 
 if __name__ == "__main__":
+    # uvicorn.run(app, host="0.0.0.0", port=8000)
     os.system("alembic upgrade head")
     os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")

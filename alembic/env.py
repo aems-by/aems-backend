@@ -34,6 +34,8 @@ from db.models.team_participant_nomination_event_software import (
 )
 from db.models.token import Token
 from db.models.user import User
+from db.models.requests import Request
+from db.models.responses import Response
 
 from db.database import Base
 
