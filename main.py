@@ -159,7 +159,7 @@ async def logging_middleware(request: Request, call_next):
             db.commit()
 
             if status_code == "500":
-                await send_message_to_telegram(f"АШЫБКА 500 АХТУНГ\nerror_id :: f{str(request_log.id)}\nurl :: f{str(request_log.url)}filename :: f{str(request_log.filename)}")
+                await send_message_to_telegram(f"ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\nerror_id :: f{str(request_log.id)}\nurl :: f{str(request_log.url)}filename :: f{str(request_log.filename)}")
 
             return response
 
