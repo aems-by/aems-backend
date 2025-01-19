@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -13,6 +14,7 @@ from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+from telegram_bot.bot import send_message_to_telegram
 
 from generated_code.generate_helper import generate_request
 
@@ -156,6 +158,9 @@ async def logging_middleware(request: Request, call_next):
             db.add(request_log)
             db.commit()
 
+            if status_code == "500":
+                await send_message_to_telegram(f"АШЫБКА 500 АХТУНГ\nerror_id :: f{str(request_log.id)}\nurl :: f{str(request_log.url)}filename :: f{str(request_log.filename)}")
+
             return response
 
 
@@ -188,5 +193,8 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 if __name__ == "__main__":
     # uvicorn.run(app, host="0.0.0.0", port=8000)
+
     os.system("alembic upgrade head")
     os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
+    asyncio.run(send_message_to_telegram("server has been launched"))
+
