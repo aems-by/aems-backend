@@ -104,7 +104,6 @@ app.add_middleware(
 
 @app.get("/")
 async def main():
-    print(test)
     return {"message": "hello world test"}
 
 
@@ -159,7 +158,13 @@ async def logging_middleware(request: Request, call_next):
             db.commit()
 
             if status_code == "500":
-                await send_message_to_telegram(f"ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\nerror_id :: {str(request_log.id)}\nurl :: {str(request_log.url)}\nfilename :: {str(request_log.filename)}")
+                title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
+                request_id = f"request_id :: {str(request_log.id)}\n" 
+                url = f"url :: {str(request_log.url)}\n"
+                method = f"method :: {str(request_log.method)}\n"
+                filename = f"filename :: {str(request_log.filename)}\n"
+
+                await send_message_to_telegram(f"{title}{request_id}{url}{method}{filename}")
 
             return response
 
