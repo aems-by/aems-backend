@@ -83,30 +83,17 @@ class NominationEventService:
             offset, limit, decoded_token.user_id
         )
 
-    def add_criterias_to_existing_nomination(
-        self, response: Response, token: str, nomination_id: int, event_id: int, new_criterias: list[CriteriaCreateSchema]
+    def update_criteria_in_nomination(
+            self, response: Response, token: str, nomination_id: int, event_id: int,
+            criteria: list[CriteriaCreateSchema]
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
             event_id, nomination_id, decoded_token.user_id
         )
 
-        self.__nomination_event_manager.add_criteria_to_existing_nomination(
-            nomination_event_db, new_criterias
-        )
-
-        return {"message": self.__nomination_event_updated_message}    
-
-    def delete_criteria_from_nomination(
-        self, response: Response, token: str, nomination_id: int, event_id: int, criteria_id: int
-    ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
-            event_id, nomination_id, decoded_token.user_id
-        )
-
-        self.__nomination_event_manager.delete_criteria_from_nomination(
-            nomination_event_db, criteria_id
+        self.__nomination_event_manager.update_criteria_in_nomination(
+            nomination_event_db, criteria
         )
 
         return {"message": self.__nomination_event_updated_message}

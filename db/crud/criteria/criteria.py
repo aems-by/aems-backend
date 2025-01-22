@@ -14,6 +14,7 @@ from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.criteria.criteria_get import CriteriaGetSchema
 from db.schemas.criteria.criteria_team_get import CriteriaTeamGetSchema
 
@@ -197,4 +198,12 @@ def delete_criteria_from_nomination_db(
     db: Session, criteria_db: Criteria
 ):
     db.delete(criteria_db)
+    db.commit()
+
+
+def update_criteria_in_db(
+    db: Session, criteria_db: Criteria, criteria: CriteriaCreateSchema
+):
+    criteria_db.name = criteria.name
+    criteria_db.max_score = criteria.max_score
     db.commit()

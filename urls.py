@@ -75,8 +75,7 @@ class URLs(Enum):
 
     get_nomination_event_protocol = "/get_nomination_event_protocol"
 
-    add_criteria_to_existing_nomination = "/add_criteria"
-    delete_criteria_from_nomination = "/delete_criteria_from_nomination"
+    update_criteria_in_nomination = "/update_criteria"
     
     edit_number_of_race_rounds = "/edit_number_of_race_rounds"
 

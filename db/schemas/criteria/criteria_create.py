@@ -2,6 +2,7 @@ from pydantic import BaseModel, field_validator, ConfigDict
 
 
 class CriteriaCreateSchema(BaseModel):
+    id: int | None = None
     name: str
     max_score: int
 

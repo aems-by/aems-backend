@@ -99,33 +99,18 @@ async def update_nomination_event_info_by_nomination_event_id(
     )
 
 
-@nomination_event.patch(URLs.add_criteria_to_existing_nomination.value)
-async def add_criterias_to_existing_nomination(
+@nomination_event.patch(URLs.update_criteria_in_nomination.value)
+async def update_criteria_in_nomination(
     response: Response,
     nomination_id: Annotated[int, Query()],
     event_id: Annotated[int, Query()],
-    criterias: list[CriteriaCreateSchema],
+    criteria: list[CriteriaCreateSchema],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.add_criterias_to_existing_nomination(
-        response, token, nomination_id, event_id, criterias
-    )
-
-
-@nomination_event.delete(URLs.delete_criteria_from_nomination.value)
-async def delete_criteria_from_nomination(
-    response: Response,
-    nomination_id: Annotated[int, Query()],
-    event_id: Annotated[int, Query()],
-    criteria_id: Annotated[int, Query()],
-    token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
-):
-    service = NominationEventService(db)
-    return service.delete_criteria_from_nomination(
-        response, token, nomination_id, event_id, criteria_id
+    return service.update_criteria_in_nomination(
+        response, token, nomination_id, event_id, criteria
     )
 
 

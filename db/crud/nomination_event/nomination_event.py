@@ -179,9 +179,9 @@ def append_nomination_for_event_olympic_db(
 
 
 def add_criteria_to_existing_nomination_db(
-    db: Session, nomination_event: NominationEvent, criterias: list[Criteria]
+    db: Session, nomination_event: NominationEvent, criteria: list[Criteria]
 ):
-    nomination_event.criterias.extend(criterias)
+    nomination_event.criterias.append(criteria)
     db.commit()
 
 
