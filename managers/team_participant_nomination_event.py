@@ -7,7 +7,7 @@ from db.crud.team_participant_nomination_event.team_participant_nomination_event
     append_team_participant_nomination_event_db,
     update_team_participant_nomination_event_db,
     delete_team_participant_nomination_event_db,
-    refresh_db, append_db,
+    refresh_db, append_db, get_team_participant_nomination_event_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -22,6 +22,8 @@ from db.schemas.team_nomination_event.update_team_participant_nomination_event i
 from db.schemas.team_participant_nomination_event.append_teams_participants_nomination_event import (
     TeamParticipantNominationEventAppendSchema,
 )
+from db.schemas.team_participant_nomination_event.team_participant_nomination_event import \
+    TeamParticipantNominationEventGetSchema
 from db.schemas.user.user_role import UserRole
 from managers.nomination_event import NominationEventManager
 from managers.participant import ParticipantManager
@@ -46,6 +48,14 @@ class TeamParticipantNominationEventManager:
         )
         self.__user_is_not_creator_or_judge = "user is not participant creator or judge"
         self.__team_name_already_in_the_event = "team name already in nomination event"
+
+    def get_team_participant_nomination_event(
+        self,
+        nomination_event_db: type(NominationEvent)
+    ) -> list[TeamParticipantNominationEventGetSchema]:
+        return get_team_participant_nomination_event_db(
+            self.__db, nomination_event_db
+        )
 
     def append_team_participant_nomination_event(
         self,

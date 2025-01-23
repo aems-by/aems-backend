@@ -1,4 +1,4 @@
-from typing import cast
+from typing import cast, List
 
 from sqlalchemy import and_, delete
 from sqlalchemy.orm import Session
@@ -23,6 +23,48 @@ from db.schemas.team_nomination_event.update_team_participant_nomination_event i
 from db.schemas.team_participant_nomination_event.append_teams_participants_nomination_event import (
     TeamParticipantNominationEventAppendSchema,
 )
+from db.schemas.team_participant_nomination_event.team_participant_nomination_event import \
+    TeamParticipantNominationEventGetSchema
+
+
+def get_team_participant_nomination_event_db(
+        db: Session, nomination_event_db: NominationEvent
+) -> List[TeamParticipantNominationEventGetSchema]:
+    query = (
+        db.query(
+            TeamParticipantNominationEvent,
+            Equipment.equipment.label("equipment_label"),
+            Software.software.label("software_label"),
+        )
+        .join(TeamParticipantNominationEvent.equipments, isouter=True)
+        .join(TeamParticipantNominationEvent.softwares, isouter=True)
+        .filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id)
+    )
+
+    results = {}
+    for row in query:
+        event = row.TeamParticipantNominationEvent
+
+        if event.id not in results:
+            results[event.id] = TeamParticipantNominationEventGetSchema(
+                id=event.id,
+                team_participant_id=event.team_participant_id,
+                nomination_event_id=event.nomination_event_id,
+                supervisor_first_name=event.supervisor_first_name,
+                supervisor_second_name=event.supervisor_second_name,
+                supervisor_third_name=event.supervisor_third_name,
+                educational_institution=event.educational_institution,
+                additional_educational_institution=event.additional_educational_institution,
+                softwares=[],
+                equipments=[],
+            )
+
+        if row.software_label:
+            results[event.id].softwares.append(row.software_label)
+        if row.equipment_label:
+            results[event.id].equipments.append(row.equipment_label)
+
+    return list(results.values())
 
 
 def append_team_participant_nomination_event_db(
