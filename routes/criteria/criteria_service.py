@@ -38,9 +38,7 @@ class CriteriaService:
     ):
         nomination_event = nomination_event.to_nomination_event_schema()
         event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_event_nomination_nomination_event(
-                nomination_event
-            )
+            self.__retriever.get_event_nomination_nomination_event(nomination_event)
         )
         return self.__criteria_manager.get_nomination_event_criterias(
             nomination_event_db
@@ -112,7 +110,7 @@ class CriteriaService:
         self,
         response: Response,
         token: str,
-        nomination_event_criterias: list[CriteriaSetResultSchema]
+        nomination_event_criterias: list[CriteriaSetResultSchema],
     ):
         for nomination_event_criteria in nomination_event_criterias:
             self.set_nomination_event_teams_criteria_result(

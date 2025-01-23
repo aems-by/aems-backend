@@ -77,7 +77,7 @@ class URLs(Enum):
 
     add_criteria_to_existing_nomination = "/add_criteria"
     delete_criteria_from_nomination = "/delete_criteria_from_nomination"
-    
+
     edit_number_of_race_rounds = "/edit_number_of_race_rounds"
 
     # nomination_event_judge
@@ -181,4 +181,3 @@ class URLs(Enum):
     send_judge_added_notice = "/send_judge_added_notice"
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
-

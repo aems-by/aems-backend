@@ -70,25 +70,22 @@ class EventManager:
     def get_all_events_judged_nominations(
         self, event_db: Event, user_id: int
     ) -> list[EventWithNominationsSchema]:
-        nominations_db = get_events_judged_nominations_db(
-            self.__db, event_db, user_id
-        )
+        nominations_db = get_events_judged_nominations_db(self.__db, event_db, user_id)
 
         event_schema = EventGetSchema.from_orm(event_db)
         nominations_schema = [
             NominationGetSchema(
-                    id=nomination.id, 
-                    name=nomination.name,
-                    reglament=nomination_event.reglament,
-                    participant_count=len(nomination_event.team_participants),
-                    kind=nomination_event.type
-                )
+                id=nomination.id,
+                name=nomination.name,
+                reglament=nomination_event.reglament,
+                participant_count=len(nomination_event.team_participants),
+                kind=nomination_event.type,
+            )
             for nomination_event, nomination in nominations_db
         ]
 
         return EventWithNominationsSchema(
-            event=event_schema,
-            nominations=nominations_schema
+            event=event_schema, nominations=nominations_schema
         )
 
     def get_events_with_nominations_by_owner(
@@ -261,14 +258,12 @@ class EventManager:
                 detail={"error": self.__wrong_event_owner_error},
             )
 
-    def raise_exception_if_user_not_judge_or_owner(
-        self, event_db: Event, user_id: int
-    ):
+    def raise_exception_if_user_not_judge_or_owner(self, event_db: Event, user_id: int):
         is_judge = check_if_user_judge_in_event_db(self.__db, event_db.id, user_id)
         if not is_judge and event_db.owner_id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__user_not_owner_or_judge}
+                detail={"error": self.__user_not_owner_or_judge},
             )
 
     def raise_exception_if_name_taken(self, event_db: Event | None):
@@ -278,11 +273,13 @@ class EventManager:
                 detail={"error": self.__event_name_taken_error},
             )
 
-    def raise_exception_if_not_owner_or_admin(self, event_db: Event, user_id: int, role: str):
+    def raise_exception_if_not_owner_or_admin(
+        self, event_db: Event, user_id: int, role: str
+    ):
         if user_id != event_db.owner_id and role != "admin":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__user_has_no_access}
+                detail={"error": self.__user_has_no_access},
             )
 
     def get_event_with_nominations_and_team_participants(
@@ -298,19 +295,17 @@ class EventManager:
     def get_event_teams_not_related(
         self, event_db: type(Event), offset: int, limit: int, user_id: int
     ):
-        return get_event_teams_not_related_db(self.__db, event_db, offset, limit, user_id)
+        return get_event_teams_not_related_db(
+            self.__db, event_db, offset, limit, user_id
+        )
 
     def group_event_with_nominations_by_date(
         self, events_nominations: list[EventWithNominationsSchema], date: str
     ):
         if date is None:
-            date = datetime.datetime.now().isoformat() + 'Z'
+            date = datetime.datetime.now().isoformat() + "Z"
 
-        categorized_events = {
-            "past": [],
-            "future": [],
-            "on_date": []
-        }
+        categorized_events = {"past": [], "future": [], "on_date": []}
 
         for event_nomination in events_nominations:
             if event_nomination.event.holding_finish_date < date:
@@ -318,21 +313,25 @@ class EventManager:
             elif event_nomination.event.holding_start_date > date:
                 categorized_events["future"].append(event_nomination)
 
-            if date \
-               and event_nomination.event.holding_start_date <= date <= event_nomination.event.holding_finish_date:
+            if (
+                date
+                and event_nomination.event.holding_start_date
+                <= date
+                <= event_nomination.event.holding_finish_date
+            ):
                 categorized_events["on_date"].append(event_nomination)
 
         categorized_events["past"] = sorted(
             categorized_events["past"],
-            key=lambda x: (x.event.holding_finish_date, x.event.name)
+            key=lambda x: (x.event.holding_finish_date, x.event.name),
         )
         categorized_events["future"] = sorted(
             categorized_events["future"],
-            key=lambda x: (x.event.holding_start_date, x.event.name)
+            key=lambda x: (x.event.holding_start_date, x.event.name),
         )
         categorized_events["on_date"] = sorted(
             categorized_events["on_date"],
-            key=lambda x: (x.event.holding_start_date, x.event.name)
+            key=lambda x: (x.event.holding_start_date, x.event.name),
         )
 
         return categorized_events

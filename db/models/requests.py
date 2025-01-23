@@ -23,5 +23,6 @@ class Request(Base):
 
     filename: str = Column(String)
 
-    response: Mapped["Response"] = relationship("Response", uselist=False, backref="requests")
-
+    response: Mapped["Response"] = relationship(
+        "Response", uselist=False, backref="requests"
+    )

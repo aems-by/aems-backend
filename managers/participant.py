@@ -10,7 +10,8 @@ from db.crud.participant.participant import (
     hide_participant_db,
     update_participant_db,
     get_participant_by_id_db,
-    get_participant_stats_db, get_participant_by_name_db,
+    get_participant_stats_db,
+    get_participant_by_name_db,
 )
 from db.models.participant import Participant
 from db.models.user import User
@@ -67,7 +68,7 @@ class ParticipantManager:
         if not participant_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": self.__participant_not_found_error}
+                detail={"error": self.__participant_not_found_error},
             )
         return participant_db
 
@@ -84,7 +85,11 @@ class ParticipantManager:
         return participants
 
     def create(
-        self, participant: ParticipantCreateSchema, creator_id, photo: UploadFile, background_tasks: BackgroundTasks
+        self,
+        participant: ParticipantCreateSchema,
+        creator_id,
+        photo: UploadFile,
+        background_tasks: BackgroundTasks,
     ):
         participant_db = get_participant_by_email_db(self.__db, participant.email)
         if participant_db:
@@ -110,7 +115,7 @@ class ParticipantManager:
         participant_db: type(Participant),
         participant_data: ParticipantUpdateSchema,
         photo: UploadFile,
-        background_tasks: BackgroundTasks
+        background_tasks: BackgroundTasks,
     ):
         photo_path = self.__save_photo(photo, background_tasks)
         update_participant_db(self.__db, participant_db, participant_data, photo_path)

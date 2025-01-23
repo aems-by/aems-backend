@@ -26,14 +26,9 @@ class Group(Base):
     )
 
     teams: Mapped[list["Team"]] = relationship(
-        "Team", 
-        back_populates="groups", 
-        secondary="group_team"
+        "Team", back_populates="groups", secondary="group_team"
     )
 
     matches: Mapped[list["Match"]] = relationship(
-        "Match", 
-        back_populates="group",
-        cascade="all, delete",
-        passive_deletes=True
+        "Match", back_populates="group", cascade="all, delete", passive_deletes=True
     )

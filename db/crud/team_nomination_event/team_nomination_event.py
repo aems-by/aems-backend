@@ -37,10 +37,11 @@ def get_nomination_event_teams_db(
     db: Session, nomination_event_db: type(NominationEvent)
 ):
     team_ids = set(get_nomination_event_teams_ids_db(db, nomination_event_db))
-    teams_db = db.query(Team).filter(
-        Team.id.in_(team_ids),
-        not_(Team.name.ilike("%default_team%"))
-    ).all()
+    teams_db = (
+        db.query(Team)
+        .filter(Team.id.in_(team_ids), not_(Team.name.ilike("%default_team%")))
+        .all()
+    )
     return teams_db
 
 
@@ -53,10 +54,7 @@ def get_nomination_event_team_by_name_db(
         db.query(Team)
         .join(TeamParticipant)
         .filter(
-            and_(
-                TeamParticipant.id.in_(team_participant_ids),
-                Team.name == team_name
-            )
+            and_(TeamParticipant.id.in_(team_participant_ids), Team.name == team_name)
         )
         .first()
     )

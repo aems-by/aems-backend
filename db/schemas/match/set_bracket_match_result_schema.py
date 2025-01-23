@@ -1,6 +1,8 @@
 from pydantic import BaseModel, EmailStr
 
-from db.schemas.nomination_event.olympyc_nomination_event import OlympicNominationEventSchema
+from db.schemas.nomination_event.olympyc_nomination_event import (
+    OlympicNominationEventSchema,
+)
 from db.schemas.team.team_get import TeamGetSchema
 
 

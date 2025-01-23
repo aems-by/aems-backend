@@ -4,7 +4,8 @@ from starlette import status
 
 from db.crud.criteria.criteria import start_criteria_stage_db, finish_criteria_stage_db
 from db.crud.nomination_event.nomination_event import (
-    close_registration_nomination_event_db, start_tournament
+    close_registration_nomination_event_db,
+    start_tournament,
 )
 from db.crud.race_round.race_round import start_time_stage_db, finish_time_stage_db
 from db.crud.team.team import team_check_existence_in_tournament_db
@@ -15,7 +16,9 @@ from db.crud.tournament.tournaments import (
     finish_group_stage_db,
     start_play_off_tournament_db,
     finish_play_off_stage_db,
-    start_group_stage_db, is_all_bracket_matches_finished_db, is_all_group_matches_finished_db,
+    start_group_stage_db,
+    is_all_bracket_matches_finished_db,
+    is_all_group_matches_finished_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.schemas.team.team import TeamSchema
@@ -171,7 +174,7 @@ class TournamentManager:
         if team_count < 3:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__team_count_wrong_error}
+                detail={"error": self.__team_count_wrong_error},
             )
 
     def raise_exception_if_not_all_rounds_finished(
@@ -202,14 +205,17 @@ class TournamentManager:
         if not group_matches_finished:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__not_all_matches_finished_error}
+                detail={"error": self.__not_all_matches_finished_error},
             )
 
-    def raise_exception_if_not_all_bracket_matches_finished(self, nomination_event_db: type(NominationEvent)):
-        bracket_matches_finished = is_all_bracket_matches_finished_db(nomination_event_db)
+    def raise_exception_if_not_all_bracket_matches_finished(
+        self, nomination_event_db: type(NominationEvent)
+    ):
+        bracket_matches_finished = is_all_bracket_matches_finished_db(
+            nomination_event_db
+        )
         if not bracket_matches_finished:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__not_all_matches_finished_error}
+                detail={"error": self.__not_all_matches_finished_error},
             )
-

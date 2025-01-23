@@ -127,14 +127,16 @@ async def logging_middleware(request: Request, call_next):
         db.add(request_log)
         db.commit()
 
-        traceback_: str = ''
+        traceback_: str = ""
         try:
             response = await call_next(request)
         except Exception as exc:
-            traceback_: str = ''.join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+            traceback_: str = "".join(
+                traceback.format_exception(type(exc), exc, exc.__traceback__)
+            )
         finally:
-            response_body = ''
-            status_code = ''
+            response_body = ""
+            status_code = ""
             try:
                 response_body = [chunk async for chunk in response.body_iterator]
                 response.body_iterator = iterate_in_threadpool(iter(response_body))
@@ -142,13 +144,13 @@ async def logging_middleware(request: Request, call_next):
                 status_code = str(response.status_code)
 
             except Exception as e:
-                response_body = 'no body (INTERNAL SERVER ERROR)'
-                status_code="500"
+                response_body = "no body (INTERNAL SERVER ERROR)"
+                status_code = "500"
             response_log: Response = Response(
                 timestamp=str(time.time()),
                 status=status_code,
                 body=response_body,
-                traceback=traceback_
+                traceback=traceback_,
             )
             db.add(response_log)
             db.commit()
@@ -161,12 +163,12 @@ async def logging_middleware(request: Request, call_next):
 
             if status_code == "500":
                 title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
-                request_id = f"request_id :: {str(request_log.id)}\n" 
+                request_id = f"request_id :: {str(request_log.id)}\n"
                 url = f"url :: {str(request_log.url)}\n"
                 method = f"method :: {str(request_log.method)}\n"
                 filename = f"filename :: {str(request_log.filename)}\n"
 
-                await send_message_to_telegram(f"{title}{request_id}{url}{method}{filename}")
+                # await send_message_to_telegram(f"{title}{request_id}{url}{method}{filename}")
 
             return response
 
@@ -199,8 +201,7 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 
 if __name__ == "__main__":
-    # uvicorn.run(app, host="0.0.0.0", port=8000)
+    # uvicorn.run(app, host="127.0.0.1", port=8000)
     asyncio.run(send_message_to_telegram("server has been launched"))
     os.system("alembic upgrade head")
     os.system("uvicorn main:app --host 0.0.0.0 --port 8000")
-

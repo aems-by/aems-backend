@@ -92,8 +92,13 @@ class TeamManager:
         if participant_db:
             return f"default_team_{participant_db.email}"
 
-    def get_teams_ids_of_nomination_event(self, nomination_event_db: type(NominationEvent)):
-        return {team_participant_db.team_id for team_participant_db in nomination_event_db.team_participants}
+    def get_teams_ids_of_nomination_event(
+        self, nomination_event_db: type(NominationEvent)
+    ):
+        return {
+            team_participant_db.team_id
+            for team_participant_db in nomination_event_db.team_participants
+        }
 
     def get_by_id_and_owner_id(self, team_id: int, owner_id: int = None):
         team_db = get_team_by_id_db(self.__db, team_id)

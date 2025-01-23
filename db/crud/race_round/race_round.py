@@ -89,31 +89,37 @@ def get_race_rounds_full_info_db(
     data = []
     date_format = "%M:%S.%f"
     zero_time = datetime.strptime("0:0.0", date_format)
-    
+
     for team_db in teams_db:
         best_attempt = min(
             result.get(team_db.name)["race_rounds"],
             key=lambda r: (
                 parsed_result
-                if r.result and (parsed_result := datetime.strptime(r.result, date_format)) > zero_time
+                if r.result
+                and (parsed_result := datetime.strptime(r.result, date_format))
+                > zero_time
                 else datetime.max
             ),
         )
 
         if best_attempt.result is None:
             best_attempt = None
-        
+
         data.append(
             {
                 "team_data": {
                     "team_name": team_db.name,
                     "team_id": team_db.id,
                 },
-                "participants": [{
-                    "first_name": participant.first_name,
-                    "second_name": participant.second_name,
-                    "third_name": participant.third_name,
-                } for participant in participants_db if participant in team_db.participants],
+                "participants": [
+                    {
+                        "first_name": participant.first_name,
+                        "second_name": participant.second_name,
+                        "third_name": participant.third_name,
+                    }
+                    for participant in participants_db
+                    if participant in team_db.participants
+                ],
                 "attempts": sorted(
                     result.get(team_db.name)["race_rounds"], key=lambda x: x.id
                 ),

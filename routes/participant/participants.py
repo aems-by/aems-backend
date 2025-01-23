@@ -33,7 +33,7 @@ async def get_participant_stats(
     response: Response,
     participant_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     service = ParticipantsService(db)
     return service.get_participant_stats(response, token, participant_id)
@@ -72,7 +72,7 @@ async def update_participant(
     background_tasks: BackgroundTasks,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
-    photo: UploadFile = None
+    photo: UploadFile = None,
 ):
     service = ParticipantsService(db)
     return service.update(response, token, participant_data, photo, background_tasks)

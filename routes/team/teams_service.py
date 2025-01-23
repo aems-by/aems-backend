@@ -44,7 +44,9 @@ class TeamsService:
         decoded_token = self.__token_manager.decode_token(token, response)
         if decoded_token.role == UserRole.admin:
             decoded_token.user_id = None
-        return self.__team_manager.get_by_id_and_owner_id(team_id, decoded_token.user_id)
+        return self.__team_manager.get_by_id_and_owner_id(
+            team_id, decoded_token.user_id
+        )
 
     def list_by_owner(
         self, response: Response, token: str, offset: int, limit: int

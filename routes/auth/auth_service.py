@@ -40,10 +40,10 @@ class AuthService:
 
     def login_by_token(self, response: Response, token: str) -> dict[str, str]:
         reset_token_manager = ResetTokenManager(self.__db)
-        
+
         user_id, token_id = reset_token_manager.validate_reset_token(token)
         user = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
-        
+
         self.__create_jwt(response, user_id, user.role)
         reset_token_manager.delete_users_token(user_id)
 
@@ -60,16 +60,25 @@ class AuthService:
         self.__token_manager.decode_token(token, response)
         return {"message": self.__authenticated}
 
-    def reset_password(self, reset_token: str, new_password: str, new_password_retyped: str):
+    def reset_password(
+        self, reset_token: str, new_password: str, new_password_retyped: str
+    ):
         reset_token_manager = ResetTokenManager(self.__db)
         user_id, token_id = reset_token_manager.validate_reset_token(reset_token)
 
-        self.__user_manager.create_new_password(user_id, new_password, new_password_retyped)
-        
+        self.__user_manager.create_new_password(
+            user_id, new_password, new_password_retyped
+        )
+
         reset_token_manager.delete_users_token(user_id)
         return {"message": self.__password_reset}
 
-    def __create_jwt(self, response: Response, user_id: int, user_role: str, ):
+    def __create_jwt(
+        self,
+        response: Response,
+        user_id: int,
+        user_role: str,
+    ):
         token = self.__token_manager.generate_token(user_id, user_role)
         expires = datetime.utcnow() + timedelta(
             days=settings.jwt_token_expiration_time_days + 1
@@ -82,4 +91,3 @@ class AuthService:
             secure=False,
             expires=expires.strftime("%a, %d %b %Y %H:%M:%S GMT"),
         )
-

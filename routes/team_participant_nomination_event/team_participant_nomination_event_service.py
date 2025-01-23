@@ -143,9 +143,7 @@ class TeamParticipantNominationEventService:
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response,
-                token,
-                nomination_event
+                response, token, nomination_event
             )
         )
 

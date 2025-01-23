@@ -18,4 +18,4 @@ class Response(Base):
     body: str = Column(String)
     traceback: str = Column(String)
 
-    request_id: int = Column(Integer, ForeignKey('requests.id'))
+    request_id: int = Column(Integer, ForeignKey("requests.id"))

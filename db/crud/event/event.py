@@ -258,21 +258,23 @@ def get_events_judged_nominations_db(
         .join(Nomination, Nomination.id == NominationEvent.nomination_id)
         .filter(
             NominationEvent.event_id == event_db.id,
-            NominationEvent.judges.any(User.id == user_id)
+            NominationEvent.judges.any(User.id == user_id),
         )
         .all()
     )
-    
+
     return nominations_db
 
 
 def check_if_user_judge_in_event_db(db: Session, event_id: int, user_id: int):
-    return (db.query(
+    return (
+        db.query(
             exists().where(
                 NominationEvent.event_id == event_id,
-                NominationEvent.judges.any(User.id == user_id))
+                NominationEvent.judges.any(User.id == user_id),
             )
-        ).scalar()
+        )
+    ).scalar()
 
 
 def get_nomination_events_db_where_user_is_in_judge_command(db: Session, user_id: int):
@@ -512,7 +514,7 @@ def get_event_teams_not_related_db(
         .filter(
             not_(Team.name.ilike("%default_team%")),
             not_(Team.id.in_(related_teams_ids)),
-            Team.creator_id == user_id
+            Team.creator_id == user_id,
         )
         .offset(offset)
         .limit(limit)

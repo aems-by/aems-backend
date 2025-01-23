@@ -146,7 +146,11 @@ class NominationEventManager:
         )
 
     def teams_participants_by_nomination_event_id(
-        self, related: bool, nomination_event_db: type(NominationEvent), user_id: int, team_id: int = None
+        self,
+        related: bool,
+        nomination_event_db: type(NominationEvent),
+        user_id: int,
+        team_id: int = None,
     ):
         return teams_participants_by_nomination_event_id_db(
             self.__db, related, nomination_event_db, user_id, team_id
@@ -162,38 +166,36 @@ class NominationEventManager:
         )
 
     def get_nomination_event_protocol(
-        self,
-        nomination_db: type(Nomination),
-        event_db: type(Event)
+        self, nomination_db: type(Nomination), event_db: type(Event)
     ):
         protocol = Protocol(self.__db, nomination_db, event_db)
         return protocol.get_protocol()
 
     def add_criteria_to_existing_nomination(
-        self, nomination_event_db: NominationEvent, criterias: list[CriteriaCreateSchema]
+        self,
+        nomination_event_db: NominationEvent,
+        criterias: list[CriteriaCreateSchema],
     ):
-        criteria_objects = [
-            Criteria(**criteria.model_dump()) for criteria in criterias
-        ]
+        criteria_objects = [Criteria(**criteria.model_dump()) for criteria in criterias]
         add_criteria_to_existing_nomination_db(
             self.__db, nomination_event_db, criteria_objects
         )
-    
-    def delete_criteria_from_nomination(
-        self, criteria_id: int
-    ):
-        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
+
+    def delete_criteria_from_nomination(self, criteria_id: int):
+        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(
+            criteria_id
+        )
         delete_criteria_from_nomination_db(self.__db, criteria_db)
 
     def edit_number_of_race_rounds(
         self, nomination_event_db: NominationEvent, rounds_num: int
     ):
-        self.raise_exception_if_nomination_event_time_race_round_amount_invalid(rounds_num)
+        self.raise_exception_if_nomination_event_time_race_round_amount_invalid(
+            rounds_num
+        )
 
         nomination_event_db.race_round_amount = rounds_num
-        save_update_nomination_event_db(
-            self.__db, nomination_event_db
-        )
+        save_update_nomination_event_db(self.__db, nomination_event_db)
 
     def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)
@@ -294,16 +296,22 @@ class NominationEventManager:
                 detail={"error": self.__nomination_event_does_not_exist_error},
             )
 
-    def raise_exception_if_no_participants(self, nomination_event_db: type(NominationEvent)):
-        has_paricipants = check_if_nomination_has_participants_db(self.__db, nomination_event_db.id)
-        
+    def raise_exception_if_no_participants(
+        self, nomination_event_db: type(NominationEvent)
+    ):
+        has_paricipants = check_if_nomination_has_participants_db(
+            self.__db, nomination_event_db.id
+        )
+
         if not has_paricipants:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__no_participants_error}
+                detail={"error": self.__no_participants_error},
             )
 
-    def raise_exception_if_user_not_owner_or_judge(self, user_id: int, nomination_event_db: NominationEvent, event_db: Event):
+    def raise_exception_if_user_not_owner_or_judge(
+        self, user_id: int, nomination_event_db: NominationEvent, event_db: Event
+    ):
         judge_command_ids = get_judge_command_ids_db(nomination_event_db)
 
         if user_id not in judge_command_ids and event_db.owner_id != user_id:

@@ -7,7 +7,7 @@ from sqlalchemy.orm import relationship, Mapped
 from db.database import Base
 
 if TYPE_CHECKING:
-   from db.models.user import User
+    from db.models.user import User
 
 
 class ResetToken(Base):

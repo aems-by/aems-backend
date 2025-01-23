@@ -1,5 +1,11 @@
 from telegram import Update, Bot
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    filters,
+    ContextTypes,
+)
 import asyncio
 
 from config import get_settings
@@ -10,7 +16,6 @@ token: str = settings.telegram_bot_token
 bot_username: str = settings.telegram_bot_username
 
 
-
 async def send_message_to_telegram(message: str):
     try:
         bot = Bot(token=token)
@@ -18,5 +23,3 @@ async def send_message_to_telegram(message: str):
         # print("message sent")
     except Exception as e:
         print(e)
-
-
