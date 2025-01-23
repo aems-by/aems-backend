@@ -75,6 +75,8 @@ from db.models.requests import Request
 from db.models.responses import Response
 from db.database import SessionLocal
 
+from db.models.reset_token import ResetToken
+
 settings = get_settings()
 
 app = FastAPI()
@@ -200,5 +202,5 @@ if __name__ == "__main__":
     # uvicorn.run(app, host="0.0.0.0", port=8000)
     asyncio.run(send_message_to_telegram("server has been launched"))
     os.system("alembic upgrade head")
-    os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
+    os.system("uvicorn main:app --host 0.0.0.0 --port 8000")
 

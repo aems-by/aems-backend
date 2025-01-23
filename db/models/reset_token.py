@@ -11,12 +11,12 @@ if TYPE_CHECKING:
 
 
 class ResetToken(Base):
-    __tablename__ = "reset_token"
+   __tablename__ = "reset_token"
 
-    id: int = Column(Integer, primary_key=True, autoincrement=True)
+   id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    reset_token: str = Column(String, unique=True)
-    expiration_date: date = Column(Date, nullable=False)
+   reset_token: str = Column(String, unique=True)
+   expiration_date: date = Column(Date, nullable=False)
 
-    user_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-    user: Mapped["User"] = relationship("User", back_populates="reset_tokens")
+   user_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
+   user: Mapped["User"] = relationship("User", back_populates="reset_tokens")

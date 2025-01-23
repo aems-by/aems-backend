@@ -8,17 +8,17 @@ from alembic import context
 from db.database import SQLALCHEMY_DATABASE_URL
 
 from db.models.annotations import Annotation
-from db.models.bracket import Bracket
 from db.models.bracket_team import BracketTeam
-from db.models.criteria import Criteria
+from db.models.bracket import Bracket
 from db.models.criteria_team import CriteriaTeam
+from db.models.criteria import Criteria
 from db.models.equipment import Equipment
 from db.models.event import Event
-from db.models.group import Group
 from db.models.group_team import GroupTeam
+from db.models.group import Group
 from db.models.match import Match
-from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
+from db.models.nomination import Nomination
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.participant import Participant
 from db.models.race_round import RaceRound
@@ -36,6 +36,9 @@ from db.models.token import Token
 from db.models.user import User
 from db.models.requests import Request
 from db.models.responses import Response
+
+from db.models.reset_token import ResetToken
+
 
 from db.database import Base
 
