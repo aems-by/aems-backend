@@ -218,7 +218,7 @@ async def open_registration(
 async def get_nomination_event_protocol(
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
     return service.get_nomination_event_protocol(event_id, nomination_id)

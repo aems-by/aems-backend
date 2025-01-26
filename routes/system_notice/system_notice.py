@@ -6,7 +6,9 @@ from routes.system_notice.system_notice_service import SystemNoticeService
 from urls import URLs
 from fastapi import APIRouter, Depends, Response
 
-system_notice = APIRouter(prefix=URLs.system_notice_prefix.value, tags=URLs.system_notice_tag.value)
+system_notice = APIRouter(
+    prefix=URLs.system_notice_prefix.value, tags=URLs.system_notice_tag.value
+)
 
 
 @system_notice.post(URLs.send_user_registration_notice.value)
@@ -16,13 +18,17 @@ async def send_user_registration_notice(user_email: str, db: Session = Depends(g
 
 
 @system_notice.post(URLs.resend_registration_notice.value)
-async def regenerate_token(token: str, response: Response, db: Session = Depends(get_db)):
+async def regenerate_token(
+    token: str, response: Response, db: Session = Depends(get_db)
+):
     service = SystemNoticeService(db)
     return await service.regenerate_token(token, response)
 
 
 @system_notice.post(URLs.send_participant_registration_notice.value)
-async def send_participant_registration_notice(participant_email: str, user_full_name: str):
+async def send_participant_registration_notice(
+    participant_email: str, user_full_name: str
+):
     service = SystemNoticeService()
     return await service.send_participant_registration_notice(
         participant_email, user_full_name
@@ -31,7 +37,11 @@ async def send_participant_registration_notice(participant_email: str, user_full
 
 @system_notice.post(URLs.send_judge_added_notice.value)
 async def send_judge_added_notice(
-    judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, db: Session = Depends(get_db)
+    judges_ids: list[int],
+    user_full_name: str,
+    event_name: str,
+    event_id: int,
+    db: Session = Depends(get_db),
 ):
     service = SystemNoticeService(db)
     return await service.send_judge_added_notice(
@@ -40,17 +50,12 @@ async def send_judge_added_notice(
 
 
 @system_notice.post(URLs.send_password_changed_notice.value)
-async def send_user_password_changed_notice(
-    user_email: str
-):
+async def send_user_password_changed_notice(user_email: str):
     service = SystemNoticeService()
     return await service.send_user_password_changed_notice(user_email)
 
 
 @system_notice.post(URLs.send_reset_password_link.value)
-async def send_reset_password_link(
-    user_email: str,
-    db: Session = Depends(get_db)
-):
+async def send_reset_password_link(user_email: str, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
     return await service.send_reset_password_link(user_email)

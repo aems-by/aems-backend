@@ -54,5 +54,5 @@ class Event(Base):
         back_populates="events",
         secondary="nomination_event",
         cascade="all, delete",
-        passive_deletes=True
+        passive_deletes=True,
     )

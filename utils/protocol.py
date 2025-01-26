@@ -2,7 +2,9 @@ from sqlalchemy.orm import Session
 from starlette.responses import FileResponse
 
 from db.crud.criteria.criteria import get_nomination_event_criteria_results
-from db.crud.nomination_event.nomination_event import get_nomination_events_by_nomination_event_db
+from db.crud.nomination_event.nomination_event import (
+    get_nomination_events_by_nomination_event_db,
+)
 from db.crud.race_round.race_round import get_race_rounds_full_info_db
 from db.models.event import Event
 from db.models.nomination import Nomination
@@ -34,7 +36,10 @@ class Protocol:
         self.__column_header_key = "column"
 
     def get_protocol(self):
-        file_name = self.__final_protocol_name + f"{self.__event.name} - {self.__nomination.name}"
+        file_name = (
+            self.__final_protocol_name
+            + f"{self.__event.name} - {self.__nomination.name}"
+        )
         file_path = self.file_folder + file_name
 
         columns_num, html_data = self.__map_data()
@@ -43,7 +48,7 @@ class Protocol:
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
     def __map_data(self):
-        columns_num = 3     # 3 потому что колонки "Место", "Команда" и "Итоговый результат будут всегда
+        columns_num = 3  # 3 потому что колонки "Место", "Команда" и "Итоговый результат будут всегда
 
         nomination_event = get_nomination_events_by_nomination_event_db(
             self.__db, self.__event, self.__nomination
@@ -78,9 +83,10 @@ class Protocol:
         team_data_db = get_nomination_event_criteria_results(
             self.__db, nomination_event
         )
-        criteria_names = (
-            [criteria.criteria_name for criteria in team_data_db[self.__team_key][0]["criterias"]]
-        )
+        criteria_names = [
+            criteria.criteria_name
+            for criteria in team_data_db[self.__team_key][0]["criterias"]
+        ]
 
         nomination_event_type_info[self.__column_header_key] = criteria_names
         nomination_event_type_info.update(team_data_db)

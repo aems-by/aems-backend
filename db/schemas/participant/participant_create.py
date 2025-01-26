@@ -32,7 +32,5 @@ class ParticipantCreateSchema(BaseModel):
     @field_validator("email")
     def validate_email(cls, value: str):
         if not is_email(value, check_dns=True):
-            raise ValueError(
-                "Incorrect email format"
-            )
+            raise ValueError("Incorrect email format")
         return value

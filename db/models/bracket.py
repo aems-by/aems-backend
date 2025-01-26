@@ -27,14 +27,9 @@ class Bracket(Base):
     )
 
     teams: Mapped[list["Team"]] = relationship(
-        "Team", 
-        back_populates="brackets", 
-        secondary="bracket_team"
+        "Team", back_populates="brackets", secondary="bracket_team"
     )
 
     matches: Mapped[list["BracketMatch"]] = relationship(
-        "Match", 
-        back_populates="bracket",
-        cascade="all, delete",
-        passive_deletes=True
+        "Match", back_populates="bracket", cascade="all, delete", passive_deletes=True
     )

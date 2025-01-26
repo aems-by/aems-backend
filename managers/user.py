@@ -11,8 +11,8 @@ from db.crud.user.user import (
     get_judges_db,
     get_judges_by_ids_db,
     edit_profile_db,
-    edit_user_data_db, get_users_by_name_db,
-    get_judges_full_names_by_name_part_db
+    edit_user_data_db,
+    get_users_by_name_db,
 )
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
@@ -116,16 +116,17 @@ class UserManager:
         self, user_id: int, new_password: str, new_password_retyped: str
     ):
         new_password = self.__cypher_manager.decrypt_password(new_password)
-        new_password_retyped = self.__cypher_manager.decrypt_password(new_password_retyped)
+        new_password_retyped = self.__cypher_manager.decrypt_password(
+            new_password_retyped
+        )
 
         self.raise_exception_if_passwords_dont_match(new_password, new_password_retyped)
-        
+
         user_data = EditProfileSchema(
             new_password=new_password,
         )
 
         edit_profile_db(self.__db, user_data, user_id, True)
-
 
     def get_judges(self, offset: int, limit: int):
         judges_db = get_judges_db(self.__db, offset, limit)

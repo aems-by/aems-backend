@@ -149,11 +149,15 @@ def get_nomination_event_criteria_results(
                     "team_name": team_db.name,
                     "team_id": team_db.id,
                 },
-                "participants_data": [{
-                    "first_name": participant.first_name,
-                    "second_name": participant.second_name,
-                    "third_name": participant.third_name,
-                } for participant in participants_db if participant in team_db.participants],
+                "participants_data": [
+                    {
+                        "first_name": participant.first_name,
+                        "second_name": participant.second_name,
+                        "third_name": participant.third_name,
+                    }
+                    for participant in participants_db
+                    if participant in team_db.participants
+                ],
                 "criterias": [
                     CriteriaTeamGetSchema(
                         criteria_id=criteria_id_to_criteria_db[
@@ -194,9 +198,7 @@ def get_nomination_event_criteria_results(
     return {"team_data": total_data}
 
 
-def delete_criteria_from_nomination_db(
-    db: Session, criteria_db: Criteria
-):
+def delete_criteria_from_nomination_db(db: Session, criteria_db: Criteria):
     db.delete(criteria_db)
     db.commit()
 

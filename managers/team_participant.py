@@ -6,7 +6,8 @@ from db.crud.team_participant.team_participant import (
     append_participant_to_team_db,
     get_team_participant_db,
     get_participants_by_relation_to_nomination_event_team_db,
-    delete_participant_from_team_db, delete_team_participant_from_all_event_nominations_db,
+    delete_participant_from_team_db,
+    delete_team_participant_from_all_event_nominations_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -51,14 +52,16 @@ class TeamParticipantManager:
         )
 
     def delete_team_participant(
-        self,
-        participant_db: type(Participant),
-        team_db: type(Team)
+        self, participant_db: type(Participant), team_db: type(Team)
     ):
         self.raise_exception_if_participant_not_in_team(participant_db, team_db)
-        team_participant_db = self.get_team_participant_of_raise_if_not_found(team_db, participant_db)
+        team_participant_db = self.get_team_participant_of_raise_if_not_found(
+            team_db, participant_db
+        )
 
-        delete_team_participant_from_all_event_nominations_db(self.__db, team_participant_db)
+        delete_team_participant_from_all_event_nominations_db(
+            self.__db, team_participant_db
+        )
         delete_participant_from_team_db(self.__db, participant_db, team_db)
 
     def raise_exception_if_participant_already_in_team(

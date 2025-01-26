@@ -58,9 +58,13 @@ class TournamentService:
                 response, token, nomination_event
             )
         )
-        teams = self.__team_manager.get_teams_ids_of_nomination_event(nomination_event_db)
+        teams = self.__team_manager.get_teams_ids_of_nomination_event(
+            nomination_event_db
+        )
         self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))
-        self.__nomination_event_manager.raise_exception_if_tournament_started(nomination_event_db)
+        self.__nomination_event_manager.raise_exception_if_tournament_started(
+            nomination_event_db
+        )
         self.__tournament_manager.start_group_stage(nomination_event_db, group_count)
         return {"message": self.__groups_created_message}
 
@@ -113,10 +117,16 @@ class TournamentService:
             )
         )
 
-        self.__tournament_manager.raise_exception_if_teams_not_in_tournament(teams, nomination_event_db)
-        self.__tournament_manager.raise_exception_if_not_all_group_matches_finished(nomination_event_db)
+        self.__tournament_manager.raise_exception_if_teams_not_in_tournament(
+            teams, nomination_event_db
+        )
+        self.__tournament_manager.raise_exception_if_not_all_group_matches_finished(
+            nomination_event_db
+        )
         self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))
-        self.__tournament_manager.raise_exception_if_play_off_stage_started(nomination_event_db)
+        self.__tournament_manager.raise_exception_if_play_off_stage_started(
+            nomination_event_db
+        )
         self.__tournament_manager.start_play_off_tournament(nomination_event_db, teams)
         return {"message": self.__play_off_tournament_started}
 
@@ -131,9 +141,15 @@ class TournamentService:
                 response, token, nomination_event
             )
         )
-        self.__tournament_manager.raise_exception_if_not_all_bracket_matches_finished(nomination_event_db)
-        self.__nomination_event_manager.raise_exception_if_tournament_not_started(nomination_event_db)
-        self.__tournament_manager.raise_exception_if_play_off_stage_finished(nomination_event_db)
+        self.__tournament_manager.raise_exception_if_not_all_bracket_matches_finished(
+            nomination_event_db
+        )
+        self.__nomination_event_manager.raise_exception_if_tournament_not_started(
+            nomination_event_db
+        )
+        self.__tournament_manager.raise_exception_if_play_off_stage_finished(
+            nomination_event_db
+        )
         self.__tournament_manager.finish_play_off_stage(nomination_event_db)
         return {"message": self.__play_off_stage_finished_message}
 

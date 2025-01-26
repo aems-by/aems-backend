@@ -83,7 +83,9 @@ def get_nominations_event_participant_count_db(
 
 def check_if_nomination_has_participants_db(db: Session, nomination_event_id: int):
     return db.query(
-        exists().where(TeamParticipantNominationEvent.nomination_event_id == nomination_event_id)
+        exists().where(
+            TeamParticipantNominationEvent.nomination_event_id == nomination_event_id
+        )
     ).scalar()
 
 
@@ -236,10 +238,11 @@ def get_nominations_events_teams_participants_db(
                 team_participant.team_id
                 for team_participant in nomination_event_db.team_participants
             )
-            teams = db.query(Team).filter(
-                Team.id.in_(team_ids),
-                not_(Team.name.ilike("%default_team%"))
-            ).all()
+            teams = (
+                db.query(Team)
+                .filter(Team.id.in_(team_ids), not_(Team.name.ilike("%default_team%")))
+                .all()
+            )
             nomination_db = (
                 db.query(Nomination)
                 .filter(Nomination.id == nomination_event_db.nomination_id)
@@ -398,7 +401,7 @@ def teams_participants_by_nomination_event_id_db(
     related: bool,
     nomination_event_db: type(NominationEvent),
     user_id: int,
-    team_id: int = None
+    team_id: int = None,
 ):
     team_participants = []
     if related:
@@ -471,10 +474,8 @@ def teams_participants_by_nomination_event_id_db(
     judge_ids = [judge.id for judge in nomination_event_db.judges]
 
     for team_id in team_id_to_participant_ids.keys():
-        if (
-            "default_team" in teams_db[team_id].name
-            or (teams_db[team_id].creator_id != user_id
-                and user_id not in judge_ids)
+        if "default_team" in teams_db[team_id].name or (
+            teams_db[team_id].creator_id != user_id and user_id not in judge_ids
         ):
             continue
 
@@ -557,7 +558,7 @@ def update_nomination_event_db(
             nomination_event_update_data.reglament
         )
         nomination_event_db.reglament = nomination_event_update_data.reglament
-    
+
     if nomination_event_update_data.nomination_name is not None:
         nomination_db = (
             db.query(Nomination)
@@ -569,7 +570,7 @@ def update_nomination_event_db(
             if nomination_event_update_data.nomination_name is not None
             else nomination_db.name
         )
-        
+
         db.add(nomination_db)
 
     if nomination_event_update_data.judges_ids is not None:
@@ -590,7 +591,5 @@ def update_nomination_event_db(
     db.commit()
 
 
-def save_update_nomination_event_db(
-    db: Session, nomination_event: NominationEvent
-):
+def save_update_nomination_event_db(db: Session, nomination_event: NominationEvent):
     db.commit()

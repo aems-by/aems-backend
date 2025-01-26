@@ -12,8 +12,12 @@ from db.models.software import Software
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
-from db.models.team_participant_nomination_event_equipment import TeamParticipantNominationEventEquipment
-from db.models.team_participant_nomination_event_software import TeamParticipantNominationEventSoftware
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
 from db.schemas.team_nomination_event.append_team_participant_nomination_event import (
     AppendTeamParticipantNominationEventSchema,
 )
@@ -249,15 +253,19 @@ def refresh_db(
     db.execute(delete_tpne)
     db.commit()
 
-    __append_team_participant(db, nomination_event_db, team_participant_nomination_event)
+    __append_team_participant(
+        db, nomination_event_db, team_participant_nomination_event
+    )
 
 
 def append_db(
-        db: Session,
-        nomination_event_db: NominationEvent,
-        team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
+    db: Session,
+    nomination_event_db: NominationEvent,
+    team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
 ):
-    __append_team_participant(db, nomination_event_db, team_participant_nomination_event)
+    __append_team_participant(
+        db, nomination_event_db, team_participant_nomination_event
+    )
 
 
 def __append_team_participant(
