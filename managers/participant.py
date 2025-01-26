@@ -1,3 +1,4 @@
+from db.schemas.participant.participant_search_result import ParticipantSearchResultSchema
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
@@ -22,6 +23,7 @@ from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 from db.schemas.user.user_role import UserRole
 from managers.file_manager import FileManager
+from utils.mappers import participant_mapper
 
 
 class ParticipantManager:
@@ -82,10 +84,22 @@ class ParticipantManager:
             for participant_db in participants_db
         ]
         return participants
+    
+    def get_participants_in_system(self, name: str, offset: int, limit: int) -> list[ParticipantSearchResultSchema]:
+        participants_db = get_participant_by_name_db(
+            self.__db, name, offset, limit
+        )
+        participants = [
+            ParticipantSearchResultSchema.from_orm(participant_db)
+            for participant_db in participants_db
+        ]
+        return participants
 
-    def create(
-        self, participant: ParticipantCreateSchema, creator_id, photo: UploadFile, background_tasks: BackgroundTasks
+    async def create(
+        self, participant_data: str, creator_id, photo: UploadFile, background_tasks: BackgroundTasks
     ):
+        participant = participant_mapper.str_to_schema(participant_data, ParticipantCreateSchema)
+
         participant_db = get_participant_by_email_db(self.__db, participant.email)
         if participant_db:
             raise HTTPException(
@@ -93,8 +107,7 @@ class ParticipantManager:
                 detail={"error": self.__email_taken_error},
             )
 
-        photo_path = self.__save_photo(photo, background_tasks)
-
+        photo_path = await self.__save_photo(photo, background_tasks)
         create_participant_db(self.__db, participant, photo_path, creator_id)
 
     def read_by_email(self, email: EmailStr) -> ParticipantGetSchema | None:
@@ -105,14 +118,14 @@ class ParticipantManager:
     def hide(self, participant_db: type(Participant)):
         hide_participant_db(self.__db, participant_db)
 
-    def update(
+    async def update(
         self,
         participant_db: type(Participant),
         participant_data: ParticipantUpdateSchema,
         photo: UploadFile,
         background_tasks: BackgroundTasks
     ):
-        photo_path = self.__save_photo(photo, background_tasks)
+        photo_path = await self.__save_photo(photo, background_tasks)
         update_participant_db(self.__db, participant_db, participant_data, photo_path)
 
     def raise_exception_if_owner_wrong(
@@ -152,3 +165,4 @@ class ParticipantManager:
             )
 
         return photo_path
+

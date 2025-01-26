@@ -1,3 +1,4 @@
+from db.schemas.participant.participant_search_result import ParticipantSearchResultSchema
 from fastapi import UploadFile, BackgroundTasks
 from starlette.responses import Response
 
@@ -11,7 +12,7 @@ from managers.team_participant import TeamParticipantManager
 from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
-
+from utils.mappers import participant_mapper
 
 class ParticipantsService:
 
@@ -52,24 +53,33 @@ class ParticipantsService:
         return self.__participant_manager.get_participant_by_name(
             decoded_token.user_id, name, offset, limit
         )
+    
+    def get_participants_in_system(
+        self, response: Response, token: str, name: str, offset: int, limit: int
+    ) -> list[ParticipantSearchResultSchema]:
+        
+        self.__token_manager.decode_token(token, response)
+        return self.__participant_manager.get_participants_in_system(
+            name, offset, limit
+        )
 
-    def create(
+    async def create(
         self,
         response: Response,
         token: str,
-        participant: ParticipantCreateSchema,
+        participant: str,
         photo: UploadFile,
         background_tasks: BackgroundTasks
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        self.__participant_manager.create(participant, decoded_token.user_id, photo, background_tasks)
+        await self.__participant_manager.create(participant, decoded_token.user_id, photo, background_tasks)
         return {"message": self.__participant_created_message}
 
-    def update(
+    async def update(
         self,
         response: Response,
         token: str,
-        participant_data: ParticipantUpdateSchema,
+        participant_data: str,
         photo: UploadFile,
         background_tasks: BackgroundTasks
     ):
@@ -77,13 +87,14 @@ class ParticipantsService:
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
+        participant_schema = participant_mapper.str_to_schema(participant_data, ParticipantUpdateSchema)
 
         participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
-            participant_data.id
+            participant_schema.id
         )
 
         existing_participant_db = get_participant_by_email_db(
-            self.__db, participant_data.email
+            self.__db, participant_schema.email
         )
         self.__participant_manager.raise_exception_if_email_taken(
             existing_participant_db
@@ -92,5 +103,5 @@ class ParticipantsService:
         self.__participant_manager.raise_exception_if_owner_wrong(
             participant_db, user_db
         )
-        self.__participant_manager.update(participant_db, participant_data, photo, background_tasks)
+        await self.__participant_manager.update(participant_db, participant_schema, photo, background_tasks)
         return {"message": self.__participant_updated_message}

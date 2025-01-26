@@ -90,6 +90,7 @@ class URLs(Enum):
     participant = "/participant"
     get_participant_stats = "/get_participant_stats"
     get_participant_by_name = "/get_participant_by_name"
+    get_participants_in_system = "/get_participants_in_system"
 
     # race_round
     race_round_prefix = "/api/race_round"

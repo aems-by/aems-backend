@@ -70,23 +70,18 @@ def get_participants_by_owner_db(
 
 
 def get_participant_by_name_db(
-    db: Session, name: str, offset: int, limit: int, user_id: int
+    db: Session, name: str, offset: int, limit: int, user_id: int = None
 ) -> list[type(Participant)] | None:
-    names_parts = name.split()
-    name_filters = []
+    name_filters = __create_name_filter(name)
 
-    for part in names_parts:
-        name_filters.append(
-            or_(
-                Participant.first_name.ilike(f"%{part}%"),
-                Participant.second_name.ilike(f"%{part}%"),
-                Participant.third_name.ilike(f"%{part}%")
-            )
+    if user_id is not None:
+        name_filters = and_(
+            *name_filters,
+            cast("ColumnElement[bool]", Participant.creator_id == user_id)
         )
 
     participants_db = (
         db.query(Participant)
-        .filter(cast("ColumnElement[bool]", Participant.creator_id == user_id))
         .filter(*name_filters)
         .offset(offset)
         .limit(limit)
@@ -163,3 +158,19 @@ def update_participant_db(
     db.add(participant_db)
     db.add(team_db)
     db.commit()
+
+
+def __create_name_filter(name: str):
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                Participant.first_name.ilike(f"%{part}%"),
+                Participant.second_name.ilike(f"%{part}%"),
+                Participant.third_name.ilike(f"%{part}%")
+            )
+        )
+    
+    return name_filters
