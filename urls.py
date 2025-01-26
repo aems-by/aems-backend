@@ -30,6 +30,7 @@ class URLs(Enum):
     get_all_events_judged_nominations = "/get_all_events_judged_nominations"
     update_logo = "/event_update_logo"
     update_rules = "/event_update_doc"
+    delete_event = "/delete_event"
 
     # match
     match_prefix = "/api/match"
@@ -74,6 +75,10 @@ class URLs(Enum):
 
     get_nomination_event_protocol = "/get_nomination_event_protocol"
 
+    update_criteria_in_nomination = "/update_criteria"
+    
+    edit_number_of_race_rounds = "/edit_number_of_race_rounds"
+
     # nomination_event_judge
     nomination_evnet_judge = "/api/nomination_event_judge"
     nomination_event_judge_tags = ["nomination_event_judge"]
@@ -85,6 +90,7 @@ class URLs(Enum):
     participant = "/participant"
     get_participant_stats = "/get_participant_stats"
     get_participant_by_name = "/get_participant_by_name"
+    get_participants_in_system = "/get_participants_in_system"
 
     # race_round
     race_round_prefix = "/api/race_round"
@@ -140,6 +146,7 @@ class URLs(Enum):
     create_user = "/create_user"
     get_judges = "/judges"
     get_users_by_name = "/get_users_by_name"
+    get_judges_full_names_by_name_part = "/get_judges_full_names_by_name_part"
 
     # criteria
     criteria = "/api/criteria"

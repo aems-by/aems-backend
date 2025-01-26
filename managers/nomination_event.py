@@ -1,9 +1,13 @@
+from db.crud.criteria.criteria import delete_criteria_from_nomination_db, update_criteria_in_db
+from db.models.criteria import Criteria
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from fastapi import HTTPException
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.nomination_event.nomination_event import (
+    add_criteria_to_existing_nomination_db,
     check_if_nomination_has_participants_db,
     get_nominations_event_participant_count_db,
     delete_nomination_event_db,
@@ -13,6 +17,7 @@ from db.crud.nomination_event.nomination_event import (
     get_judge_command_ids_db,
     get_all_nominations_events_teams_participants_db,
     get_nominations_events_teams_participants_by_owner_db,
+    save_update_nomination_event_db,
     teams_participants_by_nomination_event_id_db,
     get_nomination_events_by_nomination_event_db,
     update_nomination_event_db,
@@ -163,6 +168,49 @@ class NominationEventManager:
     ):
         protocol = Protocol(self.__db, nomination_db, event_db)
         return protocol.get_protocol()
+
+    def delete_criteria_from_nomination(
+        self, criteria_id: int
+    ):
+        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
+        delete_criteria_from_nomination_db(self.__db, criteria_db)
+
+    def update_criteria_in_nomination(
+            self, nomination_event_db: NominationEvent, criteria_list: list[CriteriaCreateSchema]
+    ):
+        existing_criteria_ids = {criteria.id for criteria in nomination_event_db.criterias}
+
+        criteria_to_delete = [
+            criteria for criteria in nomination_event_db.criterias if criteria.id not in {c.id for c in criteria_list}
+        ]
+        for criteria in criteria_to_delete:
+            delete_criteria_from_nomination_db(self.__db, criteria)
+
+        for criteria in criteria_list:
+            if criteria.id and criteria.id in existing_criteria_ids:
+                self.update_criteria(criteria)
+            elif criteria.id is None:
+                self.add_criteria_to_existing_nomination(nomination_event_db, criteria)
+
+    def update_criteria(self, criteria: CriteriaCreateSchema):
+        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria.id)
+        update_criteria_in_db(self.__db, criteria_db, criteria)
+
+    def add_criteria_to_existing_nomination(
+            self, nomination_event_db: NominationEvent, criteria: CriteriaCreateSchema
+    ):
+        new_criteria = Criteria(**criteria.model_dump())
+        add_criteria_to_existing_nomination_db(self.__db, nomination_event_db, new_criteria)
+
+    def edit_number_of_race_rounds(
+        self, nomination_event_db: NominationEvent, rounds_num: int
+    ):
+        self.raise_exception_if_nomination_event_time_race_round_amount_invalid(rounds_num)
+
+        nomination_event_db.race_round_amount = rounds_num
+        save_update_nomination_event_db(
+            self.__db, nomination_event_db
+        )
 
     def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -13,6 +15,8 @@ from db.schemas.team_participant.team_participant_get import TeamParticipantSche
 from db.schemas.team_participant_nomination_event.append_teams_participants_nomination_event import (
     TeamParticipantNominationEventAppendSchema,
 )
+from db.schemas.team_participant_nomination_event.team_participant_nomination_event import \
+    TeamParticipantNominationEventGetSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.team_participant_nomination_event.team_participant_nomination_event_service import (
     TeamParticipantNominationEventService,
@@ -23,6 +27,20 @@ team_participant_nomination_event = APIRouter(
     prefix=URLs.team_participant_nomination_event_prefix.value,
     tags=URLs.team_participant_nomination_event_tags.value,
 )
+
+
+@team_participant_nomination_event.get(URLs.team_participant.value)
+async def get_team_participant_nomination_event(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> list[TeamParticipantNominationEventGetSchema]:
+    service = TeamParticipantNominationEventService(db)
+    return service.get_team_participant_nomination_event(
+        response, token, event_id, nomination_id
+    )
 
 
 @team_participant_nomination_event.post(URLs.team_participant.value)

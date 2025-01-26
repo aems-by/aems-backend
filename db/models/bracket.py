@@ -18,7 +18,7 @@ class Bracket(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     nomination_event_id: int = Column(
-        Integer, ForeignKey("nomination_event.id"), nullable=False
+        Integer, ForeignKey("nomination_event.id", ondelete="CASCADE"), nullable=False
     )
     nomination_event: Mapped["NominationEvent"] = relationship(
         "NominationEvent",
@@ -27,9 +27,14 @@ class Bracket(Base):
     )
 
     teams: Mapped[list["Team"]] = relationship(
-        "Team", back_populates="brackets", secondary="bracket_team"
+        "Team", 
+        back_populates="brackets", 
+        secondary="bracket_team"
     )
 
     matches: Mapped[list["BracketMatch"]] = relationship(
-        "Match", back_populates="bracket"
+        "Match", 
+        back_populates="bracket",
+        cascade="all, delete",
+        passive_deletes=True
     )

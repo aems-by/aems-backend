@@ -1,4 +1,5 @@
-from fastapi import HTTPException
+from db.schemas.participant.participant_search_result import ParticipantSearchResultSchema
+from fastapi import HTTPException, UploadFile, BackgroundTasks
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
@@ -14,10 +15,15 @@ from db.crud.participant.participant import (
 )
 from db.models.participant import Participant
 from db.models.user import User
+from db.schemas.file_params.file_extensions import FileExtensions
+from db.schemas.file_params.file_save_path import FileSavePath
+from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 from db.schemas.user.user_role import UserRole
+from managers.file_manager import FileManager
+from utils.mappers import participant_mapper
 
 
 class ParticipantManager:
@@ -78,15 +84,31 @@ class ParticipantManager:
             for participant_db in participants_db
         ]
         return participants
+    
+    def get_participants_in_system(self, name: str, offset: int, limit: int) -> list[ParticipantSearchResultSchema]:
+        participants_db = get_participant_by_name_db(
+            self.__db, name, offset, limit
+        )
+        participants = [
+            ParticipantSearchResultSchema.from_orm(participant_db)
+            for participant_db in participants_db
+        ]
+        return participants
 
-    def create(self, participant: ParticipantCreateSchema, creator_id):
+    async def create(
+        self, participant_data: str, creator_id, photo: UploadFile, background_tasks: BackgroundTasks
+    ):
+        participant = participant_mapper.str_to_schema(participant_data, ParticipantCreateSchema)
+
         participant_db = get_participant_by_email_db(self.__db, participant.email)
         if participant_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__email_taken_error},
             )
-        create_participant_db(self.__db, participant, creator_id)
+
+        photo_path = await self.__save_photo(photo, background_tasks)
+        create_participant_db(self.__db, participant, photo_path, creator_id)
 
     def read_by_email(self, email: EmailStr) -> ParticipantGetSchema | None:
         participant_db = get_participant_by_email_db(self.__db, email)
@@ -96,12 +118,15 @@ class ParticipantManager:
     def hide(self, participant_db: type(Participant)):
         hide_participant_db(self.__db, participant_db)
 
-    def update(
+    async def update(
         self,
         participant_db: type(Participant),
         participant_data: ParticipantUpdateSchema,
+        photo: UploadFile,
+        background_tasks: BackgroundTasks
     ):
-        update_participant_db(self.__db, participant_db, participant_data)
+        photo_path = await self.__save_photo(photo, background_tasks)
+        update_participant_db(self.__db, participant_db, participant_data, photo_path)
 
     def raise_exception_if_owner_wrong(
         self, participant_db: type(Participant), user_db: type(User)
@@ -125,3 +150,19 @@ class ParticipantManager:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error": self.__participant_not_found_error},
             )
+
+    async def __save_photo(self, photo: UploadFile, background_tasks: BackgroundTasks):
+        photo_path = None
+        if photo:
+            file_manager = FileManager()
+            await file_manager.get_file_info(photo)
+            file_manager.validate_file_extension(
+                photo.filename, FileExtensions.IMG.value
+            )
+            file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
+            photo_path = file_manager.save_file(
+                FileSavePath.IMG.value, background_tasks
+            )
+
+        return photo_path
+

@@ -254,7 +254,7 @@ def get_events_judged_nominations_db(
     db: Session, event_db: Event, user_id: int
 ) -> list:
     nominations_db = (
-        db.query(NominationEvent, Nomination.name)
+        db.query(NominationEvent, Nomination)
         .join(Nomination, Nomination.id == NominationEvent.nomination_id)
         .filter(
             NominationEvent.event_id == event_db.id,
@@ -522,3 +522,8 @@ def get_event_teams_not_related_db(
     for team_db in teams_db:
         result.append(TeamParticipantsSchema.from_orm(team_db))
     return result
+
+
+def delete_event_db(db: Session, event_db: Event):
+    db.delete(event_db)
+    db.commit()

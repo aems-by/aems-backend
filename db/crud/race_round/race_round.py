@@ -87,17 +87,19 @@ def get_race_rounds_full_info_db(
         ]
 
     data = []
-    seconds_in_minute = 60
-    milliseconds_in_second = 1000
-
+    date_format = "%M:%S.%f"
+    zero_time = datetime.strptime("0:0.0", date_format)
+    
     for team_db in teams_db:
         best_attempt = min(
-            [result for result in result.get(team_db.name)["race_rounds"]],
-            key=lambda x: (
-                datetime.strptime(x.result, "%M:%S.%f") if x.result else datetime.max
+            result.get(team_db.name)["race_rounds"],
+            key=lambda r: (
+                parsed_result
+                if r.result and (parsed_result := datetime.strptime(r.result, date_format)) > zero_time
+                else datetime.max
             ),
         )
-    
+
         if best_attempt.result is None:
             best_attempt = None
         

@@ -20,8 +20,8 @@ class NominationEvent(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    event_id: Mapped[int] = mapped_column(ForeignKey("event.id"))
-    nomination_id: Mapped[int] = mapped_column(ForeignKey("nomination.id"))
+    event_id: Mapped[int] = mapped_column(ForeignKey("event.id", ondelete="CASCADE"))
+    nomination_id: Mapped[int] = mapped_column(ForeignKey("nomination.id", ondelete="CASCADE"))
 
     registration_finished: bool = Column(Boolean, nullable=False, default=False)
     tournament_started: bool = Column(Boolean, nullable=False, default=False)
@@ -38,29 +38,47 @@ class NominationEvent(Base):
     reglament: str = Column(String, nullable=False, default="no reglament")
 
     groups: Mapped[list["Group"]] = relationship(
-        "Group", back_populates="nomination_event"
+        "Group",
+        back_populates="nomination_event",
+        cascade="all, delete",
+        passive_deletes=True
     )
     bracket: Mapped["Bracket"] = relationship(
-        "Bracket", back_populates="nomination_event"
+        "Bracket", 
+        back_populates="nomination_event",
+        cascade="all, delete",
+        passive_deletes=True
     )
 
     judges: Mapped[list["User"]] = relationship(
-        "User", back_populates="judged_events", secondary="nomination_event_judge"
+        "User", 
+        back_populates="judged_events", 
+        secondary="nomination_event_judge",
+        cascade="all, delete",
+        passive_deletes=True
     )
 
     team_participants: Mapped[list["TeamParticipant"]] = relationship(
         "TeamParticipant",
         back_populates="nomination_events",
         secondary="team_participant_nomination_event",
+        cascade="all, delete",
+        passive_deletes=True
     )
 
     criterias: Mapped[list["Criteria"]] = relationship(
-        "Criteria", back_populates="nomination_event"
+        "Criteria", 
+        back_populates="nomination_event",
+        cascade="all, delete-orphan",
+        passive_deletes=True
     )
 
     race_round_amount: int = Column(Integer, nullable=True)
     race_rounds: Mapped[list["RaceRound"]] = relationship(
-        "RaceRound", back_populates="nomination_event"
+        "RaceRound", 
+        back_populates="nomination_event",
+        cascade="all, delete-orphan",
+        passive_deletes=True
     )
 
     __table_args__ = (

@@ -23,6 +23,7 @@ class Participant(Base):
     third_name: str = Column(String, nullable=True)
     region: str = Column(String, nullable=False)
     birth_date: str = Column(String, nullable=False)
+    photo_path: str = Column(String, nullable=True)
 
     creator_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 

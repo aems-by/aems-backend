@@ -27,6 +27,7 @@ class Protocol:
         self.__db = db
 
         self.__final_protocol_name = r"\Финальный протокол "
+        self.__discvalification = "Дисквалификация"
         self.__stage_key = "stages"
         self.__final_score_key = "final_score"
         self.__team_key = "team_data"
@@ -36,9 +37,8 @@ class Protocol:
         file_name = self.__final_protocol_name + f"{self.__event.name} - {self.__nomination.name}"
         file_path = self.file_folder + file_name
 
-        if not os.path.isfile(file_path):
-            columns_num, html_data = self.__map_data()
-            self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
+        columns_num, html_data = self.__map_data()
+        self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
 
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
@@ -94,7 +94,7 @@ class Protocol:
             self.__db, nomination_event
         )
         attempt_names = (
-            [f"Попытка {i}" for i in range(len(team_data_db[0]["attempts"]))]
+            [f"Попытка {i + 1}" for i in range(len(team_data_db[0]["attempts"]))]
         )
 
         nomination_event_type_info[self.__column_header_key] = attempt_names
@@ -102,6 +102,13 @@ class Protocol:
 
         for team_info in team_data_db:
             nomination_event_type_info[self.__team_key].append(team_info)
+            
             team_info[self.__stage_key] = team_info.pop("attempts")
-            team_info[self.__final_score_key] = team_info["best_attempt"].result
+            for attempt in team_info[self.__stage_key]:
+                if attempt.result is None:
+                    attempt.result = self.__discvalification
+
+            team_info[self.__final_score_key] = (
+                team_info["best_attempt"].result if team_info["best_attempt"] else self.__discvalification
+            )
             team_info.pop("best_attempt")

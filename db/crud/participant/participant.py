@@ -16,10 +16,13 @@ from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
 
 def create_participant_db(
-    db: Session, participant: ParticipantCreateSchema, creator_id: int
+    db: Session, participant: ParticipantCreateSchema, photo_path: str, creator_id: int,
 ) -> type(Participant):
     participant_db = Participant(**participant.model_dump())
     participant_db.creator_id = creator_id
+    if photo_path:
+        participant_db.photo_path = photo_path
+
     team_db = Team(
         name=f"default_team_{participant.email}", creator_id=participant_db.creator_id
     )
@@ -67,23 +70,18 @@ def get_participants_by_owner_db(
 
 
 def get_participant_by_name_db(
-    db: Session, name: str, offset: int, limit: int, user_id: int
+    db: Session, name: str, offset: int, limit: int, user_id: int = None
 ) -> list[type(Participant)] | None:
-    names_parts = name.split()
-    name_filters = []
+    name_filters = __create_name_filter(name)
 
-    for part in names_parts:
-        name_filters.append(
-            or_(
-                Participant.first_name.ilike(f"%{part}%"),
-                Participant.second_name.ilike(f"%{part}%"),
-                Participant.third_name.ilike(f"%{part}%")
-            )
+    if user_id is not None:
+        name_filters = and_(
+            *name_filters,
+            cast("ColumnElement[bool]", Participant.creator_id == user_id)
         )
 
     participants_db = (
         db.query(Participant)
-        .filter(cast("ColumnElement[bool]", Participant.creator_id == user_id))
         .filter(*name_filters)
         .offset(offset)
         .limit(limit)
@@ -130,6 +128,7 @@ def update_participant_db(
     db: Session,
     participant_db: type(Participant),
     participant_data: ParticipantUpdateSchema,
+    photo_path: str
 ):
     team_db = (
         db.query(Team)
@@ -153,6 +152,25 @@ def update_participant_db(
             if value is not None
             else getattr(participant_db, var)
         )
+    if photo_path:
+        participant_db.photo_path = photo_path
+
     db.add(participant_db)
     db.add(team_db)
     db.commit()
+
+
+def __create_name_filter(name: str):
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                Participant.first_name.ilike(f"%{part}%"),
+                Participant.second_name.ilike(f"%{part}%"),
+                Participant.third_name.ilike(f"%{part}%")
+            )
+        )
+    
+    return name_filters

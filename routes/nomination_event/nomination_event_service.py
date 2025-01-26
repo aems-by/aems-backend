@@ -1,3 +1,5 @@
+from db.schemas.criteria.criteria_create import CriteriaCreateSchema
+from managers.criteria_manager import CriteriaManager
 from starlette.responses import Response
 
 from db.models.nomination_event import NominationEvent
@@ -80,6 +82,35 @@ class NominationEventService:
         return self.__nomination_event_manager.get_nominations_events_teams_participants_by_owner(
             offset, limit, decoded_token.user_id
         )
+
+    def update_criteria_in_nomination(
+            self, response: Response, token: str, nomination_id: int, event_id: int,
+            criteria: list[CriteriaCreateSchema]
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
+            event_id, nomination_id, decoded_token.user_id
+        )
+
+        self.__nomination_event_manager.update_criteria_in_nomination(
+            nomination_event_db, criteria
+        )
+
+        return {"message": self.__nomination_event_updated_message}
+
+    def edit_number_of_race_rounds(
+        self, response: Response, token: str, nomination_id: int, event_id: int, rounds_num: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
+            event_id, nomination_id, decoded_token.user_id
+        )
+
+        self.__nomination_event_manager.edit_number_of_race_rounds(
+            nomination_event_db, rounds_num
+        )
+
+        return {"message": self.__nomination_event_updated_message}
 
     def append_nomination_for_event(
         self,
@@ -257,6 +288,24 @@ class NominationEventService:
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
+        )
+
+        return nomination_event_db
+
+    def __get_nomination_event_or_raise_if_no_acces(
+        self, event_id: int, nomination_id: int, user_id: int
+    ):
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
+
+        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
+            user_id, nomination_event_db, event_db
         )
 
         return nomination_event_db

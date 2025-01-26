@@ -124,7 +124,7 @@ class MatchService:
         self.__tournament_manger.raise_exception_if_play_off_stage_not_started(
             nomination_event_db
         )
-        self.__event_manager.raise_exception_if_owner_wrong(event_db, user_db.id)
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
         return self.__match_manager.get_bracket_matches(nomination_event_db)
 
     def __set_group_match_result(

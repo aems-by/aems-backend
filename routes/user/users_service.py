@@ -8,6 +8,7 @@ from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
+from db.schemas.user.user_full_name import UserFullNameSchema
 from managers.token import TokenManager
 from managers.user import UserManager
 
@@ -59,6 +60,11 @@ class UsersService:
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
         return self.__user_manager.get_users_by_name(name, offset, limit)
+
+    def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
+    ) -> builtins.list[UserFullNameSchema]:
+        self.__token_manager.decode_token(token, response)
+        return self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
 
     def edit_profile(
         self, response: Response, token: str, user_data: EditProfileSchema

@@ -11,6 +11,8 @@ from db.schemas.team_nomination_event.update_team_participant_nomination_event i
 from db.schemas.team_participant_nomination_event.append_teams_participants_nomination_event import (
     TeamParticipantNominationEventAppendSchema,
 )
+from db.schemas.team_participant_nomination_event.team_participant_nomination_event import \
+    TeamParticipantNominationEventGetSchema
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.nomination_event import NominationEventManager
@@ -54,6 +56,33 @@ class TeamParticipantNominationEventService:
         self.__team_participant_deleted_message = (
             "team participant deleted from nomination event"
         )
+
+    def get_team_participant_nomination_event(
+            self,
+            response: Response,
+            token: str,
+            event_id: int,
+            nomination_id: int
+    ) -> list[TeamParticipantNominationEventGetSchema]:
+        decoded_token = self.__token_manager.decode_token(token, response)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
+
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+
+        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(decoded_token.user_id,
+                                                                                   nomination_event_db, event_db)
+
+        team_participant_nomination_event = self.__team_participant_nomination_event_manager.get_team_participant_nomination_event(
+            nomination_event_db
+        )
+        return team_participant_nomination_event
 
     def append_team_participant_nomination_event(
         self,

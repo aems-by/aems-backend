@@ -12,11 +12,13 @@ from db.crud.user.user import (
     get_judges_by_ids_db,
     edit_profile_db,
     edit_user_data_db, get_users_by_name_db,
+    get_judges_full_names_by_name_part_db
 )
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.user import UserSchema
+from db.schemas.user.user_full_name import UserFullNameSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_role import UserRole
@@ -138,6 +140,11 @@ class UserManager:
     def get_judges_by_ids(self, judges_ids):
         judges_db = get_judges_by_ids_db(self.__db, judges_ids)
         return judges_db
+
+    def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
+        judges_db = get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
+        judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
+        return judges
 
     def raise_exception_if_judges_not_found(self, judges_db, judges_ids):
         if len(judges_db) != len(judges_ids):
