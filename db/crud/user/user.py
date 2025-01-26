@@ -160,3 +160,28 @@ def edit_user_data_db(
     )
     db.add(user_db)
     db.commit()
+
+
+def get_judges_full_names_by_name_part_db(
+    db: Session, name: str, offset: int, limit: int
+) -> list[type(User)] | None:
+    names_parts = name.split()
+    name_filters = []
+
+    for part in names_parts:
+        name_filters.append(
+            or_(
+                User.first_name.ilike(f"%{part}%"),
+                User.second_name.ilike(f"%{part}%"),
+                User.third_name.ilike(f"%{part}%"),
+            )
+        )
+
+    users_db = (
+        db.query(User)
+        .filter(*name_filters, User.role==UserRole.judge)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return users_db

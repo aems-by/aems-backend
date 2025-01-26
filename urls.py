@@ -145,6 +145,7 @@ class URLs(Enum):
     create_user = "/create_user"
     get_judges = "/judges"
     get_users_by_name = "/get_users_by_name"
+    get_judges_full_names_by_name_part = "/get_judges_full_names_by_name_part"
 
     # criteria
     criteria = "/api/criteria"
