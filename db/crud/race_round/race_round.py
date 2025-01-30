@@ -54,6 +54,7 @@ def get_race_rounds_full_info_db(
     participants_of_teams = {team_id: [] for team_id in teams.keys()}
     race_rounds_of_teams = {team_id: [] for team_id in teams.keys()}
     TIME_FORMAT = "%M:%S.%f"
+    ZERO_TIME = datetime.strptime("0:0.0", TIME_FORMAT)
 
     for team in teams.values():
         for _ in nomination_event_db.team_participants:
@@ -92,6 +93,13 @@ def get_race_rounds_full_info_db(
             _.id: time_results_of_teams[team.id][_.id]
             for _ in race_rounds_of_teams[team.id]
             if time_results_of_teams[team.id][_.id] is not None
+        }
+
+
+        valid_time_results = {
+            id: valid_time_results[id]
+            for id in valid_time_results.keys()
+            if valid_time_results[id] != ZERO_TIME
         }
 
         if valid_time_results:
