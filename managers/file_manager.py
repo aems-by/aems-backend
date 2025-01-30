@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime
 from time import time
 
@@ -13,7 +14,6 @@ import pdfkit
 
 from config import get_settings
 
-
 settings = get_settings()
 
 
@@ -25,6 +25,11 @@ class FileManager:
 
         self.__file_bytes = None
         self.__file_extension = None
+
+    def sanitize_filename(self, filename: str) -> str:
+        forbidden_characters = r'[<>:"/\\|?*\x00-\x1F]'
+        sanitized_filename = re.sub(forbidden_characters, '_', filename)
+        return sanitized_filename
 
     def validate_file_extension(self, filename: str, file_extensions: list[str]):
         if filename.split(".")[-1] not in file_extensions:
@@ -41,8 +46,8 @@ class FileManager:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": f"{self.__file_size_error} "
-                    f"for images limit {FileSizeLimitBytes.IMG_limit.value}; "
-                    f"for docs limit {FileSizeLimitBytes.DOC_limit.value}"
+                             f"for images limit {FileSizeLimitBytes.IMG_limit.value}; "
+                             f"for docs limit {FileSizeLimitBytes.DOC_limit.value}"
                 },
             )
 
@@ -59,18 +64,21 @@ class FileManager:
     def create_final_protocol(self, file_path: str, html_data: str, num_columns: int):
         if num_columns <= 8:
             options = {
-                "page-size": "A4",
-                "orientation": "Portrait",
+                'page-size': 'A4',
+                'orientation': 'Landscape',
+                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
             }
         elif num_columns <= 12:
             options = {
-                "page-size": "A3",
-                "orientation": "Portrait",
+                'page-size': 'A3',
+                'orientation': 'Landscape',
+                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
             }
         else:
             options = {
-                "page-size": "A2",
-                "orientation": "Landscape",
+                'page-size': 'A2',
+                'orientation': 'Landscape',
+                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
             }
 
         pdfkit.from_string(

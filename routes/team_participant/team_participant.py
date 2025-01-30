@@ -48,9 +48,9 @@ async def participants_by_relation_to_nomination_event_team(
 async def delete_team_participant(
     response: Response,
     team_id: Annotated[int, Query()],
-    participant_id: Annotated[int, Query()],
+    participants_ids: Annotated[list[int], Query()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = TeamParticipantService(db)
-    return service.delete_team_participant(response, token, team_id, participant_id)
+    return service.delete_team_participant(response, token, team_id, participants_ids)

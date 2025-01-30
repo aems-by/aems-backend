@@ -57,7 +57,9 @@ class ParticipantsService:
     def get_participants_in_system(
         self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> list[ParticipantSearchResultSchema]:
-        
+        if not name.strip():
+            return []
+
         self.__token_manager.decode_token(token, response)
         return self.__participant_manager.get_participants_in_system(
             name, offset, limit

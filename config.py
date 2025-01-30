@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     password_changed_notice_template: str
     template_loader: str
     path_to_wkhtmltopdf: str
+    path_to_logo: str
     domain_url: str
     events_url: str
     first_login_with_token_url: str

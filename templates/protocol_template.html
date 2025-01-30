@@ -14,7 +14,6 @@
             border: 1px solid #000;
             padding: 8px;
             text-align: center;
-            background-color: #BBC8FD;
         }
         td {
             border: 1px solid #000;
@@ -25,27 +24,79 @@
         .participant {
             text-align: left;
         }
-        .row-light {
-            background-color: #EAEDFF;
-        }
-        .row-dark {
-            background-color: #CDDDFF;
-        }
-        h2 {
+        h2, h3 {
             text-align: center;
         }
+        .header {
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header img {
+            display: inline-block;
+            vertical-align: middle;
+            max-height: 65px;
+            margin-right: 10px;
+        }
+        .header-text {
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header-text div {
+            margin-bottom: 5px; /* Отступ между строками */
+        }
+        .date {
+            text-align: right;
+            font-weight: bold;
+        }
+        .signature {
+            margin-top: 20px; /* Отступ от таблицы */
+            font-weight: bold;
+        }
+
     </style>
 </head>
 <body>
+    <div class="header">
+        <img class="header-image" src="{{ path_to_logo }}" alt="Логотип">
+        <div class="header-text">
+            <div>Республиканская единая система</div>
+            <div>удаленной регистрации соревнований</div>
+            <div>(championships.by)</div>
+        </div>
+    </div>
+    <div class="event-details">
+        <h2>Итоговый протокол «{{ event }}»</h2>
+        <h3>в компетенции «{{ nomination }}»</h3>
+        <p class="date">{{ date }}</p>
+    </div>
+    <table>
+        <thead>
+            {% if nomination_event_type == 'criteria' %}
+            <tr>
+                <th rowspan="2">Место</th>
+                <th rowspan="2">Команда</th>
+                <th rowspan="2">Участники</th>
+                <th colspan="{{ headers|length }}">Критерии оценки</th>
+                <th rowspan="2">Итоговый результат</th>
+            </tr>
+            <tr>
+                {% for column in headers %}
+                <th>{{ column }}</th>
+                {% endfor %}
+            </tr>
+            {% endif %}
+            {% if nomination_event_type != 'criteria' %}
+            <tr>
+                <th>Место</th>
+                <th>Команда</th>
+                <th>Участники</th>
+                {% for column in headers %}
+                <th>{{ column }}</th>
+                {% endfor %}
+                <th>Итоговый результат</th>
+            </tr>
+            {% endif %}
+        </thead>
 
-<h2>{{event}} - {{nomination}}</h2>
-<table>
-    <thead>
-        <tr>
-            <th>Место</th>
-            <th>Команда</th>
-            {{headers}}
-            <th>Итоговый результат</th>
-        </tr>
-    </thead>
-    <tbody>
+        <tbody>
+

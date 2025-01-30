@@ -57,11 +57,13 @@ class MailManager:
         await loop.run_in_executor(self.executor, self.__send_email, msg, sender)
 
     def __send_email(self, msg, sender):
-        with smtplib.SMTP_SSL(settings.mail_host, settings.mail_port) as server:
-            server.login(sender["login"], sender["password"])
-            sending_result = server.sendmail(msg["From"], msg["To"], msg.as_string())
+        try:
+            with smtplib.SMTP_SSL(settings.mail_host, settings.mail_port) as server:
+                server.login(sender["login"], sender["password"])
+                server.sendmail(msg["From"], msg["To"], msg.as_string())
 
-        self.__raise_exception_if_email_not_sent(sending_result)
+        except smtplib.SMTPException:
+            self.__raise_exception_if_email_not_sent()
 
     async def __attach_file(self, file: UploadFile, msg: MIMEMultipart):
         file.file.seek(0)
@@ -80,9 +82,8 @@ class MailManager:
         msg.attach(part)
         await file.close()
 
-    def __raise_exception_if_email_not_sent(self, sending_result: dict):
-        if sending_result:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={"error": self.__email_doesnt_exist},
-            )
+    def __raise_exception_if_email_not_sent(self):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error": self.__email_doesnt_exist}
+        )

@@ -118,7 +118,11 @@ class TeamParticipantService:
         )
 
     def delete_team_participant(
-        self, response: Response, token: str, team_id: int, participant_id: int
+        self,
+        response: Response,
+        token: str,
+        team_id: int,
+        participants_ids: list[int]
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
@@ -128,9 +132,9 @@ class TeamParticipantService:
             team_db, decoded_token.user_id
         )
 
-        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
-            participant_id
-        )
+        participants_db = []
+        for id in participants_ids:
+            participants_db.append(self.__participant_manager.get_by_id_or_raise_if_not_found(id))
 
-        self.__team_participant_manager.delete_team_participant(participant_db, team_db)
+        self.__team_participant_manager.delete_team_participants(participants_db, team_db)
         return {"message": self.__participant_deleted_team}

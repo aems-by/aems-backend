@@ -1,7 +1,9 @@
-from sqlalchemy import and_
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, select
+from sqlalchemy.orm import Session, load_only
+from db.models.equipment import Equipment
 
 from db.models.participant import Participant
+from db.models.software import Software
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
@@ -81,6 +83,48 @@ def delete_team_participant_from_all_event_nominations_db(
         db.commit()
 
 
+def delete_team_participants_list_from_all_event_nominations_db(
+    db: Session, team_participants_ids: list[int]
+):
+    if not team_participants_ids:
+        return
+
+    team_participant_nomination_event_ids =  (
+        db.scalars(
+            db.query(TeamParticipantNominationEvent.id)
+            .filter(
+                TeamParticipantNominationEvent.team_participant_id.in_(team_participants_ids)
+            )
+        ).all()
+    )
+    
+    delete_team_participants_software(db, team_participant_nomination_event_ids)
+    delete_team_participants_equipment(db, team_participant_nomination_event_ids)
+
+    (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            TeamParticipantNominationEvent.id.in_(team_participant_nomination_event_ids)
+        ).delete()
+    )
+    db.commit()
+
+
+def delete_team_participants_list_db(
+    db: Session, team_participants_ids: list[int]
+):
+    if not team_participants_ids:
+        return
+
+    (
+        db.query(TeamParticipant)
+        .filter(TeamParticipant.id.in_(team_participants_ids))
+        .delete()
+    )
+
+    db.commit()
+
+
 def get_participants_by_relation_to_nomination_event_team_db(
     db: Session, nomination_event_db, team_db, related
 ):
@@ -114,3 +158,56 @@ def get_participants_by_relation_to_nomination_event_team_db(
         ParticipantGetSchema.from_orm(participant_db)
         for participant_db in participants_db
     ]
+
+
+def delete_team_participants_software(
+    db: Session, team_participant_nomination_event_ids: list[int]
+):
+    nomination_softwares_ids = (
+        db.scalars(
+            db.query(TeamParticipantNominationEventSoftware.software_id)
+            .filter(
+                TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
+                .in_(team_participant_nomination_event_ids)
+            )
+        ).all()
+    )
+    (
+        db.query(TeamParticipantNominationEventSoftware)
+        .filter(
+            TeamParticipantNominationEventSoftware.software_id.in_(nomination_softwares_ids)
+        ).delete()
+    )
+    (
+        db.query(Software)
+        .filter(
+            Software.id.in_(nomination_softwares_ids)
+        ).delete()
+    )
+
+
+def delete_team_participants_equipment(
+    db: Session, team_participant_nomination_event_ids: list[int]
+):
+    nomination_equipment_ids = (
+        db.scalars(
+            db.query(TeamParticipantNominationEventEquipment.equipment_id)
+            .filter(
+                TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
+                .in_(team_participant_nomination_event_ids)
+            )
+        ).all()
+    )
+    (
+        db.query(TeamParticipantNominationEventEquipment)
+        .filter(
+            TeamParticipantNominationEventEquipment.equipment_id.in_(nomination_equipment_ids)
+        ).delete()
+    )
+    (
+        db.query(Equipment)
+        .filter(
+            Equipment.id.in_(nomination_equipment_ids)
+        ).delete()
+    )
+

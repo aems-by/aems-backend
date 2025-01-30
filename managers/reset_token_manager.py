@@ -95,17 +95,17 @@ class ResetTokenManager:
             )
         except jwt.exceptions.ExpiredSignatureError:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail={"error": self.__token_expired_error},
             )
         except jwt.InvalidSignatureError:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail={"error": self.__token_signature_error},
             )
         except jwt.DecodeError:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail={"error": self.__invalid_token_error},
             )
 

@@ -1,10 +1,10 @@
-from typing import cast
+import logging
+from typing import List, cast
 
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from db.crud.team_nomination_event.team_nomination_event import (
-    get_nomination_event_teams_ids_db,
     get_nomination_event_teams_db,
 )
 from sqlalchemy import ColumnElement
@@ -17,6 +17,7 @@ from db.models.team_participant import TeamParticipant
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from db.schemas.criteria.criteria_get import CriteriaGetSchema
 from db.schemas.criteria.criteria_team_get import CriteriaTeamGetSchema
+from routes import team_participant
 
 
 def start_criteria_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
@@ -89,65 +90,53 @@ def get_nomination_event_criterias_db(nomination_event_db: type(NominationEvent)
 def get_nomination_event_criteria_results(
     db: Session, nomination_event_db: type(NominationEvent)
 ):
-    teams_db = get_nomination_event_teams_db(db, nomination_event_db)
-    team_id_to_team_db = {}
-    for team_db in teams_db:
-        team_id_to_team_db[team_db.id] = team_db
-    teams_ids = set(x.id for x in teams_db)
+    teams = {
+        team.id: team for team in get_nomination_event_teams_db(db, nomination_event_db)
+    }
 
-    criterias_db = get_nomination_event_criterias_db(nomination_event_db)
-    criteria_id_to_criteria_db = {}
-    for criteria_db in criterias_db:
-        criteria_id_to_criteria_db[criteria_db.id] = criteria_db
-    criteria_ids = set(x.id for x in criterias_db)
+    criteria = {criterion.id: criterion for criterion in nomination_event_db.criterias}
 
-    criterias_teams_db = (
+    criteria_and_team_relationships = (
         db.query(CriteriaTeam)
         .filter(
             and_(
-                CriteriaTeam.team_id.in_(teams_ids),
-                CriteriaTeam.criteria_id.in_(criteria_ids),
+                CriteriaTeam.team_id.in_(teams),
+                CriteriaTeam.criteria_id.in_(criteria),
             )
         )
         .all()
     )
 
-    team_to_criteria_team = {}
+    participants_of_teams = {team_id: [] for team_id in teams.keys()}
+    for team_id, team in teams.items():
+        for _ in nomination_event_db.team_participants:
+            if _.team_id == team_id:
+                participants_of_teams[team_id].append(
+                    db.query(Participant)
+                    .filter(Participant.id == _.participant_id)
+                    .first()
+                )
 
-    for criteria_team_db in criterias_teams_db:
+    teams_criteria_scores = {
+        team_id: {criterion_id: None for criterion_id in criteria.keys()}
+        for team_id in teams.keys()
+    }
+    for team_id in teams:
+        for criterion_id in criteria:
+            for relationship in criteria_and_team_relationships:
+                if (
+                    relationship.team_id == team_id
+                    and relationship.criteria_id == criterion_id
+                ):
+                    teams_criteria_scores[team_id][criterion_id] = relationship.score
 
-        team_to_criteria_team[team_id_to_team_db[criteria_team_db.team_id]] = (
-            team_to_criteria_team.get(team_id_to_team_db[criteria_team_db.team_id], [])
-            + [criteria_team_db]
-        )
-
-    team_id_to_participant_db = {}
-    participant_id_to_participant_db = {}
-
-    participants_ids = [
-        team_participant_db.participant_id
-        for team_participant_db in nomination_event_db.team_participants
-    ]
-    participants_db = (
-        db.query(Participant).filter(Participant.id.in_(participants_ids)).all()
-    )
-
-    for participant_db in participants_db:
-        participant_id_to_participant_db[participant_db.id] = participant_db
-
-    for team_participant_db in nomination_event_db.team_participants:
-        team_id_to_participant_db[team_participant_db.team_id] = (
-            participant_id_to_participant_db[team_participant_db.participant_id]
-        )
-
-    team_data = []
-
-    for team_db in team_to_criteria_team:
-        team_data.append(
+    response_data = []
+    for team in teams.values():
+        response_data.append(
             {
                 "team_data": {
-                    "team_name": team_db.name,
-                    "team_id": team_db.id,
+                    "team_name": team.name,
+                    "team_id": team.id,
                 },
                 "participants_data": [
                     {
@@ -155,47 +144,31 @@ def get_nomination_event_criteria_results(
                         "second_name": participant.second_name,
                         "third_name": participant.third_name,
                     }
-                    for participant in participants_db
-                    if participant in team_db.participants
+                    for participant in participants_of_teams[team.id]
                 ],
                 "criterias": [
                     CriteriaTeamGetSchema(
-                        criteria_id=criteria_id_to_criteria_db[
-                            criteria_team_db.criteria_id
-                        ].id,
-                        criteria_name=criteria_id_to_criteria_db[
-                            criteria_team_db.criteria_id
-                        ].name,
-                        max_score=criteria_id_to_criteria_db[
-                            criteria_team_db.criteria_id
-                        ].max_score,
-                        score=criteria_team_db.score,
+                        criteria_id=criterion.id,
+                        criteria_name=criterion.name,
+                        max_score=criterion.max_score,
+                        score=teams_criteria_scores[team.id][criterion.id],
                     )
-                    for criteria_team_db in team_to_criteria_team[team_db]
+                    for criterion in criteria.values()
                 ],
-            }
-        )
-
-    total_data = []
-
-    for item in team_data:
-        total_data.append(
-            {
-                "team_data": item["team_data"],
-                "participants": item["participants_data"],
-                "criterias": item["criterias"],
                 "total_score": sum(
-                    [
-                        (criteria.score if criteria.score is not None else 0)
-                        for criteria in item["criterias"]
-                    ]
+                    (
+                        teams_criteria_scores[team.id][criterion.id]
+                        if teams_criteria_scores[team.id][criterion.id] is not None
+                        else 0
+                    )
+                    for criterion in criteria.values()
                 ),
             }
         )
 
-    total_data = sorted(total_data, key=lambda x: x["total_score"], reverse=True)
-
-    return {"team_data": total_data}
+    return {
+        "team_data": sorted(response_data, key=lambda x: x["total_score"], reverse=True)
+    }
 
 
 def delete_criteria_from_nomination_db(db: Session, criteria_db: Criteria):

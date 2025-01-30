@@ -1,4 +1,8 @@
+from datetime import datetime
+
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
+from starlette import status
 from starlette.responses import FileResponse
 
 from db.crud.criteria.criteria import get_nomination_event_criteria_results
@@ -35,16 +39,17 @@ class Protocol:
         self.__team_key = "team_data"
         self.__column_header_key = "column"
 
+        self.__teams_not_found_error = "teams not found"
+
     def get_protocol(self):
-        file_name = (
-            self.__final_protocol_name
-            + f"{self.__event.name} - {self.__nomination.name}"
-        )
-        file_path = self.file_folder + file_name
+        file_name = self.__final_protocol_name + f"{self.__event.name} - {self.__nomination.name}"
+        sanitized_filename = self.__file_manager.sanitize_filename(file_name)
+
+        file_path = self.file_folder + sanitized_filename
 
         columns_num, html_data = self.__map_data()
-        self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
 
+        self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
     def __map_data(self):
@@ -57,8 +62,11 @@ class Protocol:
         formatted_data = self.__format_data_from_type(nomination_event)
         columns_num += len(formatted_data[self.__column_header_key])
 
+        date_obj = datetime.fromisoformat(self.__event.holding_finish_date.replace("Z", "+00:00"))
+        formatted_date = date_obj.strftime("%d.%m.%Y")
+
         team_data = self.__feedback_manager.create_final_protocol(
-            self.__nomination.name, self.__event.name, formatted_data
+            self.__nomination.name, self.__event.name, formatted_data, formatted_date, nomination_event.type
         )
 
         return columns_num, team_data
@@ -67,7 +75,6 @@ class Protocol:
         nomination_event_type_info = {
             self.__column_header_key: [],
         }
-
         if nomination_event.type == NominationEventType.criteria:
             self.__format_criteria(nomination_event_type_info, nomination_event)
 
@@ -79,14 +86,19 @@ class Protocol:
 
         return nomination_event_type_info
 
+    def __is_team_data_empty(self, team_data_db):
+        return not team_data_db[self.__team_key]
+
     def __format_criteria(self, nomination_event_type_info, nomination_event):
         team_data_db = get_nomination_event_criteria_results(
             self.__db, nomination_event
         )
-        criteria_names = [
-            criteria.criteria_name
-            for criteria in team_data_db[self.__team_key][0]["criterias"]
-        ]
+
+        self.__raise_exception_if_not_found(team_data_db)
+
+        criteria_names = (
+            [criteria.criteria_name for criteria in team_data_db[self.__team_key][0]["criterias"]]
+        )
 
         nomination_event_type_info[self.__column_header_key] = criteria_names
         nomination_event_type_info.update(team_data_db)
@@ -99,14 +111,18 @@ class Protocol:
         team_data_db = get_race_rounds_full_info_db(
             self.__db, nomination_event
         )
+        team_data_db = {"team_data": team_data_db}
+
+        self.__raise_exception_if_not_found(team_data_db)
+
         attempt_names = (
-            [f"Попытка {i + 1}" for i in range(len(team_data_db[0]["attempts"]))]
+            [f"Попытка {i + 1}" for i in range(len(team_data_db[self.__team_key][0]["attempts"]))]
         )
 
         nomination_event_type_info[self.__column_header_key] = attempt_names
         nomination_event_type_info.update({self.__team_key: []})
 
-        for team_info in team_data_db:
+        for team_info in team_data_db[self.__team_key]:
             nomination_event_type_info[self.__team_key].append(team_info)
             
             team_info[self.__stage_key] = team_info.pop("attempts")
@@ -118,3 +134,10 @@ class Protocol:
                 team_info["best_attempt"].result if team_info["best_attempt"] else self.__discvalification
             )
             team_info.pop("best_attempt")
+
+    def __raise_exception_if_not_found(self, team_data_db):
+        if self.__is_team_data_empty(team_data_db):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__teams_not_found_error},
+            )
