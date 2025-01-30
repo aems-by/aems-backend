@@ -258,7 +258,10 @@ def get_events_judged_nominations_db(
         .join(Nomination, Nomination.id == NominationEvent.nomination_id)
         .filter(
             NominationEvent.event_id == event_db.id,
-            NominationEvent.judges.any(User.id == user_id)
+            or_(
+                NominationEvent.judges.any(User.id == user_id),
+                event_db.owner_id == user_id
+            )
         )
         .all()
     )
