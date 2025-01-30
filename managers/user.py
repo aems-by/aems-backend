@@ -142,6 +142,9 @@ class UserManager:
         return judges_db
 
     def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
+        if not name.strip():
+            return []
+
         judges_db = get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
         judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges

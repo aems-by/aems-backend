@@ -74,21 +74,21 @@ class TokenManager:
             response.delete_cookie(key="Authorization")
             delete_token_db(self.__db, token_db)
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail={"error": self.__token_expired_error},
                 headers={"set-cookie": response.headers["set-cookie"]},
             )
         except jwt.InvalidSignatureError:
             response.delete_cookie(key="Authorization")
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail={"error": self.__token_signature_error},
                 headers={"set-cookie": response.headers["set-cookie"]},
             )
         except DecodeError:
             response.delete_cookie(key="Authorization")
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail={"error": self.__invalid_token_error},
                 headers={"set-cookie": response.headers["set-cookie"]},
             )
