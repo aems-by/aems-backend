@@ -1,6 +1,4 @@
 from datetime import datetime
-from tkinter import E
-from requests import get
 from sqlalchemy.orm import Session
 
 from db.crud.team_nomination_event.team_nomination_event import (
