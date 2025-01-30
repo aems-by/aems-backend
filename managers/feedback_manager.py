@@ -146,7 +146,7 @@ class FeedbackManager:
 
         </body>
         </html>
-        """
+        '''
 
         return html_content
 
