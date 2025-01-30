@@ -1,3 +1,5 @@
+import os
+
 from jinja2 import Environment, FileSystemLoader
 from config import get_settings
 from db.models.nomination_event import NominationEvent
@@ -102,12 +104,12 @@ class FeedbackManager:
             date: str,
             nomination_event_type: str
     ) -> str:
-
+        absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
             'event': event_name,
             'nomination': nomination_name,
             'date': date,
-            'path_to_logo':  settings.path_to_logo,
+            'path_to_logo': absolute_logo_path,
             'headers': nomination_results.get("column", []),
             'nomination_event_type': nomination_event_type
         }
