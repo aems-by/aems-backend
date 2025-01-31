@@ -104,6 +104,7 @@ class URLs(Enum):
     team_tags = ["team"]
     teams = "/teams"
     get_team_by_id = "/get_team_by_id"
+    delete_event_team_not_related = "/delete_event_team_not_related"
 
     # team_participant
     team_participant_prefix = "/api/team_participant"

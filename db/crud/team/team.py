@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
+from db.models.team_participant import TeamParticipant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.schemas.team.team import TeamSchema
 from db.schemas.team.team_create import TeamCreateSchema
@@ -122,3 +123,13 @@ def team_check_existence_in_tournament_db(
     if received_teams_ids.issubset(tournament_team_ids):
         return True
     return False
+
+
+def delete_event_team_not_related_db(
+    db: Session, team_db: type(Team)
+):
+    db.query(TeamParticipant).filter(TeamParticipant.team_id == team_db.id).delete()
+
+    db.query(Team).filter(Team.id == team_db.id).delete()
+    db.commit()
+

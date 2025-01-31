@@ -2,13 +2,14 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
+from db.crud.participant.participant import is_participant_in_nomination_event
 from db.crud.team_participant.team_participant import (
     append_participant_to_team_db,
     delete_team_participants_list_db,
     delete_team_participants_list_from_all_event_nominations_db,
     get_team_participant_db,
     get_participants_by_relation_to_nomination_event_team_db,
-    delete_participant_from_team_db, delete_team_participant_from_all_event_nominations_db,
+    delete_participant_from_team_db, delete_team_participant_from_all_event_nominations_db, get_team_participants,
 )
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -80,7 +81,12 @@ class TeamParticipantManager:
         delete_team_participants_list_db(
             self.__db, team_participants_ids
         )
-        
+
+    def get_team_participants(self, team_db: type(Team)):
+        return get_team_participants(self.__db, team_db)
+
+    def is_participant_in_nomination_event(self, participant: type(Participant)):
+        return is_participant_in_nomination_event(self.__db, participant)
 
     def raise_exception_if_participant_already_in_team(
         self, participant_db: type(Participant), team_db: type(Team)

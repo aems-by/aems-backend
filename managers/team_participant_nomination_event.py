@@ -155,7 +155,7 @@ class TeamParticipantNominationEventManager:
     def raise_exception_if_user_not_owner_or_judge(
         self, user: type(User), participant: type(Participant), nomination_event: type(NominationEvent)
     ):
-        if participant.creator is not user.id \
+        if participant.creator_id != user.id \
                 and user not in nomination_event.judges:
 
             raise HTTPException(
