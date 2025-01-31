@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     reset_password_notice_template: str
     telegram_bot_token: str
     telegram_bot_username: str
+    debug: str
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

@@ -109,7 +109,7 @@ async def main():
 
 @app.middleware("http")
 async def logging_middleware(request: Request, call_next):
-    if "no_logging" in request.headers:
+    if "no_logging" in request.headers or settings.debug == "True":
         response = await call_next(request)
         return response
     with SessionLocal() as db:
