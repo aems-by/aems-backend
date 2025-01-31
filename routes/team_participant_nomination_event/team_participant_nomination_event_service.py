@@ -75,6 +75,7 @@ class TeamParticipantNominationEventService:
         nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
+        self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
         self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(decoded_token.user_id,
                                                                                    nomination_event_db, event_db)
@@ -146,20 +147,29 @@ class TeamParticipantNominationEventService:
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
         )
+        
         participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.participant_id
         )
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
+            team_participant_nomination_event.team_id
+        )
+        self.__team_manager.raise_exception_if_user_not_owner_or_judge(
+            team_db, nomination_event_db, decoded_token.user_id
+        )
+        
         self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
             participant_db.email, nomination_event_db
         )
         self.__nomination_event_manager.raise_exception_if_registration_finished(
             nomination_event_db
         )
-        self.__participant_manager.raise_exception_if_owner_wrong(
-            participant_db, user_db
+
+        team_participant_db = self.__team_participant_manager.get_team_participant_of_raise_if_not_found(
+            team_db, participant_db
         )
         self.__team_participant_nomination_event_manager.update_team_participant_nomination_event(
-            nomination_event_db, participant_db, team_participant_nomination_event
+            nomination_event_db, team_participant_db, team_participant_nomination_event
         )
         return {"message": self.__team_participant_updated_message}
 

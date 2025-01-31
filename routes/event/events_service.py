@@ -138,7 +138,10 @@ class EventsService:
     ) -> dict[str, str]:
         event = self.__event_manager.parse_update_schema(event_data)
         decoded_token = self.__token_manager.decode_token(token, response)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event, decoded_token.user_id)
+
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event.id)
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        
         self.__event_manager.update(event)
         return {"message": self.__event_updated_message}
 

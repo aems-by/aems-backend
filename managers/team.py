@@ -1,4 +1,5 @@
 from email.utils import parseaddr
+from db.crud.nomination_event.nomination_event import get_judge_command_ids_db
 
 from db.models.nomination_event import NominationEvent
 from fastapi import HTTPException
@@ -56,12 +57,6 @@ class TeamManager:
         participants_db = [
             self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
             for participant_id in team.participants_ids
-        ]
-        [
-            self.__participant_manager.raise_exception_if_owner_wrong(
-                participant_db, user_db
-            )
-            for participant_db in participants_db
         ]
 
         self.raise_exception_if_name_invalid(team.name)
@@ -132,6 +127,15 @@ class TeamManager:
 
     def raise_exception_if_owner_wrong(self, team_db: type(Team), user_id: int):
         if team_db.creator_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__wrong_team_owner_error},
+            )
+
+    def raise_exception_if_user_not_owner_or_judge(self, team_db: type(Team), nomination_event: type(NominationEvent), user_id: int):
+        judge_command_ids = get_judge_command_ids_db(nomination_event)
+
+        if team_db.creator_id != user_id and user_id not in judge_command_ids:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_team_owner_error},
