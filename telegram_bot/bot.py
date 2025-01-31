@@ -14,7 +14,7 @@ bot_username: str = settings.telegram_bot_username
 async def send_message_to_telegram(message: str):
     try:
         bot = Bot(token=token)
-        await bot.sendMessage(chat_id="-1002023704630_6207", text=message)
+        await bot.sendMessage(chat_id="-1002023704630", message_thread_id=6207, text=message)
         # print("message sent")
     except Exception as e:
         print(e)
