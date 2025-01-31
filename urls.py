@@ -91,6 +91,7 @@ class URLs(Enum):
     get_participant_stats = "/get_participant_stats"
     get_participant_by_name = "/get_participant_by_name"
     get_participants_in_system = "/get_participants_in_system"
+    get_participants_in_team = "/get_participants_in_team"
 
     # race_round
     race_round_prefix = "/api/race_round"

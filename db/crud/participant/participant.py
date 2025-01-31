@@ -90,6 +90,29 @@ def get_participant_by_name_db(
     return participants_db
 
 
+def get_participant_by_name_and_team_id_db(
+        db: Session, team_id: int, name: str | None, offset: int, limit: int, user_id: int = None
+) -> list[type(Participant)] | None:
+    filters = [Participant.teams.any(id=team_id)]  # Фильтр по команде
+
+    if name:
+        name_filters = __create_name_filter(name)
+        filters.extend(name_filters)
+
+    if user_id is not None:
+        filters.append(cast("ColumnElement[bool]", Participant.creator_id == user_id))
+
+    participants_db = (
+        db.query(Participant)
+        .filter(*filters)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    return participants_db
+
+
 def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
     participants_db = (
         db.query(Participant, Nomination.name.label("nomination_name"), Event.name.label("event_name"))

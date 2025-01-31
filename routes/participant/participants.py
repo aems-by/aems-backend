@@ -65,6 +65,20 @@ async def get_participants_in_system(
     return service.get_participants_in_system(response, token, name, offset, limit)
 
 
+@participants.get(URLs.get_participants_in_team.value)
+async def get_participants_in_team(
+    response: Response,
+    team_id: Annotated[int, Query()],
+    name: Annotated[str, Query()] = None,
+    offset: Annotated[int, Query(gte=0, lt=50)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.get_participants_in_team(response, token, team_id, name, offset, limit)
+
+
 @participants.post(URLs.participant.value)
 async def create_participant(
     response: Response,

@@ -65,6 +65,17 @@ class ParticipantsService:
             name, offset, limit
         )
 
+    def get_participants_in_team(
+        self, response: Response, token: str, team_id: int, name: str, offset: int, limit: int
+    ) -> list[ParticipantSearchResultSchema]:
+        if name and not name.strip():
+            return []
+
+        self.__token_manager.decode_token(token, response)
+        return self.__participant_manager.get_participants_in_team(
+            team_id, name, offset, limit
+        )
+
     async def create(
         self,
         response: Response,
