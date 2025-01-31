@@ -109,23 +109,23 @@ async def main():
     return {"message": "hello world test"}
 
 
-# @app.middleware("http")
-# async def logging_middleware(request: Request, call_next):
-#     if "no_logging" in request.headers:
-#         response = await call_next(request)
-#         return response
-#     with SessionLocal() as db:
-#         request_log: Request = Request(
-#             timestamp=str(time.time()),
-#             url=str(request.url),
-#             method=request.method,
-#             headers=str(request.headers.raw),
-#             query_params=str(request.query_params),
-#             path_params=str(Request.path_params),
-#             body=str(await request.body()),
-#         )
-#         db.add(request_log)
-#         db.commit()
+@app.middleware("http")
+async def logging_middleware(request: Request, call_next):
+    if "no_logging" in request.headers or settings.debug == "True":
+        response = await call_next(request)
+        return response
+    with SessionLocal() as db:
+        request_log: Request = Request(
+            timestamp=str(time.time()),
+            url=str(request.url),
+            method=request.method,
+            headers=str(request.headers.raw),
+            query_params=str(request.query_params),
+            path_params=str(Request.path_params),
+            body=str(await request.body()),
+        )
+        db.add(request_log)
+        db.commit()
 
 #         traceback_: str = ""
 #         try:

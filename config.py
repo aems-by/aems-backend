@@ -35,8 +35,9 @@ class Settings(BaseSettings):
     events_url: str
     first_login_with_token_url: str
     reset_password_notice_template: str
-    # telegram_bot_token: str
-    # telegram_bot_username: str
+    telegram_bot_token: str
+    telegram_bot_username: str
+    debug: str = "True"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
