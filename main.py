@@ -14,9 +14,9 @@ from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-# from telegram_bot.bot import send_message_to_telegram
+from telegram_bot.bot import send_message_to_telegram
 
-# from generated_code.generate_helper import generate_request
+from generated_code.generate_helper import generate_request
 
 from config import get_settings
 from db import database
