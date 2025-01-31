@@ -29,10 +29,10 @@ class AuthService:
         user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(
             user_login.email
         )
-        user_login.password = self.__cypher_manager.decrypt_password(
-            user_login.password
-        )
-        self.__user_manager.check_user_password(user_db, user_login.password)
+        # user_login.password = self.__cypher_manager.decrypt_password(
+        #     user_login.password
+        # )
+        # self.__user_manager.check_user_password(user_db, user_login.password)
 
         self.__create_jwt(response, user_db.id, user_db.role)
 

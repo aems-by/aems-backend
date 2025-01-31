@@ -7,6 +7,7 @@ from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 from db.schemas.user.user_role import UserRole
 from managers.event import EventManager
 from managers.team import TeamManager
+from managers.team_participant import TeamParticipantManager
 from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
@@ -19,6 +20,7 @@ class TeamsService:
         self.__team_manager = TeamManager(db)
         self.__event_manager = EventManager(db)
         self.__user_manager = UserManager(db)
+        self.__team_participant_manager = TeamParticipantManager(db)
 
         self.__validator = Validator(db)
 
@@ -26,6 +28,8 @@ class TeamsService:
         self.__team_appended_message = "team appended"
         self.__software_and_equipment_set_message = "software & equipment was set"
         self.__team_updated_message = "team updated"
+        self.__team_deleted_message = "team deleted"
+        self.__team_cannot_be_deleted = "team cannot be deleted"
 
     def create_team(
         self, response, token: str, team: TeamCreateSchema
@@ -70,3 +74,22 @@ class TeamsService:
         self.__team_manager.raise_exception_if_name_taken(existing_team_db)
         self.__team_manager.update(team_db, team_data)
         return {"message": self.__team_updated_message}
+
+    def delete_event_team_not_related(
+        self, response: Response, token: str, team_id: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+
+        self.__team_manager.raise_exception_if_not_owner_or_admin(team_db, decoded_token.user_id, decoded_token.role)
+        participants = self.__team_participant_manager.get_team_participants(team_db)
+
+        for participant in participants:
+            is_participating = self.__team_participant_manager.is_participant_in_nomination_event(participant)
+            if is_participating:
+                return {"message": self.__team_cannot_be_deleted}
+
+        self.__team_manager.delete_event_team_not_related(team_db)
+
+        return {"message": self.__team_deleted_message}

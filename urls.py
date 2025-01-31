@@ -91,6 +91,7 @@ class URLs(Enum):
     get_participant_stats = "/get_participant_stats"
     get_participant_by_name = "/get_participant_by_name"
     get_participants_in_system = "/get_participants_in_system"
+    get_participants_in_team = "/get_participants_in_team"
 
     # race_round
     race_round_prefix = "/api/race_round"
@@ -103,6 +104,7 @@ class URLs(Enum):
     team_tags = ["team"]
     teams = "/teams"
     get_team_by_id = "/get_team_by_id"
+    delete_event_team_not_related = "/delete_event_team_not_related"
 
     # team_participant
     team_participant_prefix = "/api/team_participant"

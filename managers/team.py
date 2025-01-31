@@ -1,4 +1,5 @@
 from email.utils import parseaddr
+from db.crud.nomination_event.nomination_event import get_judge_command_ids_db
 
 from db.models.nomination_event import NominationEvent
 from fastapi import HTTPException
@@ -11,7 +12,7 @@ from db.crud.team.team import (
     create_team_db,
     update_team_db,
     get_team_by_name_db,
-    get_team_by_id_db,
+    get_team_by_id_db, delete_event_team_not_related_db,
 )
 from db.models.team import Team
 from db.models.user import User
@@ -39,6 +40,7 @@ class TeamManager:
         )
         self.__team_contains_email_address_error = "team cannot contain email address"
         self.__default_team_error = "default team is unchangeable"
+        self.__user_has_no_access = "user doesn't have acces for this operation"
 
     def list(self, offset: int, limit: int) -> list[TeamParticipantsSchema]:
         teams_db = get_teams_db(self.__db, offset, limit)
@@ -55,12 +57,6 @@ class TeamManager:
         participants_db = [
             self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
             for participant_id in team.participants_ids
-        ]
-        [
-            self.__participant_manager.raise_exception_if_owner_wrong(
-                participant_db, user_db
-            )
-            for participant_db in participants_db
         ]
 
         self.raise_exception_if_name_invalid(team.name)
@@ -119,6 +115,14 @@ class TeamManager:
         team_db = get_team_by_id_db(self.__db, team_id)
         return team_db
 
+    def delete_event_team_not_related(
+        self,
+        team_db: type(Team)
+    ):
+        delete_event_team_not_related_db(
+            self.__db, team_db
+        )
+
     def raise_exception_if_not_found(self, team_db: Team):
         if team_db is None:
             raise HTTPException(
@@ -128,6 +132,15 @@ class TeamManager:
 
     def raise_exception_if_owner_wrong(self, team_db: type(Team), user_id: int):
         if team_db.creator_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__wrong_team_owner_error},
+            )
+
+    def raise_exception_if_user_not_owner_or_judge(self, team_db: type(Team), nomination_event: type(NominationEvent), user_id: int):
+        judge_command_ids = get_judge_command_ids_db(nomination_event)
+
+        if team_db.creator_id != user_id and user_id not in judge_command_ids:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_team_owner_error},
@@ -157,4 +170,11 @@ class TeamManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__default_team_error},
+            )
+
+    def raise_exception_if_not_owner_or_admin(self, team_db: Team, user_id: int, role: str):
+        if user_id != team_db.creator_id and role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__user_has_no_access}
             )

@@ -211,3 +211,6 @@ def delete_team_participants_equipment(
         ).delete()
     )
 
+
+def get_team_participants(db: Session, team_db: type(Team)):
+    return db.query(TeamParticipant).filter(TeamParticipant.team_id == team_db.id).all()

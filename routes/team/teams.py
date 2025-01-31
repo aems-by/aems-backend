@@ -57,3 +57,16 @@ async def update_team(
 ):
     service = TeamsService(db)
     return service.update(response, token, team_data)
+
+
+@teams.delete(URLs.delete_event_team_not_related.value)
+async def delete_event_team_not_related(
+    response: Response,
+    team_id: int,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = TeamsService(db)
+    return service.delete_event_team_not_related(
+        response, token, team_id
+    )

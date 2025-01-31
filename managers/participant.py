@@ -11,8 +11,9 @@ from db.crud.participant.participant import (
     hide_participant_db,
     update_participant_db,
     get_participant_by_id_db,
-    get_participant_stats_db,
-    get_participant_by_name_db,
+    get_participant_stats_db, 
+    get_participant_by_name_db, 
+    get_participant_by_name_and_team_id_db,
 )
 from db.models.participant import Participant
 from db.models.user import User
@@ -89,6 +90,16 @@ class ParticipantManager:
     def get_participants_in_system(self, name: str, offset: int, limit: int) -> list[ParticipantSearchResultSchema]:
         participants_db = get_participant_by_name_db(
             self.__db, name, offset, limit
+        )
+        participants = [
+            ParticipantSearchResultSchema.from_orm(participant_db)
+            for participant_db in participants_db
+        ]
+        return participants
+
+    def get_participants_in_team(self, team_id: int, name: str, offset: int, limit: int) -> list[ParticipantSearchResultSchema]:
+        participants_db = get_participant_by_name_and_team_id_db(
+            self.__db, team_id, name, offset, limit
         )
         participants = [
             ParticipantSearchResultSchema.from_orm(participant_db)
