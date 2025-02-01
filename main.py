@@ -206,7 +206,7 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8000)
-    # asyncio.run(send_message_to_telegram("server has been launched"))
-    # os.system("alembic upgrade head")
-    # os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
+    # uvicorn.run(app, host="127.0.0.1", port=8000)
+    asyncio.run(send_message_to_telegram("server has been launched"))
+    os.system("alembic upgrade head")
+    os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
