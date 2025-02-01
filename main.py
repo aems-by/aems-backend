@@ -1,11 +1,13 @@
 import asyncio
 import logging
 import os
+import json
 from contextlib import asynccontextmanager
 import time
 import traceback
 from starlette.concurrency import iterate_in_threadpool
 from fastapi import HTTPException
+from fastapi import Response as fastapiResponse
 from starlette import status
 from starlette.staticfiles import StaticFiles
 
@@ -106,6 +108,7 @@ app.add_middleware(
 
 @app.get("/")
 async def main():
+    print(test)
     return {"message": "hello world test"}
 
 
@@ -168,8 +171,10 @@ async def logging_middleware(request: Request, call_next):
                 method = f"method :: {str(request_log.method)}\n"
                 filename = f"filename :: {str(request_log.filename)}\n"
 
-                await send_message_to_telegram(f"{title}{request_id}{url}{method}{filename}")
+                with open(request_log.filename, "rb") as file:
+                    await send_message_to_telegram(file, f"{title}{request_id}{url}{method}")
 
+                return fastapiResponse(content=json.dumps({"message": "error is logged"}))
             return response
 
 
@@ -201,7 +206,7 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 
 if __name__ == "__main__":
-    # uvicorn.run(app, host="127.0.0.1", port=8000)
-    asyncio.run(send_message_to_telegram("server has been launched"))
-    os.system("alembic upgrade head")
-    os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
+    uvicorn.run(app, host="127.0.0.1", port=8000)
+    # asyncio.run(send_message_to_telegram("server has been launched"))
+    # os.system("alembic upgrade head")
+    # os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")
