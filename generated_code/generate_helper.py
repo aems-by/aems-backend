@@ -16,9 +16,9 @@ def generate_request(request_log: Request) -> str:
         body_dict = {}
 
     url = request_log.url
+    url = url.replace("chmpionship.by/backend", "localhost:8000")
     query_params = request_log.query_params
     data = body_dict
-    body_dict["logging"] = True
     # requests.request(url=url, method=request_log.method, headers=headers_dict, params=query_params, json=data)
 
     code = f"""
