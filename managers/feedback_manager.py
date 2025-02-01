@@ -116,11 +116,11 @@ class FeedbackManager:
 
         html_content = self.__render_template(settings.protocol_template, context)
 
-        for index, team_result in enumerate(nomination_results.get('team_data', []), start=1):
-            participants = team_result.get('participants', [])
-            team_name = team_result.get('team_data', {}).get('team_name', 'Неизвестная команда')
-            total_score = team_result.get('final_score', 'Нет данных')
-            stages = team_result.get('stages', [])
+        for index, nomination_results in enumerate(nomination_results['team_data'], start=1):
+            participants = nomination_results['participants']
+            team_name = nomination_results['team_data']['team_name']
+            total_score = nomination_results['final_score']
+            stages = nomination_results['stages']
             row_class = 'row-light' if index % 2 == 0 else 'row-dark'
 
             # Формируем строку с участниками
@@ -138,7 +138,7 @@ class FeedbackManager:
             '''
 
             for stage in stages:
-                score = getattr(stage, 'result', 'Нет результата')
+                score = dict(stage).get('score') or dict(stage).get('result')
                 html_content += f'<td>{score}</td>'
 
             html_content += f'<td>{total_score}</td></tr>'
