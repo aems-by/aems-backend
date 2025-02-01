@@ -138,7 +138,7 @@ def get_nomination_event_criteria_results(
                     "team_name": team.name,
                     "team_id": team.id,
                 },
-                "participants_data": [
+                "participants": [
                     {
                         "first_name": participant.first_name,
                         "second_name": participant.second_name,

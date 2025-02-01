@@ -83,7 +83,6 @@ class Protocol:
 
         elif nomination_event.type == NominationEventType.group:
             pass
-
         return nomination_event_type_info
 
     def __is_team_data_empty(self, team_data_db):
@@ -127,11 +126,11 @@ class Protocol:
             
             team_info[self.__stage_key] = team_info.pop("attempts")
             for attempt in team_info[self.__stage_key]:
-                if attempt.result is None:
-                    attempt.result = self.__discvalification
+                if attempt["result"] is None:
+                    attempt["result"] = self.__discvalification
 
             team_info[self.__final_score_key] = (
-                team_info["best_attempt"].result if team_info["best_attempt"] else self.__discvalification
+                team_info["best_attempt"]["result"] if team_info["best_attempt"] else self.__discvalification
             )
             team_info.pop("best_attempt")
 
