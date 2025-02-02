@@ -1,7 +1,7 @@
 from db.crud.criteria.criteria import delete_criteria_from_nomination_db, update_criteria_in_db
 from db.models.criteria import Criteria
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
-from fastapi import HTTPException
+from fastapi import HTTPException, BackgroundTasks
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
@@ -163,11 +163,12 @@ class NominationEventManager:
 
     def get_nomination_event_protocol(
         self,
+        background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
         event_db: type(Event)
     ):
         protocol = Protocol(self.__db, nomination_db, event_db)
-        return protocol.get_protocol()
+        return protocol.get_protocol(background_tasks)
 
     def delete_criteria_from_nomination(
         self, criteria_id: int

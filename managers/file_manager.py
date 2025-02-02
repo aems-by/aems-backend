@@ -26,11 +26,6 @@ class FileManager:
         self.__file_bytes = None
         self.__file_extension = None
 
-    def sanitize_filename(self, filename: str) -> str:
-        forbidden_characters = r'[<>:"/\\|?*\x00-\x1F]'
-        sanitized_filename = re.sub(forbidden_characters, '_', filename)
-        return sanitized_filename
-
     def validate_file_extension(self, filename: str, file_extensions: list[str]):
         if filename.split(".")[-1] not in file_extensions:
             raise HTTPException(

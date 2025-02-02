@@ -1,3 +1,5 @@
+from fastapi import BackgroundTasks
+
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from managers.criteria_manager import CriteriaManager
 from starlette.responses import Response
@@ -259,6 +261,7 @@ class NominationEventService:
 
     def get_nomination_event_protocol(
         self,
+        background_tasks: BackgroundTasks,
         event_id: int,
         nomination_id: int
     ):
@@ -270,7 +273,7 @@ class NominationEventService:
         nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
-        return self.__nomination_event_manager.get_nomination_event_protocol(nomination_db, event_db)
+        return self.__nomination_event_manager.get_nomination_event_protocol(background_tasks, nomination_db, event_db)
 
     def __get_nomination_event_db(
         self,
