@@ -16,7 +16,7 @@ from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-from telegram_bot.bot import send_message_to_telegram
+from telegram_bot.bot import send_message_to_telegram, send_file_to_telegram
 
 from generated_code.generate_helper import generate_request
 
@@ -172,7 +172,7 @@ async def logging_middleware(request: Request, call_next):
                 filename = f"filename :: {str(request_log.filename)}\n"
 
                 with open(request_log.filename, "rb") as file:
-                    await send_message_to_telegram(file, f"{title}{request_id}{url}{method}")
+                    await send_file_to_telegram(file, f"{title}{request_id}{url}{method}")
 
                 return fastapiResponse(content=json.dumps({"message": "error is logged"}))
             return response
