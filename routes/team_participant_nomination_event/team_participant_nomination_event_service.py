@@ -147,7 +147,7 @@ class TeamParticipantNominationEventService:
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
         )
-        
+
         participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.participant_id
         )
@@ -168,6 +168,25 @@ class TeamParticipantNominationEventService:
         team_participant_db = self.__team_participant_manager.get_team_participant_of_raise_if_not_found(
             team_db, participant_db
         )
+
+        if team_participant_nomination_event.new_nomination_id is not None:
+            new_nomination_db = (
+                self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                    team_participant_nomination_event.new_nomination_id
+                )
+            )
+            new_nomination_event_db = (
+                self.__nomination_event_manager.get_by_event_nomination(
+                    event_db, new_nomination_db
+                )
+            )
+            self.__nomination_event_manager.raise_exception_if_not_found(
+                new_nomination_event_db
+            )
+            self.__nomination_event_manager.raise_exception_if_registration_finished(
+                new_nomination_event_db
+            )
+
         self.__team_participant_nomination_event_manager.update_team_participant_nomination_event(
             nomination_event_db, team_participant_db, team_participant_nomination_event
         )
