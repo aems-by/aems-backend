@@ -48,7 +48,7 @@ class SystemNoticeManager:
         await self.__send_mail(participant_email, feedback_manager.subject, body)
 
     async def send_judge_added_notice(
-        self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int
+        self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, nomination_name: str
     ):
         user_manager = UserManager(self.__db)
         judges = user_manager.get_judges_by_ids(judges_ids)
@@ -68,7 +68,7 @@ class SystemNoticeManager:
 
         for judge in judges_emails:
             body.update({
-                judge: (feedback_manager.form_judge_added_notice(judge, user_full_name, event_name, event_id))
+                judge: (feedback_manager.form_judge_added_notice(judge, user_full_name, event_name, event_id, nomination_name))
             })
 
         mail_manager = MailManager()

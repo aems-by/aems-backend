@@ -31,11 +31,11 @@ async def send_participant_registration_notice(participant_email: str, user_full
 
 @system_notice.post(URLs.send_judge_added_notice.value)
 async def send_judge_added_notice(
-    judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, db: Session = Depends(get_db)
+    judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, nomination_name: str, db: Session = Depends(get_db)
 ):
     service = SystemNoticeService(db)
     return await service.send_judge_added_notice(
-        judges_ids, user_full_name, event_name, event_id
+        judges_ids, user_full_name, event_name, event_id, nomination_name
     )
 
 

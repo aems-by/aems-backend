@@ -64,7 +64,8 @@ class FeedbackManager:
         judge_email: str,
         user_full_name: str,
         event_name: str,
-        event_id: int
+        event_id: int,
+        nomination_name: str
     ):
         self.subject = f"Вас добавили как организатора мероприятия {settings.domain_url}"
         context = {
@@ -72,6 +73,7 @@ class FeedbackManager:
             'user_full_name': user_full_name,
             'event_name': event_name,
             'event_id': event_id,
+            'nomination_name': nomination_name,
             'domain_url': settings.domain_url,
             'events_url': settings.events_url
         }

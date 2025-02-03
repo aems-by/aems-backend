@@ -27,10 +27,10 @@ class SystemNoticeService:
         return {"message": self.__confirmation_message}
 
     async def send_judge_added_notice(
-        self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int
+        self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, nomination_name: str
     ):
         await self.__system_notice_manager.send_judge_added_notice(
-            judges_ids, user_full_name, event_name, event_id
+            judges_ids, user_full_name, event_name, event_id, nomination_name
         )
         return {"message": self.__confirmation_message}
 
