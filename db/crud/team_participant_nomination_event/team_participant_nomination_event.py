@@ -6,6 +6,7 @@ from sqlalchemy import ColumnElement
 from db.crud.event.event import get_event_by_id_db
 from db.crud.nomination_event.nomination_event import get_nomination_event_db
 from db.models.equipment import Equipment
+from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.software import Software
@@ -173,6 +174,20 @@ def update_team_participant_nomination_event_db(
         .first()
     )
 
+    if team_participant_nomination_event.new_nomination_id is not None:
+        new_nomination_db = db.query(Nomination).filter(
+            Nomination.id == team_participant_nomination_event.new_nomination_id
+        ).first()
+
+        new_nomination_event_db = db.query(NominationEvent).filter(
+            and_(
+                NominationEvent.event_id == nomination_event_db.event_id,
+                NominationEvent.nomination_id == new_nomination_db.id,
+            )
+        ).first()
+
+        team_participant_nomination_event_db.nomination_event_id = new_nomination_event_db.id
+
     team_participant_nomination_event_db.supervisor_first_name = (
         team_participant_nomination_event.supervisor_first_name
         if team_participant_nomination_event.supervisor_first_name
@@ -186,7 +201,7 @@ def update_team_participant_nomination_event_db(
     team_participant_nomination_event_db.supervisor_third_name = (
         team_participant_nomination_event.supervisor_third_name
         if team_participant_nomination_event.supervisor_third_name
-        else team_participant_nomination_event_db.supervisor_third_third
+        else team_participant_nomination_event_db.supervisor_third_name
     )
 
     team_participant_nomination_event_db.educational_institution = (

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import HTTPException
+from fastapi import HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette import status
 from starlette.responses import FileResponse
@@ -32,7 +32,7 @@ class Protocol:
         self.__feedback_manager = FeedbackManager()
         self.__db = db
 
-        self.__final_protocol_name = r"\Финальный протокол "
+        self.__final_protocol_name = "Итоговый протокол "
         self.__discvalification = "Дисквалификация"
         self.__stage_key = "stages"
         self.__final_score_key = "final_score"
@@ -41,15 +41,18 @@ class Protocol:
 
         self.__teams_not_found_error = "teams not found"
 
-    def get_protocol(self):
-        file_name = self.__final_protocol_name + f"{self.__event.name} - {self.__nomination.name}"
-        sanitized_filename = self.__file_manager.sanitize_filename(file_name)
+    def get_protocol(self, background_tasks: BackgroundTasks):
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
 
-        file_path = self.file_folder + sanitized_filename
+        file_name = self.__final_protocol_name + f"{timestamp}"
+
+        file_path = os.path.join(self.file_folder, file_name)
 
         columns_num, html_data = self.__map_data()
 
         self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
+        self.__file_manager.delete_file(file_path, background_tasks)
+
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
     def __map_data(self):
@@ -107,6 +110,9 @@ class Protocol:
             team_info[self.__final_score_key] = team_info.pop("total_score")
 
     def __format_race_round(self, nomination_event_type_info, nomination_event):
+        TIME_FORMAT = "%M:%S.%f"
+        ZERO_TIME = datetime.strptime("0:0.0", TIME_FORMAT)
+
         team_data_db = get_race_rounds_full_info_db(
             self.__db, nomination_event
         )
@@ -126,7 +132,7 @@ class Protocol:
             
             team_info[self.__stage_key] = team_info.pop("attempts")
             for attempt in team_info[self.__stage_key]:
-                if attempt["result"] is None:
+                if attempt["result"] is None or datetime.strptime(attempt["result"], "%M:%S.%f") == ZERO_TIME:
                     attempt["result"] = self.__discvalification
 
             team_info[self.__final_score_key] = (

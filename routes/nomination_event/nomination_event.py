@@ -1,7 +1,7 @@
 from typing import Annotated
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 
-from fastapi import APIRouter, Depends, Query, Body
+from fastapi import APIRouter, Depends, Query, Body, BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette.responses import Response, FileResponse
 
@@ -216,9 +216,26 @@ async def open_registration(
 
 @nomination_event.get(URLs.get_nomination_event_protocol.value)
 async def get_nomination_event_protocol(
+    background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.get_nomination_event_protocol(event_id, nomination_id)
+    return service.get_nomination_event_protocol(background_tasks, event_id, nomination_id)
+
+
+@nomination_event.get(URLs.get_teams_participants_excel_by_nomination_event_id.value)
+async def get_teams_participants_excel_by_nomination_event_id(
+    background_tasks: BackgroundTasks,
+    response: Response,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    kind: NominationEventType = NominationEventType.olympic,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
+):
+    service = NominationEventService(db)
+    return service.teams_participants_excel_by_nomination_event_id(
+        background_tasks, response, token, event_id, nomination_id, kind
+    )

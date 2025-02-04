@@ -75,6 +75,8 @@ class URLs(Enum):
 
     get_nomination_event_protocol = "/get_nomination_event_protocol"
 
+    get_teams_participants_excel_by_nomination_event_id = "/get_teams_participants_excel_by_nomination_event_id"
+
     update_criteria_in_nomination = "/update_criteria"
     
     edit_number_of_race_rounds = "/edit_number_of_race_rounds"

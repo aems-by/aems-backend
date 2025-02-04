@@ -56,18 +56,24 @@ class FeedbackManager:
         )
 
     def form_judge_added_notice(
-        self, judge_email: str, user_full_name: str, event_name: str, event_id: int
+        self,
+        judge_email: str,
+        user_full_name: str,
+        event_name: str,
+        event_id: int,
+        nomination_name: str
     ):
         self.subject = (
             f"Вас добавили как организатора мероприятия {settings.domain_url}"
         )
         context = {
-            "judge_email": judge_email,
-            "user_full_name": user_full_name,
-            "event_name": event_name,
-            "event_id": event_id,
-            "domain_url": settings.domain_url,
-            "events_url": settings.events_url,
+            'judge_email': judge_email,
+            'user_full_name': user_full_name,
+            'event_name': event_name,
+            'event_id': event_id,
+            'nomination_name': nomination_name,
+            'domain_url': settings.domain_url,
+            'events_url': settings.events_url
         }
 
         return self.__render_template(settings.judge_registration_template, context)
@@ -116,13 +122,11 @@ class FeedbackManager:
             stages = nomination_results['stages']
             row_class = 'row-light' if index % 2 == 0 else 'row-dark'
 
-            # Формируем строку с участниками
             participants_str = "<br>".join([
                 f"{p.get('second_name', '')} {p.get('first_name', '')} {p.get('third_name', '')}".strip()
                 for p in participants
             ])
 
-            # Генерируем строку таблицы
             html_content += f'''
             <tr class="{row_class}">
                 <td>{index}</td>
@@ -132,10 +136,11 @@ class FeedbackManager:
 
             for stage in stages:
                 score = dict(stage).get('score') or dict(stage).get('result')
+                score = score if score is not None else 0
                 html_content += f'<td>{score}</td>'
 
             html_content += f'<td>{total_score}</td></tr>'
-        # Закрытие таблицы
+
         html_content += '''
             </tbody>
         </table>

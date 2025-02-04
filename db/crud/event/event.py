@@ -24,6 +24,7 @@ from db.schemas.nomination.nomination_get import NominationGetSchema
 from db.schemas.nomination.nomination_with_team_participants import (
     NominationWithTeamParticipants,
 )
+from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
 
@@ -503,29 +504,50 @@ def get_event_with_team_participants_db(
 
 
 def get_event_teams_not_related_db(
-    db: Session, event_db: type(Event), offset: int, limit: int, user_id: int
+        db: Session, event_db: type(Event), offset: int, limit: int, user_id: int
 ):
-    related_teams_ids = set()
+    related_teams = {}
+
     nomination_events_db = (
         db.query(NominationEvent).filter(NominationEvent.event_id == event_db.id).all()
     )
+
     for nomination_event_db in nomination_events_db:
         for team_participant_db in nomination_event_db.team_participants:
-            related_teams_ids.add(team_participant_db.team_id)
+            if team_participant_db.team_id not in related_teams:
+                related_teams[team_participant_db.team_id] = set()
+            related_teams[team_participant_db.team_id].add(team_participant_db.participant_id)
+
     teams_db = (
         db.query(Team)
         .filter(
             not_(Team.name.ilike("%default_team%")),
-            not_(Team.id.in_(related_teams_ids)),
-            Team.creator_id == user_id,
+            Team.creator_id == user_id
         )
         .offset(offset)
         .limit(limit)
         .all()
     )
+
     result = []
     for team_db in teams_db:
-        result.append(TeamParticipantsSchema.from_orm(team_db))
+        registered_participants = related_teams.get(team_db.id, set())
+
+        remaining_participants = [
+            participant for participant in team_db.participants if participant.id not in registered_participants
+        ]
+
+        if remaining_participants:
+            result.append(
+                TeamParticipantsSchema(
+                    id=team_db.id,
+                    name=team_db.name,
+                    participants=[
+                        ParticipantGetSchema.from_orm(p) for p in remaining_participants
+                    ]
+                )
+            )
+
     return result
 
 

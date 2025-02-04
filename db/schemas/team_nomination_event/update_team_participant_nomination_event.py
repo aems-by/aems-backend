@@ -7,7 +7,8 @@ from db.schemas.software.software_update import SoftwareUpdateSchema
 
 class UpdateTeamParticipantNominationEventSchema(BaseModel):
     event_id: int
-    nomination_id: int
+    nomination_id: int | None = None
+    new_nomination_id: int | None = None
     team_id: int
     participant_id: int
     supervisor_first_name: str | None = None

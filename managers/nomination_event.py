@@ -1,7 +1,7 @@
 from db.crud.criteria.criteria import delete_criteria_from_nomination_db, update_criteria_in_db
 from db.models.criteria import Criteria
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
-from fastapi import HTTPException
+from fastapi import HTTPException, BackgroundTasks
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
@@ -43,6 +43,7 @@ from managers.criteria_manager import CriteriaManager
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.team import TeamManager
+from utils.excel_manager import ExcelManager
 from utils.protocol import Protocol
 
 
@@ -166,10 +167,24 @@ class NominationEventManager:
         )
 
     def get_nomination_event_protocol(
-        self, nomination_db: type(Nomination), event_db: type(Event)
+        self,
+        background_tasks: BackgroundTasks,
+        nomination_db: type(Nomination),
+        event_db: type(Event)
     ):
         protocol = Protocol(self.__db, nomination_db, event_db)
-        return protocol.get_protocol()
+        return protocol.get_protocol(background_tasks)
+
+    def teams_participants_excel_by_nomination_event_id(
+        self,
+        background_tasks: BackgroundTasks,
+        nomination_db: type(Nomination),
+        event_db: type(Event),
+        team_participants_data,
+        judges
+    ):
+        excel_manager = ExcelManager(team_participants_data, judges, nomination_db, event_db)
+        return excel_manager.generate_excel(background_tasks)
 
     def delete_criteria_from_nomination(
         self, criteria_id: int
