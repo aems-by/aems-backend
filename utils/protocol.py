@@ -26,7 +26,7 @@ class Protocol:
     def __init__(self, db: Session, nomination: type(Nomination), event: type(Event)):
         self.__nomination = nomination
         self.__event = event
-        self.file_folder = r"static\files"
+        self.file_folder = os.path.join("static", "files")
 
         self.__file_manager = FileManager()
         self.__feedback_manager = FeedbackManager()
