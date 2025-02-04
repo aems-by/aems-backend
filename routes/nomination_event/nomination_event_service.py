@@ -226,6 +226,33 @@ class NominationEventService:
             )
         )
 
+    def teams_participants_excel_by_nomination_event_id(
+        self,
+        background_tasks: BackgroundTasks,
+        response: Response,
+        token: str,
+        event_id: int,
+        nomination_id: int,
+        kind: NominationEventType = NominationEventType.olympic,
+    ):
+        team_participants_data = self.teams_participants_by_nomination_event_id(
+            response, token, True, event_id, nomination_id, kind=kind
+        )
+
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        )
+
+        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+        self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
+
+        judges = self.__nomination_event_judge_manager.list(nomination_event_db)
+
+        return self.__nomination_event_manager.teams_participants_excel_by_nomination_event_id(
+            background_tasks, nomination_db, event_db, team_participants_data, judges
+        )
+
     def get_nomination_event_info(
         self, event_id: int, nomination_id: int
     ):
