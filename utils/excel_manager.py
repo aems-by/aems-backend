@@ -22,7 +22,7 @@ class ExcelManager:
 
         self.__nomination = nomination
         self.__event = event
-        self.file_folder = r"static\files"
+        self.file_folder = os.path.join("static", "files")
 
         self.__participants_list_name = "Участники соревнования "
         self.__table_columns = [
