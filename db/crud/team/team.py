@@ -125,6 +125,20 @@ def team_check_existence_in_tournament_db(
     return False
 
 
+def are_participants_in_nomination_event(db: Session, team_db: type(Team)):
+    participants = db.query(TeamParticipant).filter(TeamParticipant.team_id == team_db.id).all()
+
+    for participant in participants:
+        is_in_event = db.query(TeamParticipantNominationEvent).filter(
+            TeamParticipantNominationEvent.team_participant_id == participant.id
+        ).first() is not None
+
+        if is_in_event:
+            return True
+
+    return False
+
+
 def delete_event_team_not_related_db(
     db: Session, team_db: type(Team)
 ):

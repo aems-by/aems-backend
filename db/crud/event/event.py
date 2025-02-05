@@ -1,7 +1,7 @@
 from typing import cast
 
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_, or_, not_, true, false, desc, exists
+from sqlalchemy import and_, or_, not_, true, false, desc, exists
 
 from db.crud.nomination_event.nomination_event import (
     teams_participants_by_nomination_event_id_db,
@@ -10,7 +10,10 @@ from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.participant import Participant
 from db.models.team import Team
+from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from db.models.user import User
 from db.schemas.event.event_by_id import EventWithNominationsSchema
 from db.schemas.event.event_create import EventCreateSchema
@@ -504,51 +507,48 @@ def get_event_with_team_participants_db(
 
 
 def get_event_teams_not_related_db(
-        db: Session, event_db: type(Event), offset: int, limit: int, user_id: int
+        db: Session, event_db: Event, offset: int, limit: int, user_id: int
 ):
-    related_teams = {}
-
-    nomination_events_db = (
-        db.query(NominationEvent).filter(NominationEvent.event_id == event_db.id).all()
+    related_teams_subquery = (
+        db.query(TeamParticipant.team_id, TeamParticipant.participant_id)
+        .join(TeamParticipantNominationEvent, TeamParticipantNominationEvent.team_participant_id == TeamParticipant.id)
+        .join(NominationEvent, NominationEvent.id == TeamParticipantNominationEvent.nomination_event_id)
+        .where(NominationEvent.event_id == event_db.id)
+        .subquery()
     )
 
-    for nomination_event_db in nomination_events_db:
-        for team_participant_db in nomination_event_db.team_participants:
-            if team_participant_db.team_id not in related_teams:
-                related_teams[team_participant_db.team_id] = set()
-            related_teams[team_participant_db.team_id].add(team_participant_db.participant_id)
+    user_teams_subquery = (
+        db.query(Team.id, Team.name)
+        .where(and_(Team.creator_id == user_id, not_(Team.name.like("%default_team%"))))
+        .subquery()
+    )
 
-    teams_db = (
-        db.query(Team)
-        .filter(
-            not_(Team.name.ilike("%default_team%")),
-            Team.creator_id == user_id
+    query = (
+        db.query(Team.id, Team.name, Participant)
+        .join(user_teams_subquery, user_teams_subquery.c.id == Team.id)
+        .join(TeamParticipant, TeamParticipant.team_id == Team.id)
+        .join(Participant, Participant.id == TeamParticipant.participant_id)
+        .outerjoin(related_teams_subquery,
+                   and_(related_teams_subquery.c.team_id == Team.id,
+                        related_teams_subquery.c.participant_id == Participant.id))
+        .where(related_teams_subquery.c.participant_id.is_(None))
+        .order_by(Team.id.desc())
+        .offset(offset).limit(limit)
+    )
+
+    teams_dict = {}
+
+    for row in db.execute(query).all():
+        team_id, team_name, participant = row
+
+        if team_id not in teams_dict:
+            teams_dict[team_id] = TeamParticipantsSchema(id=team_id, name=team_name, participants=[])
+
+        teams_dict[team_id].participants.append(
+            ParticipantGetSchema.from_orm(participant)
         )
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
 
-    result = []
-    for team_db in teams_db:
-        registered_participants = related_teams.get(team_db.id, set())
-
-        remaining_participants = [
-            participant for participant in team_db.participants if participant.id not in registered_participants
-        ]
-
-        if remaining_participants:
-            result.append(
-                TeamParticipantsSchema(
-                    id=team_db.id,
-                    name=team_db.name,
-                    participants=[
-                        ParticipantGetSchema.from_orm(p) for p in remaining_participants
-                    ]
-                )
-            )
-
-    return result
+    return list(teams_dict.values())
 
 
 def delete_event_db(db: Session, event_db: Event):

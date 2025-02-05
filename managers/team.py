@@ -12,7 +12,7 @@ from db.crud.team.team import (
     create_team_db,
     update_team_db,
     get_team_by_name_db,
-    get_team_by_id_db, delete_event_team_not_related_db,
+    get_team_by_id_db, delete_event_team_not_related_db, are_participants_in_nomination_event,
 )
 from db.models.team import Team
 from db.models.user import User
@@ -41,6 +41,7 @@ class TeamManager:
         self.__team_contains_email_address_error = "team cannot contain email address"
         self.__default_team_error = "default team is unchangeable"
         self.__user_has_no_access = "user doesn't have acces for this operation"
+        self.__team_cannot_be_deleted = "team cannot be deleted"
 
     def list(self, offset: int, limit: int) -> list[TeamParticipantsSchema]:
         teams_db = get_teams_db(self.__db, offset, limit)
@@ -115,6 +116,12 @@ class TeamManager:
         team_db = get_team_by_id_db(self.__db, team_id)
         return team_db
 
+    def are_participants_in_nomination_event(
+        self,
+        team_db: type(Team)
+    ):
+        return are_participants_in_nomination_event(self.__db, team_db)
+
     def delete_event_team_not_related(
         self,
         team_db: type(Team)
@@ -177,4 +184,14 @@ class TeamManager:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__user_has_no_access}
+            )
+
+    def raise_exception_if_team_participants_in_nomination_event(
+        self,
+        team_db: type(Team),
+    ):
+        if self.are_participants_in_nomination_event(team_db):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__team_cannot_be_deleted},
             )
