@@ -198,8 +198,3 @@ def __create_name_filter(name: str):
     
     return name_filters
 
-
-def is_participant_in_nomination_event(db: Session, participant: type(TeamParticipant)):
-    return db.query(TeamParticipantNominationEvent).filter(
-        TeamParticipantNominationEvent.team_participant_id == participant.id
-    ).first() is not None

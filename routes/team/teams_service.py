@@ -29,7 +29,6 @@ class TeamsService:
         self.__software_and_equipment_set_message = "software & equipment was set"
         self.__team_updated_message = "team updated"
         self.__team_deleted_message = "team deleted"
-        self.__team_cannot_be_deleted = "team cannot be deleted"
 
     def create_team(
         self, response, token: str, team: TeamCreateSchema
@@ -81,12 +80,8 @@ class TeamsService:
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
 
         self.__team_manager.raise_exception_if_not_owner_or_admin(team_db, decoded_token.user_id, decoded_token.role)
-        participants = self.__team_participant_manager.get_team_participants(team_db)
 
-        for participant in participants:
-            is_participating = self.__team_participant_manager.is_participant_in_nomination_event(participant)
-            if is_participating:
-                return {"message": self.__team_cannot_be_deleted}
+        self.__team_manager.raise_exception_if_team_participants_in_nomination_event(team_db)
 
         self.__team_manager.delete_event_team_not_related(team_db)
 
