@@ -5,6 +5,7 @@ from starlette.responses import Response
 
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
+from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
@@ -23,12 +24,17 @@ class UsersService:
         self.__user_created_message = "user created"
         self.__profile_updated_message = "profile updated"
         self.__user_data_updated_message = "user data updated"
+        self.__user_deleted_message = "user deleted"
 
     def create_user(
         self, response: Response, user: UserCreateSchema, token: str
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
+        self.__user_manager.create_user(user)
+        return {"message": self.__user_created_message}
+
+    def register(self, user: UserRegisterSchema) -> dict[str, str]:
         self.__user_manager.create_user(user)
         return {"message": self.__user_created_message}
 
@@ -42,12 +48,12 @@ class UsersService:
         return user_db
 
     def list(
-        self, response: Response, token: str, offset: int, limit: int
-    ) -> list[UserSchema]:
+        self, response: Response, token: str, offset: int, limit: int, is_approved: bool
+    ) -> list[UserGetSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        return self.__user_manager.list(offset, limit)
+        return self.__user_manager.list(offset, limit, is_approved)
 
     def get_judges(self, response: Response, token: str, offset: int, limit: int):
         self.__token_manager.decode_token(token, response)
@@ -84,6 +90,21 @@ class UsersService:
         self.__user_manager.edit_user_data(user_data, user_id)
         return {"message": self.__user_data_updated_message}
 
+    def approve_user_by_id(
+        self, response: Response, token: str, user_id: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        self.__user_manager.raise_exception_if_user_is_not_admin(user_db.role)
+
+        user_to_approve_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        self.__user_manager.raise_exception_if_user_is_approved(user_to_approve_db.is_approved)
+
+        self.__user_manager.approve_user_by_id(user_id)
+        return {"message": self.__user_data_updated_message}
+
     def get_user_by_id(self, response: Response, token: str, user_id: int):
         self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
@@ -98,3 +119,18 @@ class UsersService:
             educational_institution=user_db.educational_institution,
         )
         return user
+
+    def delete_user_not_approved(
+        self, response: Response, token: str, user_id: int
+    ):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        self.__user_manager.raise_exception_if_user_is_not_admin(user_db.role)
+
+        user_to_delete_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        self.__user_manager.raise_exception_if_user_is_approved(user_to_delete_db.is_approved)
+
+        self.__user_manager.delete_user_not_approved(user_to_delete_db)
+        return {"message": self.__user_deleted_message}

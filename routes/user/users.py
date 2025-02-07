@@ -7,7 +7,7 @@ from starlette.responses import Response
 from db.crud.user.user import create_user_db
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
-from db.schemas.user.user import UserSchema
+from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_role import UserRole
@@ -33,11 +33,12 @@ async def list_users(
     response: Response,
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    is_approved: bool = Query(default=True),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.list(response, token, offset, limit)
+    return service.list(response, token, offset, limit, is_approved)
 
 
 @users.get(URLs.get_judges.value)
@@ -64,6 +65,7 @@ async def get_users_by_name(
     service = UsersService(db)
     return service.get_users_by_name(response, token, name, offset, limit)
 
+
 @users.get(URLs.get_judges_full_names_by_name_part.value)
 async def get_judges_full_names_by_name_part(
     response: Response,
@@ -75,6 +77,7 @@ async def get_judges_full_names_by_name_part(
     ):
     service = UsersService(db)
     return service.get_judges_full_names_by_name_part(response, token, name, offset, limit)
+
 
 @users.patch(URLs.profile.value)
 async def edit_profile(
@@ -136,3 +139,36 @@ async def create_user(
 ):
     service = UsersService(db)
     return service.create_user(response, user, token)
+
+
+@users.post(URLs.register.value)
+async def register(
+    user: UserRegisterSchema,
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.register(user)
+
+
+@users.patch(URLs.user_approve.value)
+async def approve_user_by_id(
+    response: Response,
+    user_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.approve_user_by_id(response, token, user_id)
+
+
+@users.delete(URLs.delete_user_not_approved.value)
+async def delete_user_not_approved(
+    response: Response,
+    user_id: int,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.delete_user_not_approved(
+        response, token, user_id
+    )
