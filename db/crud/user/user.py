@@ -6,13 +6,14 @@ from sqlalchemy import ColumnElement, and_, desc, or_
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
+from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_role import UserRole
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
-def create_user_db(db: Session, user: UserCreateSchema) -> type(User):
+def create_user_db(db: Session, user: UserCreateSchema | UserRegisterSchema) -> type(User):
     hashed_password = pwd_context.hash(user.password)
     user_db = User(
         email=user.email,
@@ -23,6 +24,7 @@ def create_user_db(db: Session, user: UserCreateSchema) -> type(User):
         phone=user.phone,
         educational_institution=user.educational_institution,
         role=user.role,
+        is_approved=user.is_approved if hasattr(user, "is_approved") else False,
     )
     db.add(user_db)
     db.commit()
@@ -30,9 +32,10 @@ def create_user_db(db: Session, user: UserCreateSchema) -> type(User):
     return user_db
 
 
-def get_users_db(db: Session, offset: int, limit: int):
+def get_users_db(db: Session, offset: int, limit: int, is_approved: bool):
     users_db = (
         db.query(User)
+        .filter(cast("ColumnElement[bool]", User.is_approved == is_approved))
         .order_by(desc(cast("ColumnElement[int]", User.id)))
         .offset(offset)
         .limit(limit)
@@ -45,7 +48,12 @@ def get_judges_db(db: Session, offset: int, limit: int):
     judges_db = (
         db.query(User)
         .order_by(desc(cast("ColumnElement[int]", User.id)))
-        .filter(cast("ColumnElement[bool]", User.role == UserRole.judge))
+        .filter(
+            and_(
+                User.role == UserRole.judge,
+                User.is_approved,
+            )
+        )
         .offset(offset)
         .limit(limit)
         .all()
@@ -68,7 +76,18 @@ def get_users_by_name_db(
             )
         )
 
-    users_db = db.query(User).filter(*name_filters).offset(offset).limit(limit).all()
+    users_db = (
+        db.query(User)
+        .filter(
+            and_(
+                User.is_approved,
+                *name_filters
+            )
+        )
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     return users_db
 
 
@@ -78,6 +97,7 @@ def get_judges_by_ids_db(db: Session, judges_ids: list[int]):
         .filter(
             and_(
                 cast("ColumnElement[bool]", User.role == UserRole.judge),
+                User.is_approved,
                 User.id.in_(judges_ids),
             )
         )
@@ -156,6 +176,13 @@ def edit_user_data_db(
     db.commit()
 
 
+def approve_user_by_id_db(
+    db: Session, user_id: int
+):
+    db.query(User).filter(User.id == user_id).update({"is_approved": True})
+    db.commit()
+
+
 def get_judges_full_names_by_name_part_db(
     db: Session, name: str, offset: int, limit: int
 ) -> list[type(User)] | None:
@@ -173,9 +200,20 @@ def get_judges_full_names_by_name_part_db(
 
     users_db = (
         db.query(User)
-        .filter(*name_filters, User.role==UserRole.judge)
+        .filter(
+            and_(
+                User.role == UserRole.judge,
+                User.is_approved,
+                *name_filters
+            )
+        )
         .offset(offset)
         .limit(limit)
         .all()
     )
     return users_db
+
+
+def delete_user_not_approved_db(db: Session, user_db: User):
+    db.delete(user_db)
+    db.commit()

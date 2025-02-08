@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from pydantic import EmailStr
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, Boolean
 from sqlalchemy.orm import Mapped, relationship
 
 from db.database import Base
@@ -31,6 +31,8 @@ class User(Base):
     phone: str = Column(String, nullable=False)
     educational_institution: str | None = Column(String, nullable=True)
     role: str = Column(String, nullable=False)
+
+    is_approved: bool = Column(Boolean, default=False, nullable=False)
 
     condemned_matches: Mapped[list["Match"]] = relationship(
         "Match", back_populates="last_result_creator"

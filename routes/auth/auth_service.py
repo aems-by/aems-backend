@@ -29,6 +29,8 @@ class AuthService:
         user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(
             user_login.email
         )
+        self.__user_manager.raise_exception_if_user_is_not_approved(user_db.is_approved)
+
         user_login.password = self.__cypher_manager.decrypt_password(
             user_login.password
         )

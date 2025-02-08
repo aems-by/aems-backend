@@ -148,9 +148,12 @@ class URLs(Enum):
     users = "/users"
     create_admin = "/create_admin"
     create_user = "/create_user"
+    register = "/register"
+    user_approve = "/user_approve"
     get_judges = "/judges"
     get_users_by_name = "/get_users_by_name"
     get_judges_full_names_by_name_part = "/get_judges_full_names_by_name_part"
+    delete_user_not_approved = "/delete_user_not_approved"
 
     # criteria
     criteria = "/api/criteria"

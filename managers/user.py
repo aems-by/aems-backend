@@ -11,12 +11,15 @@ from db.crud.user.user import (
     get_judges_db,
     get_judges_by_ids_db,
     edit_profile_db,
-    edit_user_data_db,
-    get_users_by_name_db,
+    edit_user_data_db, get_users_by_name_db,
+    get_judges_full_names_by_name_part_db,
+    approve_user_by_id_db,
+    delete_user_not_approved_db
 )
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
+from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_full_name import UserFullNameSchema
 from db.schemas.user.user_create import UserCreateSchema
@@ -47,9 +50,11 @@ class UserManager:
         self.__judges_not_found_error = (
             "one or more judges presented in judges_ids not found"
         )
+        self.__user_not_confirmed_error = "your account is not confirmed"
+        self.__user_confirmed_error = "user account is already confirmed"
 
-    def list(self, offset: int, limit: int):
-        users_db = get_users_db(self.__db, offset, limit)
+    def list(self, offset: int, limit: int, is_approved: bool):
+        users_db = get_users_db(self.__db, offset, limit, is_approved)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -71,7 +76,7 @@ class UserManager:
             )
         return user_db
 
-    def create_user(self, user: UserCreateSchema):
+    def create_user(self, user: UserCreateSchema | UserRegisterSchema):
         self.raise_exception_if_email_taken(user)
         create_user_db(self.__db, user)
 
@@ -87,6 +92,9 @@ class UserManager:
         self.raise_exception_if_email_taken(user_data)
         update_user_password = self.user_password_edit(user_data, user_id)
         edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+
+    def approve_user_by_id(self, user_id: int):
+        approve_user_by_id_db(self.__db, user_id)
 
     def user_password_edit(
         self, user_data: EditProfileSchema | EditUserSchema, user_id: int
@@ -150,6 +158,9 @@ class UserManager:
         judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
+    def delete_user_not_approved(self, user_db: User):
+        delete_user_not_approved_db(self.__db, user_db)
+
     def raise_exception_if_judges_not_found(self, judges_db, judges_ids):
         if len(judges_db) != len(judges_ids):
             raise HTTPException(
@@ -207,4 +218,18 @@ class UserManager:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__access_denied_error},
+            )
+
+    def raise_exception_if_user_is_not_approved(self, is_approved: bool):
+        if is_approved is False:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__user_not_confirmed_error},
+            )
+
+    def raise_exception_if_user_is_approved(self, is_approved: bool):
+        if is_approved:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__user_confirmed_error},
             )
