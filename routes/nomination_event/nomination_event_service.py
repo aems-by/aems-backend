@@ -162,8 +162,8 @@ class NominationEventService:
                 response, token, nomination_event
             )
         )
-        self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+        self.__nomination_event_manager.raise_exception_if_nomination_owner_or_event_owner_wrong(
+            event_db, nomination_db, decoded_token.user_id
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
