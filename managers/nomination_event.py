@@ -77,6 +77,7 @@ class NominationEventManager:
         self.__invalid_race_round_length = "race round length should be at least 1"
         self.__race_tournament_finished_error = "race tournament finished"
         self.__user_not_judge_or_owner = "you are not judge or owner"
+        self.__wrong_owner_error = "this nomination_event is not yours"
 
     def get(
         self,
@@ -340,4 +341,16 @@ class NominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__user_not_judge_or_owner},
+            )
+
+    def raise_exception_if_nomination_owner_or_event_owner_wrong(
+            self,
+            event_db: type(Event),
+            nomination_db: type(Nomination),
+            user_id: int
+    ):
+        if event_db.owner_id != user_id and nomination_db.owner_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__wrong_owner_error},
             )
