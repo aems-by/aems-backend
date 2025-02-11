@@ -136,7 +136,7 @@ class NominationEventService:
         )
 
         appender = NominationEventAppender(
-            self.__db, response, token, nomination_event, type_
+            self.__db, response, token, nomination_event
         )
         appenders = {
             NominationEventType.time: TimeNominationEventAppender(self.__db, appender),

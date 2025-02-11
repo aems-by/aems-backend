@@ -4,6 +4,7 @@ from typing import cast
 from sqlalchemy import and_, not_, ColumnElement, exists
 from sqlalchemy.orm import Session
 
+from db.crud.nomination.nomination import delete_nomination_db
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
 from db.models.event import Event
@@ -312,7 +313,8 @@ def delete_nomination_event_db(db: Session, nomination_event_db: type(Nomination
     judges_ids = set(judge_db.id for judge_db in nomination_event_db.judges)
 
     db.query(NominationEventJudge).filter(
-        NominationEventJudge.judge_id.in_(judges_ids)
+        NominationEventJudge.judge_id.in_(judges_ids),
+        NominationEventJudge.nomination_event_id == nomination_event_db.id
     ).delete()
 
     for group in nomination_event_db.groups:
@@ -366,8 +368,16 @@ def delete_nomination_event_db(db: Session, nomination_event_db: type(Nomination
     ).delete()
 
     db.commit()
+
     db.delete(nomination_event_db)
     db.commit()
+
+    nomination_db = (
+        db.query(Nomination)
+        .filter(Nomination.id == nomination_event_db.nomination_id)
+        .first()
+    )
+    delete_nomination_db(db, nomination_db)
 
 
 def start_tournament(db: Session, nomination_event_db: type(NominationEvent)):

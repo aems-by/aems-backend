@@ -148,3 +148,8 @@ def get_nomination_by_id_and_user_id_db(
 def get_nomination_by_id(db: Session, nomination_id: int) -> Nomination | None:
     nomination_db = db.query(Nomination).filter(Nomination.id == nomination_id).first()
     return nomination_db
+
+
+def delete_nomination_db(db: Session, nomination_db: type(Nomination)):
+    db.delete(nomination_db)
+    db.commit()
