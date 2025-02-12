@@ -239,3 +239,14 @@ async def get_teams_participants_excel_by_nomination_event_id(
     return service.teams_participants_excel_by_nomination_event_id(
         background_tasks, response, token, event_id, nomination_id, kind
     )
+
+
+@nomination_event.get(URLs.get_nomination_event_excel_protocol.value)
+async def get_nomination_event_excel_protocol(
+    background_tasks: BackgroundTasks,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    db: Session = Depends(get_db)
+):
+    service = NominationEventService(db)
+    return service.get_nomination_event_excel_protocol(background_tasks, event_id, nomination_id)

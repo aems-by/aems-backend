@@ -43,7 +43,8 @@ from managers.criteria_manager import CriteriaManager
 from managers.event import EventManager
 from managers.nomination import NominationManager
 from managers.team import TeamManager
-from utils.excel_manager import ExcelManager
+from utils.excel.excel_participants_manager import ExcelParticipantsManager
+from utils.excel.excel_protocol_manager import ExcelProtocolManager
 from utils.protocol import Protocol
 
 
@@ -172,6 +173,24 @@ class NominationEventManager:
         protocol = Protocol(self.__db, nomination_db, event_db)
         return protocol.get_protocol(background_tasks)
 
+    def get_nomination_event_excel_protocol(
+        self,
+        background_tasks: BackgroundTasks,
+        nomination_db: type(Nomination),
+        event_db: type(Event),
+        nomination_event_criterias,
+        nomination_event_criteria_results,
+        judges
+    ):
+        excel_manager = ExcelProtocolManager(
+            nomination_event_criteria_results,
+            judges,
+            nomination_db,
+            event_db,
+            nomination_event_criterias
+        )
+        return excel_manager.generate_excel(background_tasks)
+
     def teams_participants_excel_by_nomination_event_id(
         self,
         background_tasks: BackgroundTasks,
@@ -180,7 +199,7 @@ class NominationEventManager:
         team_participants_data,
         judges
     ):
-        excel_manager = ExcelManager(team_participants_data, judges, nomination_db, event_db)
+        excel_manager = ExcelParticipantsManager(team_participants_data, judges, nomination_db, event_db)
         return excel_manager.generate_excel(background_tasks)
 
     def delete_criteria_from_nomination(
