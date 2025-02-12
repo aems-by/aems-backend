@@ -208,8 +208,11 @@ class TeamParticipantNominationEventService:
         participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant.participant_id
         )
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
+            team_participant.team_id
+        )
         self.__team_participant_nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
-            user_db, participant_db, nomination_event_db
+            user_db, participant_db, nomination_event_db, team_db
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db

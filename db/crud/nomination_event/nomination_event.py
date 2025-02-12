@@ -594,7 +594,7 @@ def update_nomination_event_db(
             )
             .all()
         )
-
+        nomination_event_db.judges.clear()
         nomination_event_db.judges.extend(judges)
 
     db.add(nomination_event_db)

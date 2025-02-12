@@ -74,6 +74,7 @@ class URLs(Enum):
     open_registration = "/open_registration"
 
     get_nomination_event_protocol = "/get_nomination_event_protocol"
+    get_nomination_event_excel_protocol = "/get_nomination_event_excel_protocol"
 
     get_teams_participants_excel_by_nomination_event_id = "/get_teams_participants_excel_by_nomination_event_id"
 
