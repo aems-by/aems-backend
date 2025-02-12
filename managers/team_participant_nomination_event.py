@@ -46,7 +46,7 @@ class TeamParticipantNominationEventManager:
         self.__participant_present_more_then_one_time = (
             "participant present more then one time"
         )
-        self.__user_is_not_creator_or_judge = "user is not participant creator or judge"
+        self.__user_is_not_creator_or_judge = "user is not participant creator or team creator or judge"
         self.__team_name_already_in_the_event = "team name already in nomination event"
 
     def get_team_participant_nomination_event(
@@ -148,9 +148,10 @@ class TeamParticipantNominationEventManager:
             )
 
     def raise_exception_if_user_not_owner_or_judge(
-        self, user: type(User), participant: type(Participant), nomination_event: type(NominationEvent)
+        self, user: type(User), participant: type(Participant), nomination_event: type(NominationEvent), team: type(Team)
     ):
         if participant.creator_id != user.id \
+                and team.creator_id != user.id \
                 and user not in nomination_event.judges:
 
             raise HTTPException(
