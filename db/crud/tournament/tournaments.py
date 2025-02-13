@@ -148,6 +148,7 @@ def start_play_off_tournament_db(
         key=lambda item: item[1],
         reverse=True,
     )
+
     team_count = 2
     while team_count < len(teams):
         team_count *= 2
@@ -160,6 +161,7 @@ def start_play_off_tournament_db(
     matches = []
     last = len(teams_to_create_matches) - 1
     first = 0
+    
     bracket_db = Bracket()
     nomination_event_db.bracket = bracket_db
     bracket_db.nomination_event = nomination_event_db
@@ -196,10 +198,6 @@ def start_play_off_tournament_db(
 
             tmp_matches.append(match_db)
         matches = tmp_matches.copy()
-
-    match_db = Match()
-    match_db.next_bracket_match = None
-    match_db.bracket = bracket_db
 
     db.add(match_db)
     db.add(bracket_db)
