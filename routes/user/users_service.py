@@ -55,8 +55,10 @@ class UsersService:
 
         return self.__user_manager.list(offset, limit, is_approved)
 
-    def get_judges(self, response: Response, token: str, offset: int, limit: int):
-        self.__token_manager.decode_token(token, response)
+    def get_judges(self, response: Response, token: str, offset: int, limit: int) -> builtins.list[UserGetSchema]:
+        decoded_token = self.__token_manager.decode_token(token, response)
+        self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
+
         return self.__user_manager.get_judges(offset, limit)
 
     def get_users_by_name(
