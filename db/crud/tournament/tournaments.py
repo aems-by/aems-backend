@@ -96,7 +96,11 @@ def is_all_matches_finished_db(nomination_event_db: type(NominationEvent)):
 def is_all_group_matches_finished_db(nomination_event_db: type(NominationEvent)):
     for group in nomination_event_db.groups:
         for match in group.matches:
-            if match.last_result_creator is None and match.team1 is not None and match.team2 is not None:
+            if (
+                match.last_result_creator is None
+                and match.team1 is not None
+                and match.team2 is not None
+            ):
                 return False
     return True
 

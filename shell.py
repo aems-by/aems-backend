@@ -41,12 +41,18 @@ from db.models.team_participant_nomination_event_equipment import (
 from db.models.team_participant_nomination_event_software import (
     TeamParticipantNominationEventSoftware,
 )
+
 from db.models.token import Token
 from db.models.user import User
+from db.models.reset_token import ResetToken
+
 from db.models.requests import Request
 from db.models.responses import Response
 from db.schemas.event.event_level import EventLevel
 from db.schemas.event.event_update import EventUpdateSchema
+
+from generated_code.generate_helper import generate_request
+
 from sqlalchemy.orm import sessionmaker
 
 
@@ -57,6 +63,5 @@ with open("public.pem", "rb") as f:
 
 print(base64.b64encode(rsa.encrypt(b"7689462", public_key)).decode())
 
-r = db.query(Request).join(Request.response).filter(Response.status == '500').all()
-r.response
-
+r = db.query(Request).join(Request.response).filter(Response.status == "500").all()
+# r.response

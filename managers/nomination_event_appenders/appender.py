@@ -69,7 +69,9 @@ class NominationEventAppender:
         self.user_db = user_db
 
         if user_db.id != event_db.owner_id:
-            owner_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(event_db.owner_id)
+            owner_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+                event_db.owner_id
+            )
             judges_db.append(owner_db)
 
         self.judges_db = judges_db

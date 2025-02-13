@@ -219,7 +219,7 @@ async def get_nomination_event_protocol(
     background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
     return service.get_nomination_event_protocol(background_tasks, event_id, nomination_id)

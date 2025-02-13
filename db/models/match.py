@@ -36,7 +36,9 @@ class Match(Base):
         "User", back_populates="condemned_matches"
     )
 
-    group_id: int = Column(Integer, ForeignKey("tournament_group.id", ondelete="CASCADE"), nullable=True)
+    group_id: int = Column(
+        Integer, ForeignKey("tournament_group.id", ondelete="CASCADE"), nullable=True
+    )
     group: Mapped["Group"] = relationship("Group", back_populates="matches")
 
     match_queue_number: int = Column(Integer, nullable=True)
@@ -45,7 +47,7 @@ class Match(Base):
         Integer, ForeignKey("tournament_bracket.id", ondelete="CASCADE"), nullable=True
     )
     bracket: Mapped["Bracket"] = relationship(
-        "Bracket", 
+        "Bracket",
         back_populates="matches",
     )
 

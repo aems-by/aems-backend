@@ -33,7 +33,7 @@ async def get_participant_stats(
     response: Response,
     participant_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     service = ParticipantsService(db)
     return service.get_participant_stats(response, token, participant_id)

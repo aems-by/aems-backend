@@ -6,7 +6,9 @@ from starlette import status
 from starlette.responses import FileResponse
 
 from db.crud.criteria.criteria import get_nomination_event_criteria_results
-from db.crud.nomination_event.nomination_event import get_nomination_events_by_nomination_event_db
+from db.crud.nomination_event.nomination_event import (
+    get_nomination_events_by_nomination_event_db,
+)
 from db.crud.race_round.race_round import get_race_rounds_full_info_db
 from db.models.event import Event
 from db.models.nomination import Nomination
@@ -57,7 +59,7 @@ class Protocol:
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
     def __map_data(self):
-        columns_num = 3     # 3 потому что колонки "Место", "Команда" и "Итоговый результат будут всегда
+        columns_num = 3  # 3 потому что колонки "Место", "Команда" и "Итоговый результат будут всегда
 
         nomination_event = get_nomination_events_by_nomination_event_db(
             self.__db, self.__event, self.__nomination

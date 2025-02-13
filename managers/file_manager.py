@@ -80,21 +80,26 @@ class FileManager:
             html_data,
             options=options,
             output_path=file_path,
-            configuration=pdfkit.configuration(wkhtmltopdf=settings.path_to_wkhtmltopdf)
+            configuration=pdfkit.configuration(
+                wkhtmltopdf=settings.path_to_wkhtmltopdf
+            ),
         )
 
         self.__protect_pdf(file_path)
 
     def __protect_pdf(self, pdf_path):
         with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
-            pdf.save(pdf_path, encryption=pikepdf.Encryption(
-                allow=pikepdf.Permissions(
-                    modify_form=False,
-                    modify_other=False,
-                    modify_assembly=False,
-                    modify_annotation=False
-                )
-            ))
+            pdf.save(
+                pdf_path,
+                encryption=pikepdf.Encryption(
+                    allow=pikepdf.Permissions(
+                        modify_form=False,
+                        modify_other=False,
+                        modify_assembly=False,
+                        modify_annotation=False,
+                    )
+                ),
+            )
 
     def __save_file(self, file_path_name: str):
         with open(file_path_name, "wb") as buffer:

@@ -2,12 +2,16 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
-from db.crud.team_nomination_event.team_nomination_event import get_nomination_event_team_by_name_db
+from db.crud.team_nomination_event.team_nomination_event import (
+    get_nomination_event_team_by_name_db,
+)
 from db.crud.team_participant_nomination_event.team_participant_nomination_event import (
     append_team_participant_nomination_event_db,
+    get_team_participant_nomination_event_db,
     update_team_participant_nomination_event_db,
     delete_team_participant_nomination_event_db,
-    refresh_db, append_db, get_team_participant_nomination_event_db,
+    refresh_db,
+    append_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -102,9 +106,9 @@ class TeamParticipantNominationEventManager:
         refresh_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
     def append(
-            self,
-            team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
-            nomination_event_db: NominationEvent,
+        self,
+        team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
+        nomination_event_db: NominationEvent,
     ):
         append_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
@@ -148,7 +152,11 @@ class TeamParticipantNominationEventManager:
             )
 
     def raise_exception_if_user_not_owner_or_judge(
-        self, user: type(User), participant: type(Participant), nomination_event: type(NominationEvent), team: type(Team)
+        self, 
+        user: type(User), 
+        participant: type(Participant), 
+        nomination_event: type(NominationEvent), 
+        team: type(Team)
     ):
         if participant.creator_id != user.id \
                 and team.creator_id != user.id \
@@ -169,5 +177,5 @@ class TeamParticipantNominationEventManager:
         if nomination_team and nomination_team.id != team_db.id:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__team_name_already_in_the_event}
+                detail={"error": self.__team_name_already_in_the_event},
             )

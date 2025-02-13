@@ -27,19 +27,28 @@ class MailManager:
         receivers: list[str],
         subject: str,
         body: dict[str, str],
-        file: UploadFile = None
+        file: UploadFile = None,
     ):
         tasks = []
         for receiver in receivers:
-            tasks.append(self.send_mail(sender, receiver, subject, body[receiver], file))
+            tasks.append(
+                self.send_mail(sender, receiver, subject, body[receiver], file)
+            )
         await asyncio.gather(*tasks)
 
-    async def send_mail(self, sender: dict, receiver: str, subject: str, body: str, file: UploadFile = None):
+    async def send_mail(
+        self,
+        sender: dict,
+        receiver: str,
+        subject: str,
+        body: str,
+        file: UploadFile = None,
+    ):
         msg = MIMEMultipart()
         msg["From"] = sender["login"]
         msg["To"] = receiver
         msg["Subject"] = subject
-        msg.attach(MIMEText(body, "html", 'utf-8'))
+        msg.attach(MIMEText(body, "html", "utf-8"))
 
         if file:
             await self.__attach_file(file, msg)
@@ -60,13 +69,15 @@ class MailManager:
         file.file.seek(0)
         file_bytes = await file.read()
         mime_type = file.content_type
-        main_type, sub_type = mime_type.split('/', 1)
+        main_type, sub_type = mime_type.split("/", 1)
 
         part = MIMEBase(main_type, sub_type)
         part.set_payload(file_bytes)
         encoders.encode_base64(part)
-        encoded_filename = Header(file.filename, 'utf-8').encode()
-        part.add_header('Content-Disposition', f'attachment; filename="{encoded_filename}"')
+        encoded_filename = Header(file.filename, "utf-8").encode()
+        part.add_header(
+            "Content-Disposition", f'attachment; filename="{encoded_filename}"'
+        )
 
         msg.attach(part)
         await file.close()

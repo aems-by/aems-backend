@@ -46,9 +46,7 @@ class MatchService:
                 response, token, data.nomination_event.to_nomination_event_schema()
             )
         )
-        self.__set_group_match_result(
-            data, nomination_event_db, user_db
-        )
+        self.__set_group_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
     def set_group_match_result_in_bulk(
@@ -73,9 +71,7 @@ class MatchService:
                 response, token, data.nomination_event.to_nomination_event_schema()
             )
         )
-        self.__set_bracket_match_result(
-            data, nomination_event_db, user_db
-        )
+        self.__set_bracket_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
     def set_bracket_match_result_in_bulk(
@@ -88,9 +84,7 @@ class MatchService:
         )
 
         for bracket_match in data:
-            self.__set_bracket_match_result(
-                bracket_match, nomination_event_db, user_db
-            )
+            self.__set_bracket_match_result(bracket_match, nomination_event_db, user_db)
 
         return {"message": self.__match_result_set_message}
 
@@ -124,11 +118,16 @@ class MatchService:
         self.__tournament_manger.raise_exception_if_play_off_stage_not_started(
             nomination_event_db
         )
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(
+            event_db, decoded_token.user_id
+        )
         return self.__match_manager.get_bracket_matches(nomination_event_db)
 
     def __set_group_match_result(
-        self, data: SetGroupMatchResultSchema, nomination_event_db: NominationEvent, user_db: User
+        self,
+        data: SetGroupMatchResultSchema,
+        nomination_event_db: NominationEvent,
+        user_db: User,
     ):
         match_db = self.__match_manager.get_group_match_or_raise_if_not_found(
             data.match_id
@@ -142,7 +141,10 @@ class MatchService:
         self.__match_manager.set_group_match_result(user_db, match_db, data)
 
     def __set_bracket_match_result(
-        self, data: SetBracketMatchResultSchema, nomination_event_db: NominationEvent, user_db: User
+        self,
+        data: SetBracketMatchResultSchema,
+        nomination_event_db: NominationEvent,
+        user_db: User,
     ):
         match_db = self.__match_manager.get_group_match_or_raise_if_not_found(
             data.match_id

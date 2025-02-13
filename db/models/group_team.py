@@ -10,7 +10,9 @@ class GroupTeam(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     team_id: Mapped[int] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
-    tournament_group_id: Mapped[int] = mapped_column(ForeignKey("tournament_group.id", ondelete="CASCADE"))
+    tournament_group_id: Mapped[int] = mapped_column(
+        ForeignKey("tournament_group.id", ondelete="CASCADE")
+    )
 
     __table_args__ = (
         UniqueConstraint(

@@ -87,8 +87,12 @@ class NominationEventService:
         )
 
     def update_criteria_in_nomination(
-            self, response: Response, token: str, nomination_id: int, event_id: int,
-            criteria: list[CriteriaCreateSchema]
+        self, 
+        response: Response, 
+        token: str, 
+        nomination_id: int, 
+        event_id: int,
+        criteria: list[CriteriaCreateSchema]
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
@@ -102,7 +106,12 @@ class NominationEventService:
         return {"message": self.__nomination_event_updated_message}
 
     def edit_number_of_race_rounds(
-        self, response: Response, token: str, nomination_id: int, event_id: int, rounds_num: int
+        self,
+        response: Response,
+        token: str,
+        nomination_id: int,
+        event_id: int,
+        rounds_num: int,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
@@ -280,7 +289,9 @@ class NominationEventService:
             event_db, nomination_db
         )
 
-        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(decoded_token.user_id, nomination_event_db, event_db)
+        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
+            decoded_token.user_id, nomination_event_db, event_db
+        )
 
         self.__nomination_event_manager.update_nomination_event_info(
             nomination_event_db, nomination_event_update_data
@@ -295,11 +306,15 @@ class NominationEventService:
     ):
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
         )
 
         nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
-        self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
 
         return self.__nomination_event_manager.get_nomination_event_protocol(background_tasks, nomination_db, event_db)
 
@@ -349,7 +364,11 @@ class NominationEventService:
         self, event_id: int, nomination_id: int, user_id: int
     ):
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        nomination_db = self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
         nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
@@ -364,9 +383,7 @@ class NominationEventService:
         return nomination_event_db
 
     def __get_nomination_event_info_common(
-        self,
-        nomination_event_db: type(NominationEvent),
-        is_finished: bool = None
+        self, nomination_event_db: type(NominationEvent), is_finished: bool = None
     ):
         nomination_name = (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
@@ -395,11 +412,14 @@ class NominationEventService:
             registration_finished=nomination_event_db.registration_finished,
             tournament_started=nomination_event_db.tournament_started,
             tournament_finished=(
-                is_finished if is_finished is not None
-                else (nomination_event_db.play_off_stage_finished
-                      or nomination_event_db.race_round_stage_finished
-                      or nomination_event_db.criteria_stage_finished)
+                is_finished
+                if is_finished is not None
+                else (
+                    nomination_event_db.play_off_stage_finished
+                    or nomination_event_db.race_round_stage_finished
+                    or nomination_event_db.criteria_stage_finished
+                )
             ),
             criterias=criterias,
-            race_round_amount=race_round_amount
+            race_round_amount=race_round_amount,
         )

@@ -82,10 +82,12 @@ class ParticipantsService:
         token: str,
         participant: str,
         photo: UploadFile,
-        background_tasks: BackgroundTasks
+        background_tasks: BackgroundTasks,
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        await self.__participant_manager.create(participant, decoded_token.user_id, photo, background_tasks)
+        await self.__participant_manager.create(
+            participant, decoded_token.user_id, photo, background_tasks
+        )
         return {"message": self.__participant_created_message}
 
     async def update(
@@ -94,7 +96,7 @@ class ParticipantsService:
         token: str,
         participant_data: str,
         photo: UploadFile,
-        background_tasks: BackgroundTasks
+        background_tasks: BackgroundTasks,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
@@ -116,5 +118,7 @@ class ParticipantsService:
         self.__participant_manager.raise_exception_if_owner_wrong(
             participant_db, user_db
         )
-        await self.__participant_manager.update(participant_db, participant_schema, photo, background_tasks)
+        await self.__participant_manager.update(
+            participant_db, participant_schema, photo, background_tasks
+        )
         return {"message": self.__participant_updated_message}

@@ -39,6 +39,7 @@ async def get_events_with_nominations(
         published, event_name_chars, levels, offset, limit
     )
 
+
 @events.get(URLs.get_all_events_judged_nominations.value)
 async def get_all_events_judged_nominations(
     response: Response,
@@ -47,9 +48,8 @@ async def get_all_events_judged_nominations(
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
-    return service.get_all_events_judged_nominations(
-        event_id, response, token
-    )
+    return service.get_all_events_judged_nominations(event_id, response, token)
+
 
 @events.get(
     URLs.get_events_related_to_date.value,
@@ -67,6 +67,7 @@ async def get_events_related_to_date(
     return service.get_events_related_to_date(
         published, event_name_chars, levels, date, offset, limit
     )
+
 
 @events.get(
     URLs.get_event_with_nominations_by_owner.value,
@@ -203,12 +204,10 @@ async def update_rules(
 
 @events.delete(URLs.delete_event.value)
 async def delete_event(
-    response: Response, 
-    event_id: int,     
+    response: Response,
+    event_id: int,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
-    return service.delete_event(
-        response, token, event_id
-    )
+    return service.delete_event(response, token, event_id)

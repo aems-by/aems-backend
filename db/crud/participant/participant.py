@@ -16,7 +16,10 @@ from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
 
 def create_participant_db(
-    db: Session, participant: ParticipantCreateSchema, photo_path: str, creator_id: int,
+    db: Session,
+    participant: ParticipantCreateSchema,
+    photo_path: str,
+    creator_id: int,
 ) -> type(Participant):
     participant_db = Participant(**participant.model_dump())
     participant_db.creator_id = creator_id
@@ -115,7 +118,11 @@ def get_participant_by_name_and_team_id_db(
 
 def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
     participants_db = (
-        db.query(Participant, Nomination.name.label("nomination_name"), Event.name.label("event_name"))
+        db.query(
+            Participant,
+            Nomination.name.label("nomination_name"),
+            Event.name.label("event_name"),
+        )
         .select_from(Participant)
         .outerjoin(TeamParticipant)
         .outerjoin(TeamParticipantNominationEvent)
@@ -129,14 +136,20 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
     response = {}
     if participants_db:
         participant = participants_db[0][0]
-        response = {'participant': {participant}}
+        response = {"participant": {participant}}
 
-        response.update({'participation': [{
-                "event_name": nomination_event.event_name,
-                "nomination_name": nomination_event.nomination_name,
+        response.update(
+            {
+                "participation": [
+                    {
+                        "event_name": nomination_event.event_name,
+                        "nomination_name": nomination_event.nomination_name,
+                    }
+                    for nomination_event in participants_db
+                    if nomination_event.event_name
+                ]
             }
-            for nomination_event in participants_db if nomination_event.event_name]
-        })
+        )
 
     return response
 
@@ -151,7 +164,7 @@ def update_participant_db(
     db: Session,
     participant_db: type(Participant),
     participant_data: ParticipantUpdateSchema,
-    photo_path: str
+    photo_path: str,
 ):
     team_db = (
         db.query(Team)

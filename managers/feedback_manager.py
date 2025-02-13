@@ -15,18 +15,14 @@ class FeedbackManager:
         self.__env = Environment(loader=FileSystemLoader(settings.template_loader))
 
     def form_user_feedback(
-        self,
-        name: str,
-        surname: str,
-        user_email: str,
-        message: str
+        self, name: str, surname: str, user_email: str, message: str
     ) -> str:
         self.subject = f"Обратная связь с сайта {settings.domain_url}"
         context = {
-            'surname': surname,
-            'name': name,
-            'user_email': user_email,
-            'message': message
+            "surname": surname,
+            "name": name,
+            "user_email": user_email,
+            "message": message,
         }
 
         return self.__render_template(settings.user_feedback_template, context)
@@ -38,26 +34,26 @@ class FeedbackManager:
     ) -> str:
         self.subject = f"Регистрация на платформе {settings.domain_url}"
         context = {
-            'user_email': user_email,
-            'account_link': account_link,
-            'domain_url': settings.domain_url,
-            'first_login_with_token_url': settings.first_login_with_token_url
+            "user_email": user_email,
+            "account_link": account_link,
+            "domain_url": settings.domain_url,
+            "first_login_with_token_url": settings.first_login_with_token_url,
         }
 
         return self.__render_template(settings.registration_template, context)
 
     def form_participant_registration_notice(
-        self,
-        participant_email: str,
-        user_full_name: str
+        self, participant_email: str, user_full_name: str
     ):
         self.subject = f"Регистрация на платформе {settings.domain_url}"
         context = {
-            'participant_email': participant_email,
-            'user_full_name': user_full_name
+            "participant_email": participant_email,
+            "user_full_name": user_full_name,
         }
 
-        return self.__render_template(settings.participant_registration_template, context)
+        return self.__render_template(
+            settings.participant_registration_template, context
+        )
 
     def form_judge_added_notice(
         self,
@@ -67,7 +63,9 @@ class FeedbackManager:
         event_id: int,
         nomination_name: str
     ):
-        self.subject = f"Вас добавили как организатора мероприятия {settings.domain_url}"
+        self.subject = (
+            f"Вас добавили как организатора мероприятия {settings.domain_url}"
+        )
         context = {
             'judge_email': judge_email,
             'user_full_name': user_full_name,
@@ -82,18 +80,17 @@ class FeedbackManager:
 
     def form_password_changed_notice(self, user_email: str):
         self.subject = f"Изменение пароля учётной записи {settings.domain_url}"
-        context = {
-            'user_email': user_email,
-            'domain_url': settings.domain_url
-        }
+        context = {"user_email": user_email, "domain_url": settings.domain_url}
 
-        return self.__render_template(settings.password_changed_notice_template, context)
+        return self.__render_template(
+            settings.password_changed_notice_template, context
+        )
 
     def form_reset_password_notice(self, token: str):
         self.subject = f"Сброс пароля учётной записи {settings.domain_url}"
         context = {
-            'domain_url': settings.domain_url,
-            'reset_link': URLs.reset_password.value + '/?reset_token=' + token
+            "domain_url": settings.domain_url,
+            "reset_link": URLs.reset_password.value + "/?reset_token=" + token,
         }
 
         return self.__render_template(settings.reset_password_notice_template, context)
@@ -161,5 +158,3 @@ class FeedbackManager:
     def __render_template(self, template: str, context: dict):
         template = self.__env.get_template(template)
         return template.render(context)
-
-

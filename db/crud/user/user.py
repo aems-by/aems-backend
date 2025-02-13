@@ -72,7 +72,7 @@ def get_users_by_name_db(
             or_(
                 User.first_name.ilike(f"%{part}%"),
                 User.second_name.ilike(f"%{part}%"),
-                User.third_name.ilike(f"%{part}%")
+                User.third_name.ilike(f"%{part}%"),
             )
         )
 

@@ -128,7 +128,9 @@ class TeamParticipantService:
         self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
-        self.__team_manager.raise_exception_if_owner_wrong(team_db, decoded_token.user_id)
+        self.__team_manager.raise_exception_if_owner_wrong(
+            team_db, decoded_token.user_id
+        )
 
         participants_db = []
         for id in participants_ids:

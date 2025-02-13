@@ -95,14 +95,26 @@ def set_group_match_result_db(
 
 
 def get_third_place_match(db: Session, bracket_id: int):
-    match1_db, match2_db = db.query(Match).filter(
-        and_(
-            Match.next_bracket_match_id == None,
-            Match.bracket_id == bracket_id
-            )
-        ).all()
+    match1_db, match2_db = (
+        db.query(Match)
+        .filter(
+            and_(Match.next_bracket_match_id == None, Match.bracket_id == bracket_id)
+        )
+        .all()
+    )
 
-    next_matches_ids = set(x[0] for x in list(filter(lambda x: x[0] is not None, db.query(Match).filter(Match.bracket_id == bracket_id).with_entities(Match.next_bracket_match_id).all(), )))
+    next_matches_ids = set(
+        x[0]
+        for x in list(
+            filter(
+                lambda x: x[0] is not None,
+                db.query(Match)
+                .filter(Match.bracket_id == bracket_id)
+                .with_entities(Match.next_bracket_match_id)
+                .all(),
+            )
+        )
+    )
     third_place_match = match1_db if match1_db.id not in next_matches_ids else match2_db
     final_match = match1_db if match1_db.id in next_matches_ids else match2_db
 
@@ -110,10 +122,16 @@ def get_third_place_match(db: Session, bracket_id: int):
 
 
 def get_semifinal_matches(db: Session, final_match_id: int, bracket_id: int):
-    semifinal_matches = db.query(Match).filter(and_(
-        Match.bracket_id == bracket_id,
-        Match.next_bracket_match_id == final_match_id
-    )).all()
+    semifinal_matches = (
+        db.query(Match)
+        .filter(
+            and_(
+                Match.bracket_id == bracket_id,
+                Match.next_bracket_match_id == final_match_id,
+            )
+        )
+        .all()
+    )
     return semifinal_matches
 
 
@@ -136,7 +154,9 @@ def set_bracket_match_result_db(
     match_db.winner = winner_team_db
     match_db.last_result_creator = judge_db
     db.add(match_db)
-    defeated_team = match_db.team1 if match_db.team1 != match_db.winner else match_db.team2
+    defeated_team = (
+        match_db.team1 if match_db.team1 != match_db.winner else match_db.team2
+    )
 
     met_teams.add(match_db.team1)
     met_teams.add(match_db.team2)
@@ -179,12 +199,18 @@ def set_bracket_match_result_db(
         third_place_match_db.last_result_creator = None
 
         if semifinal_matches[0].winner is not None:
-            third_place_match_db.team1 = semifinal_matches[0].team1 \
-                if semifinal_matches[0].team1 != semifinal_matches[0].winner else semifinal_matches[0].team2
+            third_place_match_db.team1 = (
+                semifinal_matches[0].team1
+                if semifinal_matches[0].team1 != semifinal_matches[0].winner
+                else semifinal_matches[0].team2
+            )
 
         if semifinal_matches[1].winner is not None:
-            third_place_match_db.team2 = semifinal_matches[1].team1 \
-                if semifinal_matches[1].team1 != semifinal_matches[1].winner else semifinal_matches[1].team2
+            third_place_match_db.team2 = (
+                semifinal_matches[1].team1
+                if semifinal_matches[1].team1 != semifinal_matches[1].winner
+                else semifinal_matches[1].team2
+            )
 
     db.add(third_place_match_db)
     db.commit()

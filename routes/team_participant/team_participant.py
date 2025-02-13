@@ -50,7 +50,7 @@ async def delete_team_participant(
     team_id: Annotated[int, Query()],
     participants_ids: Annotated[list[int], Query()],
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     service = TeamParticipantService(db)
     return service.delete_team_participant(response, token, team_id, participants_ids)

@@ -269,17 +269,19 @@ def get_events_judged_nominations_db(
         )
         .all()
     )
-    
+
     return nominations_db
 
 
 def check_if_user_judge_in_event_db(db: Session, event_id: int, user_id: int):
-    return (db.query(
+    return (
+        db.query(
             exists().where(
                 NominationEvent.event_id == event_id,
-                NominationEvent.judges.any(User.id == user_id))
+                NominationEvent.judges.any(User.id == user_id),
             )
-        ).scalar()
+        )
+    ).scalar()
 
 
 def get_nomination_events_db_where_user_is_in_judge_command(db: Session, user_id: int):

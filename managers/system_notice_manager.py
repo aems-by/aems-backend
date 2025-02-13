@@ -25,10 +25,10 @@ class SystemNoticeManager:
 
     async def send_user_registration_notice(self, user_email: str):
         user_manager = UserManager(self.__db)
-        
+
         user_manager.get_user_by_email_or_raise_if_not_found(user_email)
         token = await self.__generate_token(user_email)
-        
+
         await self.__send_token(user_email, token)
 
     async def regenerate_token(self, token: str, response: Response):
@@ -41,9 +41,13 @@ class SystemNoticeManager:
 
         await self.__send_token(user.email, new_token)
 
-    async def send_participant_registration_notice(self, participant_email: str, user_full_name: str):
+    async def send_participant_registration_notice(
+        self, participant_email: str, user_full_name: str
+    ):
         feedback_manager = FeedbackManager()
-        body = feedback_manager.form_participant_registration_notice(participant_email, user_full_name)
+        body = feedback_manager.form_participant_registration_notice(
+            participant_email, user_full_name
+        )
 
         await self.__send_mail(participant_email, feedback_manager.subject, body)
 
@@ -56,7 +60,7 @@ class SystemNoticeManager:
         if not judges:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": self.__judges_not_found}
+                detail={"error": self.__judges_not_found},
             )
 
         judges_emails = []
@@ -68,25 +72,35 @@ class SystemNoticeManager:
 
         for judge in judges_emails:
             body.update({
-                judge: (feedback_manager.form_judge_added_notice(judge, user_full_name, event_name, event_id, nomination_name))
+                judge: (
+                    feedback_manager.form_judge_added_notice(
+                        judge, user_full_name, event_name, event_id, nomination_name
+                    )
+                )
             })
 
         mail_manager = MailManager()
-        await mail_manager.send_bulk_mail(settings.mail_system_sender, judges_emails, feedback_manager.subject, body)
+        await mail_manager.send_bulk_mail(
+            settings.mail_system_sender, judges_emails, feedback_manager.subject, body
+        )
 
     async def send_user_password_changed_notice(self, user_email):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_password_changed_notice(user_email)
 
         mail_manager = MailManager()
-        await mail_manager.send_mail(settings.mail_system_sender, user_email, feedback_manager.subject, body)
+        await mail_manager.send_mail(
+            settings.mail_system_sender, user_email, feedback_manager.subject, body
+        )
 
     async def send_reset_password_link(self, user_email: str, token: str):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_reset_password_notice(token)
 
         mail_manager = MailManager()
-        await mail_manager.send_mail(settings.mail_system_sender, user_email, feedback_manager.subject, body)
+        await mail_manager.send_mail(
+            settings.mail_system_sender, user_email, feedback_manager.subject, body
+        )
 
     async def __send_token(self, user_email: str, token: str):
         feedback_manager = FeedbackManager()
@@ -97,7 +111,9 @@ class SystemNoticeManager:
 
         await self.__send_mail(user_email, feedback_manager.subject, body, guide_file)
 
-    async def __send_mail(self, user_email: str, subject: str, body: str, file: LocalFile = None):
+    async def __send_mail(
+        self, user_email: str, subject: str, body: str, file: LocalFile = None
+    ):
         mail_manager = MailManager()
         await mail_manager.send_mail(
             settings.mail_system_sender, user_email, subject, body, file

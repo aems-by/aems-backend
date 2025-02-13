@@ -58,7 +58,7 @@ class EventsService:
         levels: list[str],
         date: str | None,
         offset: int,
-        limit: int
+        limit: int,
     ) -> dict[str, list[EventWithNominationsSchema]]:
         events_nominations = self.__event_manager.get_events_with_nominations(
             published, event_name_chars, levels, offset, limit
@@ -202,15 +202,17 @@ class EventsService:
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        return self.__event_manager.get_event_teams_not_related(event_db, offset, limit, decoded_token.user_id)
+        return self.__event_manager.get_event_teams_not_related(
+            event_db, offset, limit, decoded_token.user_id
+        )
 
-    def delete_event(
-        self, response: Response, token: str, event_id: int
-    ):
+    def delete_event(self, response: Response, token: str, event_id: int):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
 
-        self.__event_manager.raise_exception_if_not_owner_or_admin(event_db, decoded_token.user_id, decoded_token.role)
+        self.__event_manager.raise_exception_if_not_owner_or_admin(
+            event_db, decoded_token.user_id, decoded_token.role
+        )
 
         self.__event_manager.delete_event(event_db)
         return {"message": self.__event_deleted_message}
