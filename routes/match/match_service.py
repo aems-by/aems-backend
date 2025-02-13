@@ -147,12 +147,10 @@ class MatchService:
         match_db = self.__match_manager.get_group_match_or_raise_if_not_found(
             data.match_id
         )
-        if data.winner_team_name:
-            team_db = self.__team_manager.get_by_name_or_raise_if_not_found(
-                data.winner_team_name
-            )
-        else:
-            team_db = None
+
+        winner_id = match_db.team1_id if data.team1_score >= data.team2_score else match_db.team2_id
+        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(winner_id)
+
         self.__match_manager.raise_exception_if_match_not_related_to_nomination_event(
             nomination_event_db, match_db
         )
@@ -166,4 +164,4 @@ class MatchService:
         self.__match_manager.raise_exception_if_prev_match_was_not_judged(
             nomination_event_db, match_db
         )
-        self.__match_manager.set_bracket_match_result(user_db, match_db, team_db)
+        self.__match_manager.set_bracket_match_result(user_db, match_db, team_db, data.team1_score, data.team2_score)

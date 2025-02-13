@@ -57,9 +57,9 @@ class MatchManager:
         set_group_match_result_db(self.__db, judge_db, match_db, data)
 
     def set_bracket_match_result(
-        self, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team)
+        self, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
     ):
-        set_bracket_match_result_db(self.__db, judge_db, match_db, winner_team_db)
+        set_bracket_match_result_db(self.__db, judge_db, match_db, winner_team_db, team1_score, team2_score)
 
     def raise_exception_if_match_not_related_to_nomination_event(
         self, nomination_event_db: type(NominationEvent), match_db: type(Match)

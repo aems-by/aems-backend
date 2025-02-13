@@ -63,7 +63,9 @@ def get_bracket_matches_db(nomination_event_db: type(NominationEvent)):
             BracketMatchSchema(
                 match_id=match.id,
                 team1=TeamGetSchema.from_orm(match.team1) if match.team1 else None,
+                team1_score=match.team1_score,
                 team2=TeamGetSchema.from_orm(match.team2) if match.team2 else None,
+                team2_score=match.team2_score,
                 winner=TeamGetSchema.from_orm(match.winner) if match.winner else None,
                 last_result_creator_email=(
                     match.last_result_creator.email
@@ -115,7 +117,9 @@ def get_semifinal_matches(db: Session, final_match_id: int, bracket_id: int):
     return semifinal_matches
 
 
-def set_bracket_match_result_db(db: Session, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team)):
+def set_bracket_match_result_db(
+    db: Session, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
+):
     if match_db.winner == winner_team_db:
         return
 
@@ -125,9 +129,10 @@ def set_bracket_match_result_db(db: Session, judge_db: type(User), match_db: typ
 
     judgeed_match_db = match_db
 
-
     met_teams = set()
 
+    match_db.team1_score = team1_score
+    match_db.team2_score = team2_score
     match_db.winner = winner_team_db
     match_db.last_result_creator = judge_db
     db.add(match_db)
