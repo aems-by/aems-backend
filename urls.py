@@ -150,6 +150,7 @@ class URLs(Enum):
     create_admin = "/create_admin"
     create_user = "/create_user"
     register = "/register"
+    check_email = "/check_email"
     user_approve = "/user_approve"
     get_judges = "/judges"
     get_users_by_name = "/get_users_by_name"

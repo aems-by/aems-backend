@@ -191,6 +191,14 @@ class UserManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__email_taken_error},
             )
+        
+    def check_email(self, email: str):
+        user_db = get_user_by_email_db(self.__db, email)
+        if user_db:
+            return True
+        else:
+            return False
+        
 
     def raise_exception_if_password_incorrect(self, correct: bool):
         if not correct:
