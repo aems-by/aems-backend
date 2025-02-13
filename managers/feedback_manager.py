@@ -115,15 +115,15 @@ class FeedbackManager:
             'headers': nomination_results.get("column", []),
             'nomination_event_type': nomination_event_type
         }
+        max_place = nomination_results['max_place']
 
         html_content = self.__render_template(settings.protocol_template, context)
 
-        for index, nomination_results in enumerate(nomination_results['team_data'], start=1):
+        for index, nomination_results in enumerate(nomination_results['team_data'], start=max_place):
             participants = nomination_results['participants']
             team_name = nomination_results['team_data']['team_name']
             total_score = nomination_results['final_score']
             stages = nomination_results['stages']
-            row_class = 'row-light' if index % 2 == 0 else 'row-dark'
 
             participants_str = "<br>".join([
                 f"{p.get('second_name', '')} {p.get('first_name', '')} {p.get('third_name', '')}".strip()
@@ -131,7 +131,7 @@ class FeedbackManager:
             ])
 
             html_content += f'''
-            <tr class="{row_class}">
+            <tr>
                 <td>{index}</td>
                 <td>{team_name}</td>
                 <td class="participant">{participants_str}</td>

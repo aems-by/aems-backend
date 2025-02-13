@@ -63,9 +63,13 @@ class CriteriaService:
                 nomination_db, event_db, NominationEventType.criteria
             )
         )
-        return self.__criteria_manager.get_nomination_event_criteria_results(
-            nomination_event_db
-        )
+
+        nomination_event_criteria_results = self.__criteria_manager.get_nomination_event_criteria_results(
+            nomination_event_db)
+
+        max_place = self.__criteria_manager.get_max_place(nomination_event_criteria_results)
+
+        return {**nomination_event_criteria_results, "max_place": max_place}
 
     def set_nomination_event_teams_criteria_result(
         self,

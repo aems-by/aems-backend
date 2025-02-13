@@ -67,6 +67,24 @@ class CriteriaManager:
     def get_team_criteria(self, team_db: type(Team), criteria_db: type(Criteria)):
         return get_team_criteria_db(self.__db, team_db, criteria_db)
 
+    def get_max_place(self, data):
+        team_data = data["team_data"]
+        if team_data:
+            max_possible_score = sum(c.max_score for c in team_data[0]["criterias"])
+
+            max_place = 4
+            for team in team_data:
+                percentage = round((team["total_score"] / max_possible_score) * 100)
+                if percentage >= 70:
+                    max_place = min(max_place, 1)
+                    break
+                elif percentage >= 51:
+                    max_place = min(max_place, 2)
+                elif percentage >= 40:
+                    max_place = min(max_place, 3)
+
+            return max_place
+
     def raise_exception_if_criteria_not_found(self, criteria_db: type(Criteria)):
         if criteria_db is None:
             raise HTTPException(

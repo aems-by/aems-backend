@@ -12,6 +12,7 @@ from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from managers.criteria_manager import CriteriaManager
 
 from managers.feedback_manager import FeedbackManager
 from managers.file_manager import FileManager
@@ -38,6 +39,8 @@ class Protocol:
         self.__column_header_key = "column"
 
         self.__teams_not_found_error = "teams not found"
+
+        self.__criteria_manager = CriteriaManager(db)
 
     def get_protocol(self, background_tasks: BackgroundTasks):
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
@@ -84,15 +87,17 @@ class Protocol:
 
         elif nomination_event.type == NominationEventType.group:
             pass
+
         return nomination_event_type_info
 
     def __is_team_data_empty(self, team_data_db):
         return not team_data_db[self.__team_key]
 
     def __format_criteria(self, nomination_event_type_info, nomination_event):
-        team_data_db = get_nomination_event_criteria_results(
-            self.__db, nomination_event
+        team_data_db = self.__criteria_manager.get_nomination_event_criteria_results(
+            nomination_event
         )
+        max_place = self.__criteria_manager.get_max_place(team_data_db)
 
         self.__raise_exception_if_not_found(team_data_db)
 
@@ -106,6 +111,8 @@ class Protocol:
         for team_info in nomination_event_type_info[self.__team_key]:
             team_info[self.__stage_key] = team_info.pop("criterias")
             team_info[self.__final_score_key] = team_info.pop("total_score")
+
+        nomination_event_type_info["max_place"] = max_place
 
     def __format_race_round(self, nomination_event_type_info, nomination_event):
         TIME_FORMAT = "%M:%S.%f"
@@ -137,6 +144,8 @@ class Protocol:
                 team_info["best_attempt"]["result"] if team_info["best_attempt"] else self.__discvalification
             )
             team_info.pop("best_attempt")
+
+        nomination_event_type_info["max_place"] = 1
 
     def __raise_exception_if_not_found(self, team_data_db):
         if self.__is_team_data_empty(team_data_db):
