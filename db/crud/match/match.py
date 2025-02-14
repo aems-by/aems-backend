@@ -75,7 +75,8 @@ def get_bracket_matches_db(nomination_event_db: type(NominationEvent)):
                 next_match_id=match.next_bracket_match_id,
             )
             for match in nomination_event_db.bracket.matches
-        ]
+        ],
+        third_place_match=min(nomination_event_db.bracket.matches, key=lambda match: match.id).id + 1
     )
 
     return result
@@ -238,9 +239,9 @@ def is_prev_match_was_judged_db(
 
     if len(prev_matches) == 0:
         return True
-    if prev_matches[0].last_result_creator is None:
+    if prev_matches[0].last_result_creator is None and prev_matches[0].winner is None:
         return False
-    if prev_matches[1].last_result_creator is None:
+    if prev_matches[1].last_result_creator is None and prev_matches[0].winner is None:
         return False
     return True
 
