@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from db.crud.general import round_robin
+from db.crud.match.match import set_zero_score_db
 from db.models.bracket import Bracket
 from db.models.group import Group
 from db.models.match import Match
@@ -108,7 +109,7 @@ def is_all_group_matches_finished_db(nomination_event_db: type(NominationEvent))
 def is_all_bracket_matches_finished_db(nomination_event_db: type(NominationEvent)):
     if nomination_event_db.bracket:
         for match in nomination_event_db.bracket.matches:
-            if match.last_result_creator is None:
+            if match.last_result_creator is None and match.winner is None:
                 return False
     return True
 
@@ -169,6 +170,8 @@ def start_play_off_tournament_db(
     db.add(nomination_event_db)
     db.commit()
 
+    empty_matches = []
+
     while last > first:
 
         team1_id = teams_to_create_matches[first][0]
@@ -178,9 +181,14 @@ def start_play_off_tournament_db(
             team1_id=team1_id if team1_id is not None else None,
             team2_id=team2_id if team2_id is not None else None,
         )
+        
         match_db.bracket = bracket_db
         match_db.team1 = team_id_entity[team1_id] if team1_id is not None else None
         match_db.team2 = team_id_entity[team2_id] if team2_id is not None else None
+
+        if (team1_id is None) != (team2_id is None):
+            empty_matches.append(match_db)
+
         matches.append(match_db)
         db.add(match_db)
         last -= 1
@@ -199,7 +207,13 @@ def start_play_off_tournament_db(
             tmp_matches.append(match_db)
         matches = tmp_matches.copy()
 
+    match_db = Match()
+    match_db.next_bracket_match = None
+    match_db.bracket = bracket_db
+
     db.add(match_db)
     db.add(bracket_db)
     db.add(nomination_event_db)
     db.commit()
+
+    set_zero_score_db(db, empty_matches)

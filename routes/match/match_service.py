@@ -1,4 +1,6 @@
 from sqlalchemy.orm import Session
+from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.schemas.tournament.olympic_tournament_status import OlympicTournamentStatus
 from starlette.responses import Response
 
 from db.models.nomination_event import NominationEvent
@@ -122,6 +124,15 @@ class MatchService:
             event_db, decoded_token.user_id
         )
         return self.__match_manager.get_bracket_matches(nomination_event_db)
+
+    def get_tournament_status(self, nomination_event: OlympicNominationEventSchema):
+        nomination_db = self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_event.nomination_id)
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(nomination_event.event_id)
+
+        nomination_event_db = self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+            nomination_db, event_db, NominationEventType.olympic
+        )
+        return OlympicTournamentStatus.from_orm(nomination_event_db)
 
     def __set_group_match_result(
         self,

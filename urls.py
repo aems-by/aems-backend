@@ -41,6 +41,7 @@ class URLs(Enum):
     set_group_match_result_in_bulk = "/set_group_match_result_in_bulk"
     set_bracket_match_result = "/set_bracket_match_result"
     set_bracket_match_result_in_bulk = "/set_bracket_match_result_in_bulk"
+    get_tournament_status = "/get_tournament_status"
 
     # nomination
     nomination_prefix = "/api/nomination"

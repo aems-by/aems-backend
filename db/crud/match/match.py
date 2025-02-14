@@ -243,3 +243,22 @@ def is_prev_match_was_judged_db(
     if prev_matches[1].last_result_creator is None:
         return False
     return True
+
+
+def set_zero_score_db(db: Session, matches_db: list[type(Match)]):
+    for match_db in matches_db:
+        match_db.team1_score = 0
+        match_db.team2_score = 0
+        match_db.winner_id = match_db.team1_id if match_db.team1_id else match_db.team2_id
+        match_db.last_result_creator = None
+
+        next_match = match_db.next_bracket_match
+
+        if next_match.team1_id is None:
+            next_match.team1_id = match_db.winner_id
+        else:
+            next_match.team2_id = match_db.winner_id
+
+        db.add(match_db)
+
+    db.commit()

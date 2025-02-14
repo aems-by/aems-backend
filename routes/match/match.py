@@ -78,3 +78,12 @@ async def set_bracket_match_result_in_bulk(
 ):
     service = MatchService(db)
     return service.set_bracket_match_result_in_bulk(response, token, data)
+
+
+@match.get(URLs.get_tournament_status.value)
+async def get_tournament_status(
+    nomination_event: OlympicNominationEventSchema = Depends(),
+    db: Session = Depends(get_db),
+):
+    service = MatchService(db)
+    return service.get_tournament_status(nomination_event)
