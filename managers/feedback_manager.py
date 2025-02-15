@@ -230,7 +230,7 @@ class FeedbackManager:
         sorted_teams = sorted(context['teams_bracket'], key=lambda x: x['place'])
         context['teams_bracket'] = sorted_teams
 
-        html_content = self.__render_template(settings.protocol_olympic_template, context)
+        html_content = self.__render_template("protocol_olympic_template.html", context)
 
         return html_content
 
