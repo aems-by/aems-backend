@@ -128,8 +128,10 @@ def get_playoff_results_db(db: Session, nomination_event_db: type(NominationEven
                     standing=current_place)
             })
             current_place += 1
-            
-    return list(standings.values())
+    
+    sorted_standings = list(standings.values())
+    sorted_standings[5:] = sorted(sorted_standings[5:], key=lambda x: x.score, reverse=True)
+    return sorted_standings       
 
 
 def __get_winner_loser(match):
