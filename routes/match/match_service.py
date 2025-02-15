@@ -134,6 +134,13 @@ class MatchService:
         )
         return OlympicTournamentStatus.from_orm(nomination_event_db)
 
+    def get_playoff_results(self, nomination_event: OlympicNominationEventSchema):
+        nomination_event_schema = nomination_event.to_nomination_event_schema()
+        retriever = Retriever(self.__db)
+        nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+
+        return self.__match_manager.get_playoff_results(nomination_event_db)
+
     def __set_group_match_result(
         self,
         data: SetGroupMatchResultSchema,

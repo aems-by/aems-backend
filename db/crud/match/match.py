@@ -12,6 +12,7 @@ from db.schemas.match.bracket_match_schema import BracketMatchSchema
 from db.schemas.match.group_match_schema import GroupMatchSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.team.team_get import TeamGetSchema
+from db.schemas.team_nomination_event.get_team_with_score import GetTeamWithScoreSchema
 
 
 def get_match_by_id(db: Session, match_id: int):
@@ -93,6 +94,68 @@ def set_group_match_result_db(
     match_db.team2_score = data.team2_score
     db.add(match_db)
     db.commit()
+
+
+# покинь надежду всяк судя входящий ибо я писала это в 2 ночи
+def get_playoff_results_db(db: Session, nomination_event_db: type(NominationEvent)):
+    standings = {}
+    current_place = 1
+
+    for match in sorted(nomination_event_db.bracket.matches, key=lambda match: match.id):
+        if match.team1_id in standings:
+            standings[match.team1_id].score += match.team1_score
+        elif match.team1:
+            if match.team2_id in standings:
+                standings.update({
+                    match.team1_id: GetTeamWithScoreSchema(
+                    team=TeamGetSchema.from_orm(match.team1),
+                    score=match.team1_score,
+                    standing=current_place)
+                })
+                current_place += 1
+            else:
+                standings.update(__set_static_standings(match, current_place))
+                current_place += 2
+                continue
+
+        if match.team2_id in standings:
+            standings[match.team2_id].score += match.team2_score
+        elif match.team2:
+            standings.update({
+                    match.team2_id: GetTeamWithScoreSchema(
+                    team=TeamGetSchema.from_orm(match.team2),
+                    score=match.team2_score,
+                    standing=current_place)
+            })
+            current_place += 1
+            
+    return list(standings.values())
+
+
+def __get_winner_loser(match):
+    return match.winner, match.team1 if match.winner_id != match.team1_id else match.team2
+
+
+def __set_static_standings(match, start_standing):
+    winner, loser = __get_winner_loser(match)
+    result = {}
+    if winner:
+        result.update({
+            winner.id: GetTeamWithScoreSchema(
+            team=TeamGetSchema.from_orm(winner),
+            score=match.team1_score if winner.id == match.team1_id else match.team2_score,
+            standing=start_standing)
+        })
+    
+    if loser:
+        result.update({        
+            loser.id: GetTeamWithScoreSchema(
+            team=TeamGetSchema.from_orm(loser),
+            score=match.team1_score if winner.id != match.team1_id else match.team2_score,
+            standing=start_standing+1)
+        })
+
+    return result
 
 
 def get_third_place_match(db: Session, bracket_id: int):

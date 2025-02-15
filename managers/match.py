@@ -4,6 +4,7 @@ from starlette import status
 
 from db.crud.match.match import (
     get_group_matches_db,
+    get_playoff_results_db,
     set_group_match_result_db,
     get_bracket_matches_db,
     set_bracket_match_result_db,
@@ -60,6 +61,9 @@ class MatchManager:
         self, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
     ):
         set_bracket_match_result_db(self.__db, judge_db, match_db, winner_team_db, team1_score, team2_score)
+
+    def get_playoff_results(self, nomination_event_db: type(NominationEvent)):
+        return get_playoff_results_db(self.__db, nomination_event_db)
 
     def raise_exception_if_match_not_related_to_nomination_event(
         self, nomination_event_db: type(NominationEvent), match_db: type(Match)

@@ -87,3 +87,12 @@ async def get_tournament_status(
 ):
     service = MatchService(db)
     return service.get_tournament_status(nomination_event)
+
+
+@match.get(URLs.get_playoff_results.value)
+async def get_playoff_results(
+    nomination_event: OlympicNominationEventSchema = Depends(),
+    db: Session = Depends(get_db),
+):
+    service = MatchService(db)
+    return service.get_playoff_results(nomination_event)
