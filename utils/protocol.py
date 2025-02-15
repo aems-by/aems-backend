@@ -5,14 +5,12 @@ from sqlalchemy.orm import Session
 from starlette import status
 from starlette.responses import FileResponse
 
-from db.crud.criteria.criteria import get_nomination_event_criteria_results
 from db.crud.nomination_event.nomination_event import (
     get_nomination_events_by_nomination_event_db,
 )
 from db.crud.race_round.race_round import get_race_rounds_full_info_db
 from db.models.event import Event
 from db.models.nomination import Nomination
-from db.models.nomination_event import NominationEvent
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
 from managers.criteria_manager import CriteriaManager
 
@@ -20,6 +18,11 @@ from managers.feedback_manager import FeedbackManager
 from managers.file_manager import FileManager
 
 import os
+
+from managers.match import MatchManager
+from managers.team import TeamManager
+from managers.team_participant import TeamParticipantManager
+from utils.tournament_graph import TournamentGraph
 
 
 class Protocol:
@@ -43,6 +46,9 @@ class Protocol:
         self.__teams_not_found_error = "teams not found"
 
         self.__criteria_manager = CriteriaManager(db)
+        self.__match_manager = MatchManager(db)
+        self.__team_manager = TeamManager(db)
+        self.__team_participant_manager = TeamParticipantManager(db)
 
     def get_protocol(self, background_tasks: BackgroundTasks):
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
@@ -66,6 +72,7 @@ class Protocol:
         )
 
         formatted_data = self.__format_data_from_type(nomination_event)
+
         columns_num += len(formatted_data[self.__column_header_key])
 
         date_obj = datetime.fromisoformat(self.__event.holding_finish_date.replace("Z", "+00:00"))
@@ -87,13 +94,59 @@ class Protocol:
         elif nomination_event.type == NominationEventType.time:
             self.__format_race_round(nomination_event_type_info, nomination_event)
 
-        elif nomination_event.type == NominationEventType.group:
-            pass
+        elif nomination_event.type == NominationEventType.group or nomination_event.type == NominationEventType.olympic:
+            self.__format_group_olympic(nomination_event_type_info, nomination_event)
 
         return nomination_event_type_info
 
     def __is_team_data_empty(self, team_data_db):
         return not team_data_db[self.__team_key]
+
+    def __format_group_olympic(self, nomination_event_type_info, nomination_event):
+        data_group_matches = self.__match_manager.get_group_matches(nomination_event)
+
+        for group_matches in data_group_matches:
+            for match in group_matches.matches:
+                team1_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
+                team1_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(nomination_event, team1_db, True)
+                team2_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
+                team2_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                    nomination_event, team2_db, True)
+
+                match.team1 = match.team1.dict()
+                match.team1["participants"] = team1_participants
+                match.team2 = match.team2.dict()
+                match.team2["participants"] = team2_participants
+
+        nomination_event_type_info["groups_matches"] = data_group_matches
+
+        data_bracket_matches = self.__match_manager.get_bracket_matches(nomination_event)
+        matches = data_bracket_matches.matches
+
+        tournament_graph = TournamentGraph(data_bracket_matches.matches)
+        img_stream_tournament_graph = tournament_graph.get_graph_base64()
+
+        for match in matches:
+            if match.team1:
+                team1_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
+                team1_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                    nomination_event, team1_db, True)
+                match.team1 = match.team1.dict()
+                match.team1["participants"] = team1_participants
+
+            if match.team2:
+                team2_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
+                team2_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                    nomination_event, team2_db, True)
+                match.team2 = match.team2.dict()
+                match.team2["participants"] = team2_participants
+
+        nomination_event_type_info["bracket_matches"] = matches
+
+        playoff_results = self.__match_manager.get_playoff_results(nomination_event)
+        nomination_event_type_info["playoff_results"] = playoff_results
+
+        nomination_event_type_info["img_stream_tournament_graph"] = img_stream_tournament_graph
 
     def __format_criteria(self, nomination_event_type_info, nomination_event):
         team_data_db = self.__criteria_manager.get_nomination_event_criteria_results(

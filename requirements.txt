@@ -95,3 +95,5 @@ wrapt==1.17.2
 zstandard==0.22.0
 pandas==2.2.3
 openpyxl==3.1.5
+networkx==3.4.2
+matplotlib==3.10.0

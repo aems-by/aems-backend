@@ -3,6 +3,7 @@ import os
 from jinja2 import Environment, FileSystemLoader
 from config import get_settings
 from db.models.nomination_event import NominationEvent
+from db.schemas.nomination_event.nomination_event_type import NominationEventType
 from urls import URLs
 
 settings = get_settings()
@@ -96,6 +97,144 @@ class FeedbackManager:
         return self.__render_template(settings.reset_password_notice_template, context)
 
     def create_final_protocol(
+            self,
+            nomination_name: str,
+            event_name: str,
+            nomination_results: dict,
+            date: str,
+            nomination_event_type: str
+    ) -> str:
+        if nomination_event_type == NominationEventType.time or nomination_event_type == NominationEventType.criteria:
+            return self.create_final_protocol_criteria_or_time(
+                nomination_name, event_name, nomination_results, date, nomination_event_type
+            )
+        elif nomination_event_type == NominationEventType.group:
+            return self.create_final_protocol_group(
+                nomination_name, event_name, nomination_results, date
+            )
+        elif nomination_event_type == NominationEventType.olympic:
+            return self.create_final_protocol_olympic(
+                nomination_name, event_name, nomination_results, date
+            )
+
+    def create_final_protocol_group(
+            self,
+            nomination_name: str,
+            event_name: str,
+            nomination_results: dict,
+            date: str,
+    ) -> str:
+        pass
+
+    def create_final_protocol_olympic(
+            self,
+            nomination_name: str,
+            event_name: str,
+            nomination_results: dict,
+            date: str,
+    ) -> str:
+        absolute_logo_path = os.path.abspath(settings.path_to_logo)
+        context = {
+            'event': event_name,
+            'nomination': nomination_name,
+            'date': date,
+            'path_to_logo': absolute_logo_path,
+            'img_stream_tournament_graph': nomination_results['img_stream_tournament_graph'],
+            'teams_groups': [],
+            'groups_matches': [],
+            'teams_bracket': [],
+            'bracket_matches': [],
+        }
+
+        if "groups_matches" in nomination_results:
+            unique_teams = set()
+
+            for group in nomination_results["groups_matches"]:
+                matches = group.matches
+
+                for match in matches:
+                    for team_key in ['team1', 'team2']:
+                        team = getattr(match, team_key, None)
+
+                        if team:
+                            team_identifier = (team["name"], tuple(
+                                p.id for p in team["participants"]))
+                            if team_identifier not in unique_teams:
+                                unique_teams.add(team_identifier)
+
+                                participants_str = "<br>".join([f"{p.second_name} {p.first_name} {p.third_name}".strip()
+                                                                for p in team["participants"]])
+
+                                context['teams_groups'].append({'name': team["name"], 'participants': participants_str})
+
+        if "groups_matches" in nomination_results:
+            for group in nomination_results["groups_matches"]:
+                matches = group.matches
+
+                for match in matches:
+                    team1_name = match.team1["name"]
+                    team2_name = match.team2["name"]
+                    team1_score = match.team1_score
+                    team2_score = match.team2_score
+
+                    context['groups_matches'].append({
+                        "team1_name": team1_name,
+                        "team2_name": team2_name,
+                        "team1_score": team1_score,
+                        "team2_score": team2_score
+                    })
+
+        if "bracket_matches" in nomination_results:
+            unique_teams = set()
+
+            for match in nomination_results["bracket_matches"]:
+                for team_key in ['team1', 'team2']:
+                    team = getattr(match, team_key, None)
+
+                    if team:
+                        team_identifier = (team["name"], tuple(
+                            p.id for p in team["participants"]))
+                        if team_identifier not in unique_teams:
+                            unique_teams.add(team_identifier)
+
+                            participants_str = "<br>".join([f"{p.second_name} {p.first_name} {p.third_name}".strip()
+                                                            for p in team["participants"]])
+
+                            context['teams_bracket'].append({'name': team["name"], 'participants': participants_str})
+
+            for match in nomination_results["bracket_matches"]:
+                team1_name = match.team1["name"] if match.team1 else "—"
+                team2_name = match.team2["name"] if match.team2 else "—"
+                team1_score = match.team1_score if match.team1 else "—"
+                team2_score = match.team2_score if match.team2 else "—"
+
+                context['bracket_matches'].append({
+                    "team1_name": team1_name,
+                    "team2_name": team2_name,
+                    "team1_score": team1_score,
+                    "team2_score": team2_score
+                })
+
+        if "playoff_results" in nomination_results:
+            playoff_results = sorted(nomination_results["playoff_results"], key=lambda x: x.standing)
+
+            teams_ranking = {result.team.name: result.standing for result in playoff_results}
+
+            for team in context['teams_bracket']:
+                team_name = team['name']
+                if team_name in teams_ranking:
+                    team['place'] = teams_ranking[team_name]
+                else:
+                    team['place'] = '—'
+
+        sorted_teams = sorted(context['teams_bracket'], key=lambda x: x['place'])
+        context['teams_bracket'] = sorted_teams
+
+        html_content = self.__render_template(settings.protocol_olympic_template, context)
+
+        return html_content
+
+    def create_final_protocol_criteria_or_time(
             self,
             nomination_name: str,
             event_name: str,

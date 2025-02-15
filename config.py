@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     judge_registration_template: str
     user_feedback_template: str
     protocol_template: str
+    protocol_olympic_template: str
     password_changed_notice_template: str
     template_loader: str
     path_to_wkhtmltopdf: str
