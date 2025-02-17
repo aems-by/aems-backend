@@ -34,6 +34,7 @@ class MatchService:
         self.__match_manager = MatchManager(db)
         self.__team_manager = TeamManager(db)
         self.__tournament_manger = TournamentManager(db)
+        self.__event_manger = EventManager(db)
 
         self.__validator = Validator(db)
         self.__retriever = Retriever(db)
@@ -92,37 +93,45 @@ class MatchService:
 
     def get_group_matches(
         self,
-        response: Response,
-        token: str,
         nomination_event: OlympicNominationEventSchema,
     ):
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response, token, nomination_event.to_nomination_event_schema()
+        event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
+            nomination_event.event_id
+        )
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_event.nomination_id
             )
         )
-        self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db, user_db
+        nomination_event_db = (
+            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+                nomination_db, event_db, NominationEventType.olympic
+            )
         )
         return self.__match_manager.get_group_matches(nomination_event_db)
 
     def get_bracket_matches(
         self,
-        response: Response,
-        token: str,
         nomination_event: OlympicNominationEventSchema,
     ):
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response, token, nomination_event.to_nomination_event_schema()
+        event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
+            nomination_event.event_id
+        )
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_event.nomination_id
             )
         )
+        nomination_event_db = (
+            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+                nomination_db, event_db, NominationEventType.olympic
+            )
+        )
+
         self.__tournament_manger.raise_exception_if_play_off_stage_not_started(
             nomination_event_db
         )
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(
-            event_db, decoded_token.user_id
-        )
+
         return self.__match_manager.get_bracket_matches(nomination_event_db)
 
     def get_tournament_status(self, nomination_event: OlympicNominationEventSchema):

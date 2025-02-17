@@ -16,24 +16,20 @@ match = APIRouter(prefix=URLs.match_prefix.value, tags=URLs.match_tags.value)
 
 @match.get(URLs.get_group_matches.value)
 async def get_group_matches_of_tournament(
-    response: Response,
     nomination_event: OlympicNominationEventSchema = Depends(),
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = MatchService(db)
-    return service.get_group_matches(response, token, nomination_event)
+    return service.get_group_matches(nomination_event)
 
 
 @match.get(URLs.get_bracket_matches.value)
 async def get_bracket_matches_of_tournament(
-    response: Response,
     nomination_event: OlympicNominationEventSchema = Depends(),
-    token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = MatchService(db)
-    return service.get_bracket_matches(response, token, nomination_event)
+    return service.get_bracket_matches(nomination_event)
 
 
 @match.post(URLs.set_group_match_result.value)
