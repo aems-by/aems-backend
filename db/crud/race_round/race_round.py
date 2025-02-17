@@ -139,4 +139,8 @@ def get_race_rounds_full_info_db(
                 ),
             }
         )
+
+    
+    data.sort(key=lambda x: datetime.strptime(x['best_attempt']['result'], TIME_FORMAT) if x['best_attempt'] and x["best_attempt"]['result'] else datetime.max)
+
     return data

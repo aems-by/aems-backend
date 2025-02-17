@@ -201,6 +201,7 @@ class Protocol:
             team_info.pop("best_attempt")
 
         nomination_event_type_info["max_place"] = 1
+        team_data_db['team_data'].sort(key=lambda x: x['final_score'])
 
     def __raise_exception_if_not_found(self, team_data_db):
         if self.__is_team_data_empty(team_data_db):
