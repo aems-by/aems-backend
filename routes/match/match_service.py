@@ -162,9 +162,12 @@ class MatchService:
         self.__match_manager.raise_exception_if_match_not_related_to_nomination_event(
             nomination_event_db, match_db
         )
-        self.__tournament_manger.raise_exception_if_group_stage_finished(
-            nomination_event_db
+
+        time_since_finish = self.__nomination_event_manager.get_adjusted_time_difference(nomination_event_db.group_stage_finished_datetime)
+        self.__nomination_event_manager.raise_exception_if_group_stage_datetime_finished(
+            nomination_event_db, time_since_finish
         )
+
         self.__match_manager.set_group_match_result(user_db, match_db, data)
 
     def __set_bracket_match_result(
@@ -184,9 +187,12 @@ class MatchService:
             nomination_event_db, match_db
         )
         self.__match_manager.raise_exception_if_winner_not_in_match(match_db, team_db)
-        self.__tournament_manger.raise_exception_if_play_off_stage_finished(
-            nomination_event_db
+
+        time_since_finish = self.__nomination_event_manager.get_adjusted_time_difference(nomination_event_db.stage_finished_datetime)
+        self.__nomination_event_manager.raise_exception_if_play_off_stage_datetime_finished(
+            nomination_event_db, time_since_finish
         )
+
         self.__tournament_manger.raise_exception_if_play_off_stage_not_started(
             nomination_event_db
         )

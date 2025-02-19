@@ -98,8 +98,10 @@ class CriteriaService:
         self.__criteria_manager.raise_exception_if_score_wrong(
             criteria_db, nomination_event_criteria.score
         )
+
+        time_since_finish = self.__nomination_event_manager.get_adjusted_time_difference(nomination_event_db.stage_finished_datetime)
         self.__tournament_manager.raise_exception_if_criteria_stage_finished(
-            nomination_event_db
+            nomination_event_db, time_since_finish
         )
 
         team_criteria_db = self.__criteria_manager.get_team_criteria(
