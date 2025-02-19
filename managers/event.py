@@ -324,6 +324,7 @@ class EventManager:
         categorized_events["past"] = sorted(
             categorized_events["past"],
             key=lambda x: (x.event.holding_finish_date, x.event.name),
+            reverse=True,
         )
         categorized_events["future"] = sorted(
             categorized_events["future"],
