@@ -133,6 +133,7 @@ class URLs(Enum):
     tournaments_prefix = "/api/tournaments"
     tournaments_tags = ["tournaments"]
     get_groups_of_tournament = "/get_groups_of_tournament"
+    get_finish_time = "/get_finish_time"
     start_group_stage = "/start_group_stage"
     finish_group_stage = "/finish_group_stage"
     start_play_off_stage = "/start_play_off_stage"
