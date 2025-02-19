@@ -61,8 +61,9 @@ class CriteriaManager:
         self.raise_exception_if_criteria_not_found(criteria_db)
         return criteria_db
 
-    def set_criteria_result(self, team_criteria_db: type(CriteriaTeam), score: int):
-        set_criteria_result_db(self.__db, team_criteria_db, score)
+    def set_criteria_result(self, team_criteria_db: type(CriteriaTeam), judge_id: int, score: int):
+        set_criteria_result_db(self.__db, team_criteria_db, judge_id, score)
+        
 
     def get_team_criteria(self, team_db: type(Team), criteria_db: type(Criteria)):
         return get_team_criteria_db(self.__db, team_db, criteria_db)
