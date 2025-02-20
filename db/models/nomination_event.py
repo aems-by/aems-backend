@@ -1,8 +1,9 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, Integer, ForeignKey, Boolean, String, UniqueConstraint
+from sqlalchemy import Column, Integer, ForeignKey, Boolean, String, UniqueConstraint, DateTime
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 
+from datetime import datetime
 from db.database import Base
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
 
@@ -36,6 +37,9 @@ class NominationEvent(Base):
 
     race_round_stage_finished: bool = Column(Boolean, nullable=False, default=False)
     criteria_stage_finished: bool = Column(Boolean, nullable=False, default=False)
+
+    group_stage_finished_datetime: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+    stage_finished_datetime: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
     reglament: str = Column(String, nullable=False, default="no reglament")
 

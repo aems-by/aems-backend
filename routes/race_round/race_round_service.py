@@ -65,9 +65,12 @@ class RaceRoundService:
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
             nomination_event_db, user_db
         )
+
+        time_since_finish = self.__nomination_event_manager.get_adjusted_time_difference(nomination_event_db.stage_finished_datetime)
         self.__nomination_event_manager.raise_exception_if_race_tournament_finished(
-            nomination_event_db
+            nomination_event_db, time_since_finish
         )
+
         race_round_db = self.__race_round_manager.get_race_round_by_id_or_raise_exception_if_not_found(
             nomination_event_db, race_round.race_round_id
         )

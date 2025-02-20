@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from db.crud.team_nomination_event.team_nomination_event import (
@@ -38,6 +38,9 @@ def start_time_stage_db(db: Session, nomination_event_db: type(NominationEvent))
 
 def finish_time_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
     nomination_event_db.race_round_stage_finished = True
+
+    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
+
     db.add(nomination_event_db)
     db.commit()
 

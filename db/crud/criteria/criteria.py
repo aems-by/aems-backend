@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from typing import List, cast
 
 from sqlalchemy import and_
@@ -46,6 +47,9 @@ def check_all_criterias_set_db(db: Session, nomination_event_db: type(Nomination
 def finish_criteria_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
     nomination_event_db.tournament_started = True
     nomination_event_db.criteria_stage_finished = True
+
+    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
+
     db.add(nomination_event_db)
     db.commit()
 

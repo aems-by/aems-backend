@@ -39,12 +39,17 @@ class TournamentService:
 
         self.__groups_created_message = "groups are created"
         self.__group_stage_finished_message = "group stage finished"
+        self.__group_stage_not_finished_message = "group stage is not finished"
         self.__play_off_tournament_started = "play off stage started"
         self.__play_off_stage_finished_message = "play off stage finished"
+        self.__play_off_stage_not_finished_message = "play off stage is not finished"
         self.__time_tournament_started = "time stage started"
         self.__time_tournament_finished = "time stage finished"
+        self.__time_tournament_not_finished = "time stage is not finished"
         self.__criteria_tournament_started = "criteria tournament started"
         self.__criteria_tournament_finished = "criteria tournament finished"
+        self.__criteria_tournament_not_finished = "criteria tournament is not finished"
+        self.__tournament_not_finished = "tournament is not finished"
 
     def start_group_stage(
         self,
@@ -67,6 +72,37 @@ class TournamentService:
         )
         self.__tournament_manager.start_group_stage(nomination_event_db, group_count)
         return {"message": self.__groups_created_message}
+
+    def get_finish_time(
+        self,
+        event_id: int,
+        nomination_id: int
+    ):
+        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                nomination_id
+            )
+        )
+        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+            event_db, nomination_db
+        )
+        self.__nomination_event_manager.raise_exception_if_not_found(
+            nomination_event_db
+        )
+
+        if nomination_event_db.type == "olympic":
+            return {
+                "group_stage": nomination_event_db.group_stage_finished_datetime
+                               or self.__group_stage_not_finished_message,
+                "play_off_stage": nomination_event_db.stage_finished_datetime
+                                  or self.__play_off_stage_not_finished_message
+            }
+
+        return {
+            "stage": nomination_event_db.stage_finished_datetime
+                     or self.__tournament_not_finished
+        }
 
     def get_groups_of_tournament(
         self,
