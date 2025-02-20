@@ -81,10 +81,9 @@ def set_criteria_result_db(
         db.add(criteria_judge_db)
     else:
         judge_note.score = score
-
-    update_or_create_average_score(db, team_criteria_db.team_id, team_criteria_db.criteria_id)
+        
     db.commit()
-
+    update_or_create_average_score(db, team_criteria_db.team_id, team_criteria_db.criteria_id)
     
 
 
