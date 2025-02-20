@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 from db.crud.criteria.criteria import delete_criteria_from_nomination_db, update_criteria_in_db
 from db.models.criteria import Criteria
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
@@ -253,11 +255,12 @@ class NominationEventManager:
         save_update_nomination_event_db(self.__db, nomination_event_db)
 
     def get_adjusted_time_difference(self, stage_finished: datetime) -> timedelta:
-        now = datetime.now(timezone.utc) + timedelta(hours=3)
+        now = datetime.now(ZoneInfo("Europe/Moscow"))
         if stage_finished is None:
             return timedelta(0)
         if stage_finished.tzinfo is None:
-            stage_finished = stage_finished.replace(tzinfo=timezone.utc)
+            stage_finished = stage_finished.replace(
+                tzinfo=ZoneInfo("Europe/Moscow"))
         time_difference = now - stage_finished
         return time_difference
 
