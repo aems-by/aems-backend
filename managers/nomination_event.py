@@ -5,6 +5,7 @@ from fastapi import HTTPException, BackgroundTasks
 from pydantic import EmailStr
 from sqlalchemy.orm import Session
 from starlette import status
+from datetime import datetime, timezone, timedelta
 
 from db.crud.nomination_event.nomination_event import (
     add_criteria_to_existing_nomination_db,
@@ -77,6 +78,8 @@ class NominationEventManager:
         self.__user_not_in_judge_command_error = "you are not in judge command"
         self.__invalid_race_round_length = "race round length should be at least 1"
         self.__race_tournament_finished_error = "race tournament finished"
+        self.__group_stage_finished_error = "group stage is finished"
+        self.__play_off_stage_already_finished_error = "play off stage already finished"
         self.__user_not_judge_or_owner = "you are not judge or owner"
         self.__wrong_owner_error = "this nomination_event is not yours"
 
@@ -249,6 +252,15 @@ class NominationEventManager:
         nomination_event_db.race_round_amount = rounds_num
         save_update_nomination_event_db(self.__db, nomination_event_db)
 
+    def get_adjusted_time_difference(self, stage_finished: datetime) -> timedelta:
+        now = datetime.now(timezone.utc) + timedelta(hours=3)
+        if stage_finished is None:
+            return timedelta(0)
+        if stage_finished.tzinfo is None:
+            stage_finished = stage_finished.replace(tzinfo=timezone.utc)
+        time_difference = now - stage_finished
+        return time_difference
+
     def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)
     ):
@@ -332,10 +344,28 @@ class NominationEventManager:
                 detail={"error": self.__invalid_race_round_length},
             )
 
-    def raise_exception_if_race_tournament_finished(
-        self, nomination_event_db: type(NominationEvent)
+    def raise_exception_if_group_stage_datetime_finished(
+        self, nomination_event_db: type(NominationEvent), time_since_finish: timedelta
     ):
-        if nomination_event_db.race_round_stage_finished:
+        if nomination_event_db.group_stage_finished and time_since_finish > timedelta(minutes=30):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__group_stage_finished_error},
+            )
+
+    def raise_exception_if_play_off_stage_datetime_finished(
+        self, nomination_event_db: type(NominationEvent), time_since_finish: timedelta
+    ):
+        if nomination_event_db.play_off_stage_finished and time_since_finish > timedelta(minutes=30):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__play_off_stage_already_finished_error},
+            )
+
+    def raise_exception_if_race_tournament_finished(
+        self, nomination_event_db: type(NominationEvent), time_since_finish: timedelta
+    ):
+        if nomination_event_db.race_round_stage_finished and time_since_finish > timedelta(minutes=30):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__race_tournament_finished_error},

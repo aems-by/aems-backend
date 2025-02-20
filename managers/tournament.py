@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
@@ -192,9 +194,9 @@ class TournamentManager:
             )
 
     def raise_exception_if_criteria_stage_finished(
-        self, nomination_event_db: type(NominationEvent)
+        self, nomination_event_db: type(NominationEvent), time_since_finish: timedelta
     ):
-        if nomination_event_db.criteria_stage_finished:
+        if nomination_event_db.criteria_stage_finished and time_since_finish > timedelta(minutes=30):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__criteria_stage_finished},

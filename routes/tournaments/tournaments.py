@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Body
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Body, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -17,6 +19,16 @@ from urls import URLs
 tournaments = APIRouter(
     prefix=URLs.tournaments_prefix.value, tags=URLs.tournaments_tags.value
 )
+
+
+@tournaments.get(URLs.get_finish_time.value)
+async def get_finish_time(
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    db: Session = Depends(get_db),
+):
+    service = TournamentService(db)
+    return service.get_finish_time(event_id, nomination_id)
 
 
 @tournaments.get(URLs.get_groups_of_tournament.value)
