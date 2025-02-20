@@ -21,7 +21,7 @@ jobs:
           touch public.pem && touch private.pem && echo "${{ secrets.PUBLIC_RSA_KEY }}" > public.pem && echo "${{ secrets.PRIVATE_RSA_KEY }}" > private.pem  && ls 
       - name: docker build
         run: |
-          docker build . -t 1akiaki1/tournament_backend
+          docker build . -t ncczubronok/championship_dev_backend
       - name: docker push
         run: |
-          docker push 1akiaki1/tournament_backend
+          docker push ncczubronok/championship_dev_backend
