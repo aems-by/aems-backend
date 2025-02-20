@@ -109,8 +109,6 @@ def get_race_rounds_full_info_db(
                 if time_result == best_result:
                     best_rounds_of_teams_ids[team.id] = id
 
-    print(best_rounds_of_teams_ids)
-
     data = []
     for team in teams.values():
         best_round_id = best_rounds_of_teams_ids[team.id]

@@ -218,7 +218,7 @@ class FeedbackManager:
         if "playoff_results" in nomination_results:
             playoff_results = sorted(nomination_results["playoff_results"], key=lambda x: x.standing)
 
-            teams_ranking = {result.team.name: result.standing for result in playoff_results}
+            teams_ranking = {result.team.team.name: result.standing for result in playoff_results}
 
             for team in context['teams_bracket']:
                 team_name = team['name']
