@@ -89,8 +89,8 @@ def set_criteria_result_db(
 
 
 def update_or_create_average_score(db: Session, team_id: int, criteria_id: int):
-    scores = (db.query(CriteriaTeam.score)
-              .filter(CriteriaTeam.team_id == team_id, CriteriaTeam.criteria_id == criteria_id)
+    scores = (db.query(CriteriaJudge.score)
+              .filter(CriteriaJudge.team_id == team_id, CriteriaJudge.criteria_id == criteria_id)
               .all()
               )
     average = sum(score[0] if not None else 0 for score in scores ) / len(scores) if scores else 0
@@ -108,7 +108,7 @@ def update_or_create_average_score(db: Session, team_id: int, criteria_id: int):
             score=average
         )
         db.add(criteria_team_db)
-    
+    db.commit()
 
 
 def get_criteria_by_id_db(db: Session, criteria_id: int):
