@@ -67,16 +67,25 @@ def get_team_criteria_db(db: Session, team_db: type(Team), criteria_db: type(Cri
 def set_criteria_result_db(
     db: Session, team_criteria_db: type(CriteriaTeam), judge_id:int, score: int
 ):
-    criteria_judge_db = CriteriaJudge(
+    
+    judge_note = db.query(CriteriaJudge).filter_by(judge_id=judge_id,
+        team_id=team_criteria_db.team_id,
+        criteria_id=team_criteria_db.criteria_id).first()
+    if judge_note is None:
+        criteria_judge_db = CriteriaJudge(
         judge_id=judge_id,
         team_id=team_criteria_db.team_id,
         criteria_id=team_criteria_db.criteria_id,
         score=score
     )
-    db.add(criteria_judge_db)
-    db.commit()
+        db.add(criteria_judge_db)
+    else:
+        judge_note.score = score
 
     update_or_create_average_score(db, team_criteria_db.team_id, team_criteria_db.criteria_id)
+    db.commit()
+
+    
 
 
 def update_or_create_average_score(db: Session, team_id: int, criteria_id: int):
@@ -100,7 +109,6 @@ def update_or_create_average_score(db: Session, team_id: int, criteria_id: int):
         )
         db.add(criteria_team_db)
     
-    db.commit()
 
 
 def get_criteria_by_id_db(db: Session, criteria_id: int):
