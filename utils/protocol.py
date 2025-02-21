@@ -120,33 +120,38 @@ class Protocol:
 
         nomination_event_type_info["groups_matches"] = data_group_matches
 
-        data_bracket_matches = self.__match_manager.get_bracket_matches(nomination_event)
-        matches = data_bracket_matches.matches
+        if nomination_event.play_off_stage_finished:
+            data_bracket_matches = self.__match_manager.get_bracket_matches(nomination_event)
+            matches = data_bracket_matches.matches
 
-        tournament_graph = TournamentGraph(data_bracket_matches.matches)
-        img_stream_tournament_graph = tournament_graph.get_graph_base64()
+            tournament_graph = TournamentGraph(data_bracket_matches.matches)
+            img_stream_tournament_graph = tournament_graph.get_graph_base64()
 
-        for match in matches:
-            if match.team1:
-                team1_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
-                team1_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
-                    nomination_event, team1_db, True)
-                match.team1 = match.team1.dict()
-                match.team1["participants"] = team1_participants
+            for match in matches:
+                if match.team1:
+                    team1_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
+                    team1_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                        nomination_event, team1_db, True)
+                    match.team1 = match.team1.dict()
+                    match.team1["participants"] = team1_participants
 
-            if match.team2:
-                team2_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
-                team2_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
-                    nomination_event, team2_db, True)
-                match.team2 = match.team2.dict()
-                match.team2["participants"] = team2_participants
+                if match.team2:
+                    team2_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
+                    team2_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                        nomination_event, team2_db, True)
+                    match.team2 = match.team2.dict()
+                    match.team2["participants"] = team2_participants
 
-        nomination_event_type_info["bracket_matches"] = matches
+            nomination_event_type_info["bracket_matches"] = matches
 
-        playoff_results = self.__match_manager.get_playoff_results(nomination_event)
-        nomination_event_type_info["playoff_results"] = playoff_results
+            playoff_results = self.__match_manager.get_playoff_results(nomination_event)
+            nomination_event_type_info["playoff_results"] = playoff_results
 
-        nomination_event_type_info["img_stream_tournament_graph"] = img_stream_tournament_graph
+            nomination_event_type_info["img_stream_tournament_graph"] = img_stream_tournament_graph
+        else:
+            nomination_event_type_info["bracket_matches"] = None
+            nomination_event_type_info["playoff_results"] = None
+            nomination_event_type_info["img_stream_tournament_graph"] = None
 
     def __format_criteria(self, nomination_event_type_info, nomination_event):
         team_data_db = self.__criteria_manager.get_nomination_event_criteria_results(

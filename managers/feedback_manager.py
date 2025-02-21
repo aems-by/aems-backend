@@ -184,7 +184,7 @@ class FeedbackManager:
                         "team2_score": team2_score
                     })
 
-        if "bracket_matches" in nomination_results:
+        if "bracket_matches" in nomination_results and nomination_results["bracket_matches"]:
             unique_teams = set()
 
             for match in nomination_results["bracket_matches"]:
@@ -215,10 +215,10 @@ class FeedbackManager:
                     "team2_score": team2_score
                 })
 
-        if "playoff_results" in nomination_results:
+        if "playoff_results" in nomination_results and nomination_results["playoff_results"]:
             playoff_results = sorted(nomination_results["playoff_results"], key=lambda x: x.standing)
 
-            teams_ranking = {result.team.name: result.standing for result in playoff_results}
+            teams_ranking = {result.team.team.name: result.standing for result in playoff_results}
 
             for team in context['teams_bracket']:
                 team_name = team['name']

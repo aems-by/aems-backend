@@ -113,6 +113,8 @@
     <div class="signature">
         <span>Судья   ________________ / _______________________________</span>
     </div>
+
+    {% if teams_bracket %}
     <div class="new-page"></div>
 
     <div class="header">
@@ -174,3 +176,4 @@
     <div class="new-page"></div>
     <h3>Турнирная сетка</h3>
     <img src="data:image/png;base64,{{ img_stream_tournament_graph }}" alt="Tournament Graph" style="width: 65%; max-width: 65%;">
+    {% endif %}
