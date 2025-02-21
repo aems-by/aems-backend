@@ -10,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from db.crud.nomination_event.nomination_event import (
     add_criteria_to_existing_nomination_db,
     check_if_nomination_has_participants_db,
+    get_nomination_event_by_id_db,
     get_nominations_event_participant_count_db,
     delete_nomination_event_db,
     close_registration_nomination_event_db,
@@ -260,6 +261,11 @@ class NominationEventManager:
             stage_finished = stage_finished.replace(tzinfo=timezone.utc)
         time_difference = now - stage_finished
         return time_difference
+
+    def get_by_nomination_id_event_id_or_raise_if_not_found(self, event_id: int, nomination_id: int):
+        nomination_event_db = get_nomination_event_by_id_db(self.__db, event_id, nomination_id)
+        self.raise_exception_if_not_found(nomination_event_db)
+        return nomination_event_db
 
     def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)

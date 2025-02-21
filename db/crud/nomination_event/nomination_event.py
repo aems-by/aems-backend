@@ -208,6 +208,21 @@ def get_nomination_event_db(
     return nomination_event_db
 
 
+def get_nomination_event_by_id_db(
+    db: Session, event_id: int, nomination_id: int
+):
+    return (
+        db.query(NominationEvent)
+        .filter(
+            and_(
+                NominationEvent.event_id == event_id,
+                NominationEvent.nomination_id == nomination_id
+            )
+        ).first()
+    )
+
+
+
 def get_nomination_events_by_nomination_event_db(
     db: Session, event_db: type(Event), nomination_db: type(Nomination)
 ):

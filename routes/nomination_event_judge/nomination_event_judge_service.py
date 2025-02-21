@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from db.crud.nomination_event_judge.nomination_event_judge import user_in_judge_team_db
 from starlette.responses import Response
 
 from db.schemas.nomination_event_judge.get_nomination_event_judge import (
@@ -127,3 +128,9 @@ class NominationEventJudgeService:
             )
         )
         return decoded_token, user_db, event_db, nomination_db, nomination_event_db
+
+    def check_if_user_is_judge(self, event_id: int, nomination_id: int, response: Response, token: str):
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
+        nomination_event_db = self.__nomination_event_manager.get_by_nomination_id_event_id_or_raise_if_not_found(event_id, nomination_id)
+        return user_in_judge_team_db(nomination_event_db, user_db)
