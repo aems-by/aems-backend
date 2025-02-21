@@ -108,7 +108,7 @@ class CriteriaService:
             team_db, criteria_db
         )
         self.__criteria_manager.set_criteria_result(
-            team_criteria_db, nomination_event_criteria.score
+            team_criteria_db, user_db.id, nomination_event_criteria.score
         )
         return {"message": self.__criteria_result_set_message}
 

@@ -88,6 +88,7 @@ class URLs(Enum):
     nomination_evnet_judge = "/api/nomination_event_judge"
     nomination_event_judge_tags = ["nomination_event_judge"]
     nomination_event_judge = "/nomination_event_judge"
+    check_if_user_is_judge = "/check_if_user_is_judge"
 
     # participant
     participant_prefix = "/api/participant"

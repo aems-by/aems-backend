@@ -10,6 +10,7 @@ from db.database import SQLALCHEMY_DATABASE_URL
 from db.models.annotations import Annotation
 from db.models.bracket_team import BracketTeam
 from db.models.bracket import Bracket
+from db.models.criteria_judge import CriteriaJudge
 from db.models.criteria_team import CriteriaTeam
 from db.models.criteria import Criteria
 from db.models.equipment import Equipment
@@ -36,6 +37,7 @@ from db.models.token import Token
 from db.models.user import User
 from db.models.requests import Request
 from db.models.responses import Response
+
 
 from db.models.reset_token import ResetToken
 

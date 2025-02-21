@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime, timezone
 from typing import List, cast
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
@@ -10,6 +11,7 @@ from db.crud.team_nomination_event.team_nomination_event import (
 )
 from sqlalchemy import ColumnElement
 from db.models.criteria import Criteria
+from db.models.criteria_judge import CriteriaJudge
 from db.models.criteria_team import CriteriaTeam
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -48,7 +50,7 @@ def finish_criteria_stage_db(db: Session, nomination_event_db: type(NominationEv
     nomination_event_db.tournament_started = True
     nomination_event_db.criteria_stage_finished = True
 
-    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
+    nomination_event_db.stage_finished_datetime = datetime.now(ZoneInfo("Europe/Moscow"))
 
     db.add(nomination_event_db)
     db.commit()
@@ -68,10 +70,48 @@ def get_team_criteria_db(db: Session, team_db: type(Team), criteria_db: type(Cri
 
 
 def set_criteria_result_db(
-    db: Session, team_criteria_db: type(CriteriaTeam), score: int
+    db: Session, team_criteria_db: type(CriteriaTeam), judge_id:int, score: int
 ):
-    team_criteria_db.score = score
-    db.add(team_criteria_db)
+    
+    judge_note = db.query(CriteriaJudge).filter_by(judge_id=judge_id,
+        team_id=team_criteria_db.team_id,
+        criteria_id=team_criteria_db.criteria_id).first()
+    if judge_note is None:
+        criteria_judge_db = CriteriaJudge(
+        judge_id=judge_id,
+        team_id=team_criteria_db.team_id,
+        criteria_id=team_criteria_db.criteria_id,
+        score=score
+    )
+        db.add(criteria_judge_db)
+    else:
+        judge_note.score = score
+        
+    db.commit()
+    update_or_create_average_score(db, team_criteria_db.team_id, team_criteria_db.criteria_id)
+    
+
+
+def update_or_create_average_score(db: Session, team_id: int, criteria_id: int):
+    scores = (db.query(CriteriaJudge.score)
+              .filter(CriteriaJudge.team_id == team_id, CriteriaJudge.criteria_id == criteria_id)
+              .all()
+              )
+    average = sum(score[0] if not None else 0 for score in scores ) / len(scores) if scores else 0
+
+    criteria_team_db = db.query(CriteriaTeam).filter_by(
+        team_id=team_id, criteria_id=criteria_id
+    ).first()
+
+    if criteria_team_db:
+        criteria_team_db.score = average
+    else:
+        criteria_team_db = CriteriaTeam(
+            team_id=team_id,
+            criteria_id=criteria_id,
+            score=average
+        )
+        db.add(criteria_team_db)
     db.commit()
 
 
