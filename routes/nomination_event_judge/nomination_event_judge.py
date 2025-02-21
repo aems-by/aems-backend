@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -51,3 +52,15 @@ async def delete_nomination_event_judge(
 ):
     service = NominationEventJudgeService(db)
     return service.delete_judge_from_nomination_event(response, token, data)
+
+
+@nomination_event_judge.get(URLs.check_if_user_is_judge.value)
+async def check_if_user_is_judge(
+    response: Response,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventJudgeService(db)
+    return service.check_if_user_is_judge(event_id, nomination_id, response, token)
