@@ -201,6 +201,42 @@ async def update_rules(
     )
 
 
+@events.post(URLs.upload_event_photos.value)
+async def upload_event_photos(
+    response: Response,
+    photos: list[UploadFile],
+    event_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
+):
+    service = EventsService(db)
+    return await service.upload_event_photos(
+        response, token, event_id, photos
+    )
+
+
+@events.get(URLs.get_event_photos.value)
+async def get_event_photos(
+    event_id: int,     
+    db: Session = Depends(get_db),    
+):
+    service = EventsService(db)
+    return service.get_event_photos(event_id)
+
+
+@events.delete(URLs.delete_event_photos.value)
+async def delete_event_photos(
+    response: Response,
+    background_tasks: BackgroundTasks,
+    photos: Annotated[list[str], Query()],
+    event_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)    
+):
+    service = EventsService(db)
+    return service.delete_event_photos(response, token, event_id, photos, background_tasks)
+
+
 @events.delete(URLs.delete_event.value)
 async def delete_event(
     response: Response, 

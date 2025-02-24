@@ -31,6 +31,9 @@ class URLs(Enum):
     update_logo = "/event_update_logo"
     update_rules = "/event_update_doc"
     delete_event = "/delete_event"
+    upload_event_photos = "/upload_event_photos"
+    get_event_photos = "/get_event_photos"
+    delete_event_photos = "/delete_event_photos"
 
     # match
     match_prefix = "/api/match"
