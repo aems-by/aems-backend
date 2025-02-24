@@ -1,5 +1,6 @@
 import datetime
 import json
+import os
 from db.schemas.event.event_get import EventGetSchema
 from db.schemas.nomination.nomination_get import NominationGetSchema
 
@@ -34,6 +35,8 @@ from db.schemas.file_params.file_extensions import FileExtensions
 from db.schemas.file_params.file_save_path import FileSavePath
 from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from managers.file_manager import FileManager
+from utils import photo_manager
+from utils.photo_manager import PhotoManager
 
 
 class EventManager:
@@ -51,6 +54,9 @@ class EventManager:
         self.__invalid_event_id = "invalid event id"
         self.__user_has_no_access = "user doesn't have acces for this operation"
         self.__user_not_owner_or_judge = "user is not a part of event organizers"
+        self.__event_photo_folder = "static/images/events/"
+        self.__photos_uploaded = "photos uploaded successfully"
+        self.__deleted_photos_from_event = "succesfully deleted photos from event"
 
     def get_by_id(self, event_id: int) -> Event | None:
         return get_event_by_id_db(self.__db, event_id)
@@ -216,6 +222,35 @@ class EventManager:
         )
 
         update_rules_db(self.__db, event_db, logo_path)
+
+    async def upload_event_photos(
+        self, event_id: int, photos: list[UploadFile]
+    ):
+        folder_path = os.path.join(self.__event_photo_folder, str(event_id))
+        os.makedirs(folder_path, exist_ok=True)
+
+        photo_manager = PhotoManager()
+        await photo_manager.process_and_save_images(photos, folder_path)
+        return {"message": self.__photos_uploaded}
+
+    def get_event_photos(
+        self, event_id: int
+    ):
+        folder_path = os.path.join(self.__event_photo_folder, str(event_id))
+        return [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]
+
+    def delete_event_photos(
+        self, event_id: int, photos_names: list[UploadFile], background_tasks: BackgroundTasks
+    ):
+        folder_path = os.path.join(self.__event_photo_folder, str(event_id))
+        file_manager = FileManager()
+
+        for photo in photos_names:
+            file_manager.delete_file(
+                os.path.join(folder_path, photo), background_tasks
+            )
+        
+        return {"message": self.__deleted_photos_from_event}
 
     def parse_create_schema(self, event_data: str):
         try:
