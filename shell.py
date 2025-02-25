@@ -62,6 +62,6 @@ with open("public.pem", "rb") as f:
     public_key = rsa.PublicKey.load_pkcs1(f.read())
 
 print(base64.b64encode(rsa.encrypt(b"7689462", public_key)).decode())
-print("test")
+print("test#2")
 r = db.query(Request).join(Request.response).filter(Response.status == "500").all()
 # r.response
