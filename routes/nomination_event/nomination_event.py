@@ -14,6 +14,7 @@ from db.schemas.nomination_event.append_nomination_event_group import (
 from db.schemas.nomination_event.append_nomination_event_olympic import (
     AppendNominationEventOlympicSchema,
 )
+from db.schemas.nomination_event.append_nomination_event_swiss import AppendNominationEventSwissSchema
 from db.schemas.nomination_event.append_nomination_event_time import (
     AppendNominationEventTimeSchema,
 )
@@ -178,6 +179,19 @@ async def append_nomination_for_event_olympic(
     service = NominationEventService(db)
     return service.append_nomination_for_event(
         response, token, nomination_event_data, NominationEventType.olympic
+    )
+
+
+@nomination_event.post(URLs.append_nomination_for_event_swiss.value)
+async def append_nomination_for_event_swiss(
+    response: Response,
+    nomination_event_data: AppendNominationEventSwissSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = NominationEventService(db)
+    return service.append_nomination_for_event(
+        response, token, nomination_event_data, NominationEventType.swiss
     )
 
 

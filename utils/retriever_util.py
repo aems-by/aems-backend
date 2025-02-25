@@ -8,6 +8,7 @@ from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
 )
+from db.schemas.nomination_event.swiss_nomination_event import SwissNominationEventSchema
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from managers.event import EventManager
 from managers.nomination import NominationManager
@@ -56,6 +57,7 @@ class Retriever:
             OlympicNominationEventSchema
             | TimeNominationEventSchema
             | CriteriaNominationEventSchema
+            | SwissNominationEventSchema
         ),
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (

@@ -6,6 +6,7 @@ from db.schemas.nomination_event.criteria_nomination_event import (
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
 )
+from db.schemas.nomination_event.swiss_nomination_event import SwissNominationEventSchema
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
 from managers.criteria_manager import CriteriaManager
@@ -50,6 +51,9 @@ class TournamentService:
         self.__criteria_tournament_finished = "criteria tournament finished"
         self.__criteria_tournament_not_finished = "criteria tournament is not finished"
         self.__tournament_not_finished = "tournament is not finished"
+        self.__swiss_tournament_started = "swiss stage started"
+        self.__swiss_stage_finished_message = "swiss stage finished"
+        self.__swiss_stage_not_finished_message = "swiss stage is not finished"
 
     def start_group_stage(
         self,
@@ -262,3 +266,48 @@ class TournamentService:
         )
         self.__tournament_manager.finish_criteria_stage(nomination_event_db)
         return {"message": self.__criteria_tournament_finished}
+
+    def start_swiss_stage(
+        self,
+        response: Response,
+        token: str,
+        nomination_event: SwissNominationEventSchema,
+        rounds_count: int
+    ):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response, token, nomination_event
+            )
+        )
+        teams = self.__team_manager.get_teams_ids_of_nomination_event(
+            nomination_event_db
+        )
+        self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))
+        self.__nomination_event_manager.raise_exception_if_tournament_started(
+            nomination_event_db
+        )
+        self.__tournament_manager.start_swiss_stage(nomination_event_db, rounds_count)
+        return {"message": self.__swiss_tournament_started}
+
+    def finish_swiss_stage(
+        self,
+        response: Response,
+        token: str,
+        nomination_event: SwissNominationEventSchema,
+    ):
+        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
+            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response, token, nomination_event
+            )
+        )
+        self.__tournament_manager.raise_exception_if_not_all_group_matches_finished(
+            nomination_event_db
+        )
+        self.__nomination_event_manager.raise_exception_if_tournament_not_started(
+            nomination_event_db
+        )
+        self.__tournament_manager.raise_exception_if_group_stage_finished(
+            nomination_event_db
+        )
+        self.__tournament_manager.finish_swiss_stage(nomination_event_db)
+        return {"message": self.__swiss_stage_finished_message}
