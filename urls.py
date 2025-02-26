@@ -101,6 +101,7 @@ class URLs(Enum):
     get_participant_by_name = "/get_participant_by_name"
     get_participants_in_system = "/get_participants_in_system"
     get_participants_in_team = "/get_participants_in_team"
+    email_verification = "/email_verification"
 
     # race_round
     race_round_prefix = "/api/race_round"
@@ -198,3 +199,4 @@ class URLs(Enum):
     send_judge_added_notice = "/send_judge_added_notice"
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
+    send_verification_link = "/send_verification_link"

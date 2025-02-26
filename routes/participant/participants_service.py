@@ -13,12 +13,14 @@ from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
 from utils.mappers import participant_mapper
+from managers.verification_token_manager import VerificationTokenManager
+from managers.participant import ParticipantManager
 
 class ParticipantsService:
 
     def __init__(self, db):
         self.__db = db
-
+        
         self.__token_manager = TokenManager(db)
         self.__participant_manager = ParticipantManager(db)
         self.__team_manager = TeamManager(db)
@@ -29,6 +31,7 @@ class ParticipantsService:
         self.__participant_created_message = "participant created"
         self.__participant_updated_message = "participant updated"
         self.__participant_hidden_message = "participant hidden"
+        self.__email_verified = 'email verified'
 
     def list_by_owner(
         self, response: Response, token: str, offset: int, limit: int
@@ -122,3 +125,14 @@ class ParticipantsService:
             participant_db, participant_schema, photo, background_tasks
         )
         return {"message": self.__participant_updated_message}
+
+    def email_verification(self, verification_token: str):
+        verification_token_manager = VerificationTokenManager(self.__db)
+        participant_id, token_id = verification_token_manager.validate_verification_token(verification_token)
+
+        self.__participant_manager.verify_email(
+            participant_id
+        )
+
+        verification_token_manager.delete_participants_token(participant_id)
+        return {"message": self.__email_verified}

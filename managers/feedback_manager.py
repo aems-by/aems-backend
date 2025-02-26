@@ -44,12 +44,14 @@ class FeedbackManager:
         return self.__render_template(settings.registration_template, context)
 
     def form_participant_registration_notice(
-        self, participant_email: str, user_full_name: str
+        self, participant_email: str, user_full_name: str, token: str
     ):
         self.subject = f"Регистрация на платформе {settings.domain_url}"
         context = {
             "participant_email": participant_email,
             "user_full_name": user_full_name,
+            "domain_url": settings.domain_url,
+            "verification_link": URLs.email_verification.value + "/?verification_token=" + token,
         }
 
         return self.__render_template(
@@ -95,6 +97,17 @@ class FeedbackManager:
         }
 
         return self.__render_template(settings.reset_password_notice_template, context)
+
+
+    def form_verification_notice(self, token: str):
+        self.subject = f"Верификация почты {settings.domain_url}"
+        context = {
+            "domain_url": settings.domain_url,
+            "verification_link": URLs.email_verification.value + "/?verification_token=" + token,
+        }
+        print(f'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:{settings.verification_notice_template}')
+        return self.__render_template(settings.verification_notice_template, context)
+
 
     def create_final_protocol(
             self,

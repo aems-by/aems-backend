@@ -103,3 +103,12 @@ async def update_participant(
 ):
     service = ParticipantsService(db)
     return await service.update(response, token, participant_data, photo, background_tasks)
+
+
+@participants.post(URLs.email_verification.value)
+def email_verification(
+    verification_token: Annotated[str, Query()],
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.email_verification(verification_token)
