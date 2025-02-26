@@ -65,9 +65,9 @@ class ParticipantManager:
         return participants
 
     def get_participant_stats(
-        self, participant_id: int, user_id: int
+        self, participant_id: int
     ) -> dict[str, str]:
-        participant_db = get_participant_stats_db(self.__db, participant_id, user_id)
+        participant_db = get_participant_stats_db(self.__db, participant_id)
         if not participant_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
