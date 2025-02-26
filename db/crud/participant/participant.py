@@ -116,7 +116,7 @@ def get_participant_by_name_and_team_id_db(
     return participants_db
 
 
-def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
+def get_participant_stats_db(db: Session, participant_id: int):
     participants_db = (
         db.query(
             Participant,
@@ -129,7 +129,7 @@ def get_participant_stats_db(db: Session, participant_id: int, owner_id: int):
         .outerjoin(NominationEvent)
         .outerjoin(Nomination)
         .outerjoin(Event)
-        .filter(Participant.id == participant_id, Participant.creator_id == owner_id)
+        .filter(Participant.id == participant_id)
         .all()
     )
 
