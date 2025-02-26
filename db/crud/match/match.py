@@ -11,6 +11,7 @@ from db.schemas.group_tournament.group_matches import GroupMatchesSchema
 from db.schemas.match.bracket_match_schema import BracketMatchSchema
 from db.schemas.match.group_match_schema import GroupMatchSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
+from db.schemas.match.set_swiss_match_result_schema import SetSwissMatchResultSchema
 from db.schemas.team.team_get import TeamGetSchema
 from utils.mappers import team_mapper
 
@@ -83,6 +84,27 @@ def get_bracket_matches_db(nomination_event_db: type(NominationEvent)):
     return result
 
 
+def set_swiss_match_result_db(
+        db: Session,
+        judge_db: User,
+        match_db: Match,
+        data: SetSwissMatchResultSchema,
+):
+    match_db.last_result_creator = judge_db
+    match_db.team1_score = data.team1_score
+    match_db.team2_score = data.team2_score
+
+    if data.team1_score > data.team2_score:
+        match_db.winner = match_db.team1
+    elif data.team2_score > data.team1_score:
+        match_db.winner = match_db.team2
+    else:
+        match_db.winner = None
+
+    db.add(match_db)
+    db.commit()
+
+
 def set_group_match_result_db(
     db: Session,
     judge_db: type(User),
@@ -126,10 +148,112 @@ def get_playoff_results_db(db: Session, nomination_event_db: type(NominationEven
                 )
             })
             current_place += 1
-    
+
     sorted_standings = list(standings.values())
     sorted_standings[5:] = sorted(sorted_standings[5:], key=lambda x: x.score, reverse=True)
-    return sorted_standings       
+    return sorted_standings
+
+
+def get_swiss_results_db(db: Session, nomination_event_db: type(NominationEvent)):
+    standings = {}
+
+    for match in sorted(nomination_event_db.groups[0].matches, key=lambda match: match.id):
+        team1_score, team2_score = __get_match_score(match)
+
+        if match.team1_id not in standings:
+            standings[match.team1_id] = team_mapper.to_get_team_with_swiss_criteria(
+                db, match.team1, nomination_event_db, 0
+            )
+
+        if match.team2_id and match.team2_id not in standings:
+            standings[match.team2_id] = team_mapper.to_get_team_with_swiss_criteria(
+                db, match.team2, nomination_event_db, 0
+            )
+
+        standings[match.team1_id].score += team1_score
+        if match.team2_id:
+            standings[match.team2_id].score += team2_score
+
+    sorted_standings = list(standings.values())
+
+    for team in sorted_standings:
+        team_id = team.team.team.id
+        matches = [m for m in nomination_event_db.groups[0].matches if m.team1_id == team_id or m.team2_id == team_id]
+
+        team.point_diff = sum(
+            (m.team1_score - m.team2_score) if m.team1_id == team_id and m.team2_id is not None
+            else (m.team2_score - m.team1_score) if m.team2_id == team_id
+            else m.team1_score
+            for m in matches
+        )
+
+        team.tiebreak = sum(
+            1 if (m.team1_id == team_id and m.team2_id and standings[m.team2_id].score == team.score and m.team1_score > m.team2_score)
+            else 1 if (m.team2_id == team_id and m.team1_id and standings[m.team1_id].score == team.score and m.team2_score > m.team1_score)
+            else 0
+            for m in matches
+        )
+
+        buchholz_scores = [
+            standings[m.team1_id].score if m.team2_id == team_id and m.team1_id
+            else standings[m.team2_id].score if m.team1_id == team_id and m.team2_id
+            else 0
+            for m in matches
+        ]
+        if len(buchholz_scores) > 2:
+            team.buchholz = sum(buchholz_scores) - max(buchholz_scores) - min(buchholz_scores)
+        else:
+            team.buchholz = sum(buchholz_scores)
+
+    sorted_standings = sorted(
+        sorted_standings,
+        key=lambda x: (x.score, x.tiebreak, x.point_diff, x.buchholz),
+        reverse=True
+    )
+
+    for i, team in enumerate(sorted_standings, start=1):
+        team.standing = i
+
+    return sorted_standings
+
+
+def save_swiss_round_to_db(db: Session, next_round_matches, valid_pairs, bye_team_id, has_bye):
+    match_index = 0
+    used_teams = set()
+
+    for team1, team2 in valid_pairs:
+        if match_index >= len(next_round_matches):
+            break
+        match = next_round_matches[match_index]
+        match.team1 = db.query(Team).get(team1)
+        match.team2 = db.query(Team).get(team2) if team2 else None
+        used_teams.add(team1)
+        if team2:
+            used_teams.add(team2)
+        match_index += 1
+
+    if has_bye and bye_team_id and match_index < len(next_round_matches):
+        bye_match = next_round_matches[match_index]
+        bye_match.team1 = db.query(Team).get(bye_team_id)
+        bye_match.team2 = None
+        bye_match.winner_id = bye_team_id
+
+    db.commit()
+
+
+def __get_match_score(match):
+    if match.team2_id is None:
+        return 1, 0 if match.team1_score is not None else (0, 0)
+
+    if match.team1_score is None or match.team2_score is None:
+        return 0, 0
+
+    if match.team1_score > match.team2_score:
+        return 1, 0
+    elif match.team1_score < match.team2_score:
+        return 0, 1
+    else:
+        return 0.5, 0.5
 
 
 def __get_winner_loser(match):
@@ -140,15 +264,15 @@ def __set_static_standings(db, match, start_standing, nomination_event_db):
     winner, loser = __get_winner_loser(match)
     result = {}
     if winner:
-        score=match.team1_score if winner.id == match.team1_id else match.team2_score
+        score = match.team1_score if winner.id == match.team1_id else match.team2_score
         result.update({
             winner.id: team_mapper.to_get_team_with_score(
                 db, winner, nomination_event_db, score, start_standing
             )
         })
-    
+
     if loser:
-        score=match.team1_score if winner.id != match.team1_id else match.team2_score
+        score = match.team1_score if winner.id != match.team1_id else match.team2_score
         result.update({
             loser.id: team_mapper.to_get_team_with_score(
                 db, loser, nomination_event_db, score, start_standing + 1

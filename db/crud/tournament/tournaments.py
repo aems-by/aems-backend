@@ -1,9 +1,10 @@
+import math
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from db.crud.general import round_robin
+from db.crud.general import round_robin, create_swiss_round
 from db.crud.match.match import set_zero_score_db
 from db.models.bracket import Bracket
 from db.models.group import Group
@@ -137,6 +138,16 @@ def finish_play_off_stage_db(db: Session, nomination_event_db: type(NominationEv
     db.commit()
 
 
+def finish_swiss_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
+    nomination_event_db.tournament_started = True
+    nomination_event_db.group_stage_finished = True
+
+    nomination_event_db.group_stage_finished_datetime = datetime.now(timezone.utc)
+
+    db.add(nomination_event_db)
+    db.commit()
+
+
 def start_play_off_tournament_db(
     db: Session, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]
 ):
@@ -226,3 +237,61 @@ def start_play_off_tournament_db(
     db.commit()
 
     set_zero_score_db(db, empty_matches)
+
+
+def start_swiss_stage_db(
+    db: Session, nomination_event_db: type(NominationEvent), rounds_count: int
+):
+    nomination_event_db.tournament_started = True
+    team_ids = set(
+        team_participant_db.team_id
+        for team_participant_db in nomination_event_db.team_participants
+    )
+    teams_db = db.query(Team).filter(Team.id.in_(team_ids)).all()
+
+    swiss_group = Group()
+    swiss_group.teams.extend(teams_db)
+
+    matches_per_round = math.ceil(len(teams_db) / 2)
+
+    match_queue_number = 1
+
+    first_round_matches = create_swiss_round(teams_db)
+    for team1, team2 in first_round_matches:
+        match_db = Match(
+            match_queue_number=match_queue_number,
+            team1=team1,
+            team2=team2,
+            winner=None,
+        )
+        swiss_group.matches.append(match_db)
+        db.add(match_db)
+        match_queue_number += 1
+
+    if len(teams_db) % 2 != 0:
+        match_db = Match(
+            match_queue_number=match_queue_number,
+            team1=teams_db[-1],
+            team2=None,
+            winner=teams_db[-1],
+        )
+        swiss_group.matches.append(match_db)
+        db.add(match_db)
+        match_queue_number += 1
+
+    for round_num in range(2, rounds_count + 1):
+        for _ in range(matches_per_round):
+            match_db = Match(
+                match_queue_number=match_queue_number,
+                team1=None,
+                team2=None,
+                winner=None,
+            )
+            swiss_group.matches.append(match_db)
+            db.add(match_db)
+            match_queue_number += 1
+
+    nomination_event_db.groups.append(swiss_group)
+    db.add(swiss_group)
+    db.add(nomination_event_db)
+    db.commit()
