@@ -32,6 +32,7 @@ from managers.nomination_event_appenders.group_appender import (
 from managers.nomination_event_appenders.olympic_appender import (
     OlympicNominationEventAppender,
 )
+from managers.nomination_event_appenders.swiss_appender import SwissNominationEventAppender
 from managers.nomination_event_appenders.time_appender import (
     TimeNominationEventAppender,
 )
@@ -140,7 +141,9 @@ class NominationEventService:
             self.__db, response, token, nomination_event
         )
         appenders = {
-            NominationEventType.time: TimeNominationEventAppender(self.__db, appender),
+            NominationEventType.time: TimeNominationEventAppender(
+                self.__db, appender
+            ),
             NominationEventType.criteria: CriteriaNominationEventAppender(
                 self.__db, appender
             ),
@@ -148,6 +151,9 @@ class NominationEventService:
                 self.__db, appender
             ),
             NominationEventType.olympic: OlympicNominationEventAppender(
+                self.__db, appender
+            ),
+            NominationEventType.swiss: SwissNominationEventAppender(
                 self.__db, appender
             ),
         }

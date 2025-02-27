@@ -42,11 +42,11 @@ class SystemNoticeManager:
         await self.__send_token(user.email, new_token)
 
     async def send_participant_registration_notice(
-        self, participant_email: str, user_full_name: str
+        self, participant_email: str, user_full_name: str, token: str
     ):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_participant_registration_notice(
-            participant_email, user_full_name
+            participant_email, user_full_name, token
         )
 
         await self.__send_mail(participant_email, feedback_manager.subject, body)

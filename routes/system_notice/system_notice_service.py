@@ -5,6 +5,8 @@ from managers.reset_token_manager import ResetTokenManager
 from managers.system_notice_manager import SystemNoticeManager
 from managers.user import UserManager
 
+from managers.verification_token_manager import VerificationTokenManager
+
 
 class SystemNoticeService:
 
@@ -21,8 +23,11 @@ class SystemNoticeService:
     async def send_participant_registration_notice(
         self, participant_email: str, user_full_name: str
     ):
+        verification_token_manager = VerificationTokenManager(self.__db)
+        token = verification_token_manager.create_verification_token(participant_email)
+        
         await self.__system_notice_manager.send_participant_registration_notice(
-            participant_email, user_full_name
+            participant_email, user_full_name, token
         )
         return {"message": self.__confirmation_message}
 

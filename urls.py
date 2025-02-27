@@ -40,12 +40,16 @@ class URLs(Enum):
     match_tags = ["match"]
     get_group_matches = "/get_group_matches"
     get_bracket_matches = "/get_bracket_matches"
+    get_swiss_matches = "/get_swiss_matches"
     set_group_match_result = "/set_group_match_result"
     set_group_match_result_in_bulk = "/set_group_match_result_in_bulk"
+    set_swiss_match_result = "/set_swiss_match_result"
+    set_swiss_match_result_in_bulk = "/set_swiss_match_result_in_bulk"
     set_bracket_match_result = "/set_bracket_match_result"
     set_bracket_match_result_in_bulk = "/set_bracket_match_result_in_bulk"
     get_tournament_status = "/get_tournament_status"
     get_playoff_results = "/get_playoff_results"
+    get_swiss_results = "/get_swiss_results"
 
     # nomination
     nomination_prefix = "/api/nomination"
@@ -73,6 +77,7 @@ class URLs(Enum):
     append_nomination_for_event_criteria = "/append_nomination_for_event_criteria"
     append_nomination_for_event_group = "/append_nomination_for_event_group"
     append_nomination_for_event_olympic = "/append_nomination_for_event_olympic"
+    append_nomination_for_event_swiss = "/append_nomination_for_event_swiss"
 
     delete_nomination_from_event = "/delete_nomination_from_event"
     close_registration = "/close_registration"
@@ -101,6 +106,8 @@ class URLs(Enum):
     get_participant_by_name = "/get_participant_by_name"
     get_participants_in_system = "/get_participants_in_system"
     get_participants_in_team = "/get_participants_in_team"
+    email_verification = "/email_verification"
+    get_is_verified = "/get_is_verified"
 
     # race_round
     race_round_prefix = "/api/race_round"
@@ -146,6 +153,8 @@ class URLs(Enum):
     finish_time_stage = "/finish_time_stage"
     start_criteria_stage = "/start_criteria_stage"
     finish_criteria_stage = "/finish_criteria_state"
+    start_swiss_stage = "/start_swiss_stage"
+    finish_swiss_stage = "/finish_swiss_stage"
     get_best_race_round_results = "/race_round_best_result"
 
     # user
@@ -198,3 +207,4 @@ class URLs(Enum):
     send_judge_added_notice = "/send_judge_added_notice"
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
+    send_verification_link = "/send_verification_link"

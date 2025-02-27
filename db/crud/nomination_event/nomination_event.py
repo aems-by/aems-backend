@@ -31,8 +31,12 @@ from db.schemas.equipment.equipment_get import EquipmentGetSchema
 from db.schemas.nomination_event.append_nomination_event_criteria import (
     AppendNominationEventCriteriaSchema,
 )
+from db.schemas.nomination_event.append_nomination_event_group import AppendNominationEventGroupSchema
 from db.schemas.nomination_event.append_nomination_event_olympic import (
     AppendNominationEventOlympicSchema,
+)
+from db.schemas.nomination_event.append_nomination_event_swiss import (
+    AppendNominationEventSwissSchema,
 )
 from db.schemas.nomination_event.append_nomination_event_time import (
     AppendNominationEventTimeSchema,
@@ -173,6 +177,27 @@ def append_nomination_for_event_olympic_db(
         nomination_id=nomination_db.id,
         registration_finished=False,
         type=NominationEventType.olympic,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
+    )
+    nomination_event_db.judges.append(user_db)
+    nomination_event_db.judges.extend(judges_db)
+    db.add(nomination_event_db)
+    db.commit()
+
+
+def append_nomination_for_event_swiss_db(
+    db: Session,
+    nomination_db: type(Nomination),
+    event_db: type(Event),
+    user_db: type(User),
+    judges_db: list[User],
+    nomination_event: AppendNominationEventSwissSchema,
+):
+    nomination_event_db = NominationEvent(
+        event_id=event_db.id,
+        nomination_id=nomination_db.id,
+        registration_finished=False,
+        type=NominationEventType.swiss,
         reglament=str(nomination_event.append_nomination_event_data.reglament),
     )
     nomination_event_db.judges.append(user_db)

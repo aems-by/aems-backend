@@ -21,6 +21,8 @@ from db.crud.tournament.tournaments import (
     start_group_stage_db,
     is_all_bracket_matches_finished_db,
     is_all_group_matches_finished_db,
+    start_swiss_stage_db,
+    finish_swiss_stage_db,
 )
 from db.models.nomination_event import NominationEvent
 from db.schemas.team.team import TeamSchema
@@ -33,6 +35,7 @@ class TournamentManager:
         self.__db = db
 
         self.__invalid_group_count_error = "invalid group count"
+        self.__invalid_rounds_count_error = "invalid rounds count"
         self.__not_all_matches_finished_error = "not all matches are finished"
         self.__group_stage_not_finished_error = "group stage is not finished"
         self.__group_stage_finished_error = "group stage is finished"
@@ -53,6 +56,17 @@ class TournamentManager:
         self.validate_group_count(group_count, nomination_event_db)
         close_registration_nomination_event_db(self.__db, nomination_event_db)
         start_group_stage_db(self.__db, nomination_event_db, group_count)
+
+    def start_swiss_stage(
+        self, nomination_event_db: type(NominationEvent), rounds_count: int
+    ):
+        self.validate_rounds_count(rounds_count, nomination_event_db)
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
+        start_swiss_stage_db(self.__db, nomination_event_db, rounds_count)
+
+    def finish_swiss_stage(self, nomination_event_db):
+        # self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
+        finish_swiss_stage_db(self.__db, nomination_event_db)
 
     def start_time_stage(self, nomination_event_db):
         close_registration_nomination_event_db(self.__db, nomination_event_db)
@@ -98,6 +112,24 @@ class TournamentManager:
             self.raise_exception_if_group_count_wrong()
         if group_count > max_group_amount:
             self.raise_exception_if_group_count_wrong()
+
+    def validate_rounds_count(
+        self, rounds_count: int, nomination_event_db: type(NominationEvent)
+    ):
+        team_count = get_count_of_participants_of_tournament_db(nomination_event_db)
+
+        import math
+        min_rounds = math.ceil(math.log2(team_count))
+        max_rounds = team_count - 1
+
+        if rounds_count < min_rounds or rounds_count > max_rounds:
+            self.raise_exception_if_rounds_count_wrong()
+
+    def raise_exception_if_rounds_count_wrong(self):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": self.__invalid_rounds_count_error},
+        )
 
     def raise_exception_if_group_count_wrong(self):
         raise HTTPException(

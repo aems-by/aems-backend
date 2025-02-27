@@ -27,9 +27,9 @@ async def regenerate_token(
 
 @system_notice.post(URLs.send_participant_registration_notice.value)
 async def send_participant_registration_notice(
-    participant_email: str, user_full_name: str
+    participant_email: str, user_full_name: str, db: Session = Depends(get_db)
 ):
-    service = SystemNoticeService()
+    service = SystemNoticeService(db)
     return await service.send_participant_registration_notice(
         participant_email, user_full_name
     )

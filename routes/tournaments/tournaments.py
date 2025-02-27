@@ -10,6 +10,7 @@ from db.schemas.nomination_event.criteria_nomination_event import (
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
 )
+from db.schemas.nomination_event.swiss_nomination_event import SwissNominationEventSchema
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
 from db.schemas.team.team import TeamSchema
 from dependencies.dependencies import authorized_only, get_db
@@ -130,3 +131,26 @@ async def finish_criteria_stage(
 ):
     service = TournamentService(db)
     return service.finish_criteria_tournament(response, token, nomination_event)
+
+
+@tournaments.post(URLs.start_swiss_stage.value)
+async def start_swiss_stage(
+    response: Response,
+    nomination_event: SwissNominationEventSchema,
+    rounds_count: int = Body(gt=0),
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = TournamentService(db)
+    return service.start_swiss_stage(response, token, nomination_event, rounds_count)
+
+
+@tournaments.post(URLs.finish_swiss_stage.value)
+async def finish_swiss_stage(
+    response: Response,
+    nomination_event: SwissNominationEventSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = TournamentService(db)
+    return service.finish_swiss_stage(response, token, nomination_event)

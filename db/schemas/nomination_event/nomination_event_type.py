@@ -9,6 +9,7 @@ from db.schemas.nomination_event.append_nomination_event_group import (
 from db.schemas.nomination_event.append_nomination_event_olympic import (
     AppendNominationEventOlympicSchema,
 )
+from db.schemas.nomination_event.append_nomination_event_swiss import AppendNominationEventSwissSchema
 from db.schemas.nomination_event.append_nomination_event_time import (
     AppendNominationEventTimeSchema,
 )
@@ -19,6 +20,7 @@ class NominationEventType(str, Enum):
     criteria = "criteria"
     group = "group"
     olympic = "olympic"
+    swiss = "swiss"
 
 
 AppendNominationEvent = (
@@ -26,4 +28,5 @@ AppendNominationEvent = (
     | AppendNominationEventCriteriaSchema
     | AppendNominationEventGroupSchema
     | AppendNominationEventOlympicSchema
+    | AppendNominationEventSwissSchema
 )
