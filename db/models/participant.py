@@ -24,11 +24,13 @@ class Participant(Base):
     region: str = Column(String, nullable=False)
     birth_date: str = Column(String, nullable=False)
     photo_path: str = Column(String, nullable=True)
+    is_verified: bool = Column(Boolean, nullable=False, server_default='False')
 
     creator_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 
     creator: Mapped["User"] = relationship("User", back_populates="participants")
-
+    
     teams: Mapped[list["Team"]] = relationship(
         "Team", back_populates="participants", secondary="team_participant"
     )
+    verification_tokens = relationship("VerificationToken", back_populates="participant")

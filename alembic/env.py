@@ -40,6 +40,7 @@ from db.models.responses import Response
 
 
 from db.models.reset_token import ResetToken
+from db.models.verification_token import VerificationToken
 
 
 from db.database import Base
