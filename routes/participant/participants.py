@@ -112,3 +112,13 @@ def email_verification(
 ):
     service = ParticipantsService(db)
     return service.email_verification(verification_token)
+
+@participants.get(URLs.get_is_verified.value)
+def get_is_verified(
+    participant_id: int,
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.get_is_verified(response, token, participant_id)

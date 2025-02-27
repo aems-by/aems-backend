@@ -102,6 +102,7 @@ class URLs(Enum):
     get_participants_in_system = "/get_participants_in_system"
     get_participants_in_team = "/get_participants_in_team"
     email_verification = "/email_verification"
+    get_is_verified = "/get_is_verified"
 
     # race_round
     race_round_prefix = "/api/race_round"

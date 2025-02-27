@@ -53,10 +53,3 @@ class SystemNoticeService:
 
         await self.__system_notice_manager.send_reset_password_link(user_email, token)
         return {"message": self.__confirmation_message}
-
-    async def send_verification_link(self, participant_email: str):
-        verification_token_manager = VerificationTokenManager(self.__db)
-        token = verification_token_manager.create_verification_token(participant_email)
-
-        await self.__system_notice_manager.send_verification_link(participant_email, token)
-        return {"message": self.__confirmation_message}

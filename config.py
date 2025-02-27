@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str
     jwt_token_expiration_time_days: int
     reset_token_expiration_time_days: int
-    verification_token_expiration_time_days: int = 1
+    verification_token_expiration_time_days: int = 30
     db: str
     db_name: str
     db_user: str
@@ -36,7 +36,6 @@ class Settings(BaseSettings):
     events_url: str
     first_login_with_token_url: str
     reset_password_notice_template: str
-    verification_notice_template: str = '/home/user/zubrenok/TournamentBackend/templates/verification_notice_template.html'
     telegram_bot_token: str
     telegram_bot_username: str
     debug: str = "True"

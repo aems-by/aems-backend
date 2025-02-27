@@ -50,15 +50,3 @@ def delete_verification_token_db(db: Session, token_id: int):
     )
     db.delete(token_db)
     db.commit()
-
-
-def clear_verification_tokens_db(db: Session, participant_id: int):
-    token_db = (
-        db.query(VerificationToken)
-        .filter(cast(VerificationToken.participant_id, Integer) == int(participant_id))
-        .all()
-    )
-
-    if token_db:
-        db.delete(token_db)
-        db.commit()

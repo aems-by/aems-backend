@@ -217,3 +217,11 @@ def set_is_verified_db(
         ):
     participant_db.is_verified = True
     db.commit()
+
+def get_is_verified(
+        db: Session,
+        participant_id: int):
+    participant = get_participant_by_id_db(db, participant_id)
+    
+
+    return participant.is_verified

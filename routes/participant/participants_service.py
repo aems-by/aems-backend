@@ -27,6 +27,7 @@ class ParticipantsService:
         self.__team_participant = TeamParticipantManager(db)
         self.__validator = Validator(db)
         self.__user_manager = UserManager(db)
+        self.__verification_token_manager = VerificationTokenManager(db)
 
         self.__participant_created_message = "participant created"
         self.__participant_updated_message = "participant updated"
@@ -127,12 +128,16 @@ class ParticipantsService:
         return {"message": self.__participant_updated_message}
 
     def email_verification(self, verification_token: str):
-        verification_token_manager = VerificationTokenManager(self.__db)
-        participant_id, token_id = verification_token_manager.validate_verification_token(verification_token)
+        
+        participant_id, token_id = self.__verification_token_manager.validate_verification_token(verification_token)
 
         self.__participant_manager.verify_email(
             participant_id
         )
 
-        verification_token_manager.delete_participants_token(participant_id)
+        self.__verification_token_manager.delete_participants_token(participant_id)
         return {"message": self.__email_verified}
+    
+    def get_is_verified(self, response: Response, token: str, participant_id: int):
+        self.__token_manager.decode_token(token, response)
+        return self.__participant_manager.get_is_verified(participant_id)
