@@ -10,6 +10,7 @@ from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.organizer import Organizer
 from db.models.participant import Participant
 from db.models.team import Team
 from db.models.team_participant import TeamParticipant
@@ -27,6 +28,7 @@ from db.schemas.nomination.nomination_get import NominationGetSchema
 from db.schemas.nomination.nomination_with_team_participants import (
     NominationWithTeamParticipants,
 )
+from db.schemas.organizer.organizer_get import OrganizerGetSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
@@ -153,8 +155,11 @@ def get_events_with_nominations_by_judge_command(
                     ].type,
                 )
             )
+
+        organizers = [OrganizerGetSchema.from_orm(organizer_db) for organizer_db in event_db.organizers]
+
         result.append(
-            EventWithNominationsSchema(event=event_schema, nominations=nominations)
+            EventWithNominationsSchema(event=event_schema, nominations=nominations, organizers=organizers)
         )
 
     return result
@@ -247,8 +252,11 @@ def get_events_with_nominations(
                     ].type,
                 )
             )
+
+        organizers = [OrganizerGetSchema.from_orm(organizer_db) for organizer_db in event_db.organizers]
+
         result.append(
-            EventWithNominationsSchema(event=event_schema, nominations=nominations)
+            EventWithNominationsSchema(event=event_schema, nominations=nominations, organizers=organizers)
         )
 
     return result
@@ -389,7 +397,9 @@ def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):
         )[2]
         nominations.append(nomination_schema)
 
-    result = EventWithNominationsSchema(event=event_schema, nominations=nominations)
+    organizers = [OrganizerGetSchema.from_orm(organizer_db) for organizer_db in event_db.organizers]
+
+    result = EventWithNominationsSchema(event=event_schema, nominations=nominations, organizers=organizers)
     return result
 
 
@@ -405,14 +415,20 @@ def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
 def create_event_db(
     db: Session, event: EventCreateSchema, logo_path: str, rule_path: str, owner_id: int
 ):
+    organizer_objects = db.query(Organizer).filter(Organizer.name.in_(event.organizers)).all()
+
     event_db = Event(
-        **event.model_dump(),
+        **event.model_dump(exclude={"organizers"}),
         logo_path=logo_path,
         event_rules=rule_path,
         owner_id=owner_id,
+        organizers=organizer_objects,
     )
+
     db.add(event_db)
     db.commit()
+    db.refresh(event_db)
+    return event_db.id
 
 
 def update_event_db(

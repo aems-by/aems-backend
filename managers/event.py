@@ -34,6 +34,7 @@ from db.schemas.event.event_update import EventUpdateSchema
 from db.schemas.file_params.file_extensions import FileExtensions
 from db.schemas.file_params.file_save_path import FileSavePath
 from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
+from db.schemas.organizer.organizer_get import OrganizerGetSchema
 from managers.file_manager import FileManager
 from utils import photo_manager
 from utils.photo_manager import PhotoManager
@@ -75,7 +76,7 @@ class EventManager:
 
     def get_all_events_judged_nominations(
         self, event_db: Event, user_id: int
-    ) -> list[EventWithNominationsSchema]:
+    ) -> EventWithNominationsSchema:
         nominations_db = get_events_judged_nominations_db(self.__db, event_db, user_id)
 
         event_schema = EventGetSchema.from_orm(event_db)
@@ -90,8 +91,10 @@ class EventManager:
             for nomination_event, nomination in nominations_db
         ]
 
+        organizers = [OrganizerGetSchema.from_orm(organizer_db) for organizer_db in event_db.organizers]
+
         return EventWithNominationsSchema(
-            event=event_schema, nominations=nominations_schema
+            event=event_schema, nominations=nominations_schema, organizers=organizers
         )
 
     def get_events_with_nominations_by_owner(
@@ -163,7 +166,7 @@ class EventManager:
             FileSavePath.DOC.value, background_tasks
         )
 
-        create_event_db(self.__db, event, logo_path, rule_path, owner_id)
+        return create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 
     def update(self, event_data: EventUpdateSchema):
         if event_data.name:

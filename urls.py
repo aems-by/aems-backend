@@ -205,3 +205,20 @@ class URLs(Enum):
     send_judge_added_notice = "/send_judge_added_notice"
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
+
+    # organizer
+    organizer_prefix = "/api/organizer"
+    organizer_tags = ["organizer"]
+    organizer = "/organizer"
+    get_organizers_in_system = "/get_organizers_in_system"
+    get_organizers_related_to_event = "/get_organizers_related_to_event"
+    get_organizers_not_related_to_event = "/get_organizers_not_related_to_event"
+    get_organizers_related_to_event_starts_with = (
+        "/get_organizers_related_to_event_starts_with"
+    )
+    get_organizers_not_related_to_event_starts_with = (
+        "/get_organizers_not_related_to_event_starts_with"
+    )
+    get_organizers_in_system_starts_with = (
+        "/get_organizers_in_system_starts_with"
+    )
