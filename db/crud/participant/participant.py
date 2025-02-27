@@ -211,3 +211,17 @@ def __create_name_filter(name: str):
     
     return name_filters
 
+def set_is_verified_db(
+        db: Session,
+        participant_db: Participant
+        ):
+    participant_db.is_verified = True
+    db.commit()
+
+def get_is_verified(
+        db: Session,
+        participant_id: int):
+    participant = get_participant_by_id_db(db, participant_id)
+    
+
+    return participant.is_verified

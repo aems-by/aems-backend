@@ -44,12 +44,14 @@ class FeedbackManager:
         return self.__render_template(settings.registration_template, context)
 
     def form_participant_registration_notice(
-        self, participant_email: str, user_full_name: str
+        self, participant_email: str, user_full_name: str, token: str
     ):
         self.subject = f"Регистрация на платформе {settings.domain_url}"
         context = {
             "participant_email": participant_email,
             "user_full_name": user_full_name,
+            "domain_url": settings.domain_url,
+            "verification_link": URLs.email_verification.value + "/?verification_token=" + token,
         }
 
         return self.__render_template(

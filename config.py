@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str
     jwt_token_expiration_time_days: int
     reset_token_expiration_time_days: int
+    verification_token_expiration_time_days: int = 30
     db: str
     db_name: str
     db_user: str

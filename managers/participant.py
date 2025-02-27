@@ -14,6 +14,8 @@ from db.crud.participant.participant import (
     get_participant_stats_db, 
     get_participant_by_name_db, 
     get_participant_by_name_and_team_id_db,
+    set_is_verified_db,
+    get_is_verified,
 )
 from db.models.participant import Participant
 from db.models.user import User
@@ -177,4 +179,10 @@ class ParticipantManager:
             )
 
         return photo_path
+    
+    def verify_email(self, participant_id: int):
+        participant_db = self.get_by_id_or_raise_if_not_found(participant_id)
+        set_is_verified_db(self.__db, participant_db)
 
+    def get_is_verified(self, participant_id: int):
+        return get_is_verified(self.__db, participant_id)
