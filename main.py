@@ -44,6 +44,7 @@ from routes.tournaments.tournaments import tournaments
 from routes.user.users import users
 from routes.feedback.feedback import feedback
 from routes.system_notice.system_notice import system_notice
+from routes.organizer.organizer import organizers
 
 
 from db.models.annotations import Annotation
@@ -198,6 +199,7 @@ app.include_router(software)
 app.include_router(equipment)
 app.include_router(feedback)
 app.include_router(system_notice)
+app.include_router(organizers)
 
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"

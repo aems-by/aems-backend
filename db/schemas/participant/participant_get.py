@@ -12,6 +12,7 @@ class ParticipantGetSchema(BaseModel):
     third_name: str | None
     region: str
     birth_date: str
+    is_verified: bool
 
     class Config:
         from_attributes = True
