@@ -1,14 +1,16 @@
 from typing import TYPE_CHECKING
 
 from pydantic import EmailStr
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean
 from sqlalchemy.orm import Mapped, relationship
 
 from db.database import Base
+from db.models.event_organizer import EventOrganizer
 from db.schemas.event.event_level import EventLevel
 
 if TYPE_CHECKING:
     from db.models.user import User
+    from db.models.organizer import Organizer
     from db.models.nomination import Nomination
 
 
@@ -49,6 +51,11 @@ class Event(Base):
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 
     owner: Mapped[list["User"]] = relationship("User", back_populates="events")
+    organizers: Mapped[list["Organizer"]] = relationship(
+        "Organizer",
+        back_populates="events",
+        secondary=EventOrganizer.__tablename__,
+    )
     nominations: Mapped[list["Nomination"]] = relationship(
         "Nomination",
         back_populates="events",

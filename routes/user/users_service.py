@@ -3,6 +3,8 @@ import builtins
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
+from db.crud.organizer.organizer import get_organizer_by_name_db
+from db.schemas.organizer.organizer_create import OrganizerCreateSchema
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.register import UserRegisterSchema
@@ -10,6 +12,7 @@ from db.schemas.user.user import UserSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_full_name import UserFullNameSchema
+from managers.organizer import OrganizerManager
 from managers.token import TokenManager
 from managers.user import UserManager
 
@@ -20,6 +23,7 @@ class UsersService:
         self.__db = db
         self.__user_manager = UserManager(self.__db)
         self.__token_manager = TokenManager(self.__db)
+        self.__organizer_manager = OrganizerManager(self.__db)
 
         self.__user_created_message = "user created"
         self.__profile_updated_message = "profile updated"
@@ -32,6 +36,12 @@ class UsersService:
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         self.__user_manager.create_user(user)
+
+        organizer_db = get_organizer_by_name_db(self.__db, user.educational_institution)
+        if not organizer_db:
+            organizer_schema = OrganizerCreateSchema(name=user.educational_institution)
+            self.__organizer_manager.create(organizer_schema)
+
         return {"message": self.__user_created_message}
 
     def register(self, user: UserRegisterSchema) -> dict[str, str]:

@@ -25,6 +25,8 @@ class EventCreateSchema(BaseModel):
     description: str = "no description"
     participation_needs: str = "no needs"
 
+    organizers: list[str]
+
     class Config:
         from_attributes = True
 
