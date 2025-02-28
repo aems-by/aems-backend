@@ -237,7 +237,12 @@ class EventManager:
         self, event_id: int
     ):
         folder_path = os.path.join(self.__event_photo_folder, str(event_id))
-        return [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]
+        photos = []
+        
+        if os.path.isdir(folder_path):
+            photos = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]
+
+        return photos
 
     def delete_event_photos(
         self, event_id: int, photos_names: list[UploadFile], background_tasks: BackgroundTasks
