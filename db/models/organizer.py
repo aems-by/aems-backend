@@ -19,5 +19,3 @@ class Organizer(Base):
         secondary=EventOrganizer.__tablename__,
         back_populates="organizers",
     )
-
-    __table_args__ = (UniqueConstraint("id", name="_id"),)
