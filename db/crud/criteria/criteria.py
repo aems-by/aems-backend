@@ -1,7 +1,6 @@
 import logging
 from datetime import datetime, timezone
 from typing import List, cast
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
@@ -50,7 +49,7 @@ def finish_criteria_stage_db(db: Session, nomination_event_db: type(NominationEv
     nomination_event_db.tournament_started = True
     nomination_event_db.criteria_stage_finished = True
 
-    nomination_event_db.stage_finished_datetime = datetime.now(ZoneInfo("Europe/Moscow"))
+    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
 
     db.add(nomination_event_db)
     db.commit()
