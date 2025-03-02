@@ -65,7 +65,4 @@ async def send_reset_password_link(user_email: str, db: Session = Depends(get_db
 @system_notice.post(URLs.send_verification_link.value)
 async def send_verification_link(db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
-    m_service = ParticipantManager(db)
-    data = m_service.get_not_verified()
-    tasks = [service.send_participant_registration_notice(email, full_name) for email, full_name in data]
-    asyncio.gather(*tasks)
+    service.send_verification_notice()

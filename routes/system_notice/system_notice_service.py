@@ -1,11 +1,14 @@
 from starlette.responses import Response
 from sqlalchemy.orm import Session
 
+from managers.participant import ParticipantManager
 from managers.reset_token_manager import ResetTokenManager
 from managers.system_notice_manager import SystemNoticeManager
 from managers.user import UserManager
 
 from managers.verification_token_manager import VerificationTokenManager
+
+import asyncio
 
 
 class SystemNoticeService:
@@ -53,3 +56,9 @@ class SystemNoticeService:
 
         await self.__system_notice_manager.send_reset_password_link(user_email, token)
         return {"message": self.__confirmation_message}
+
+    async def send_verification_notice(self):
+        manager = ParticipantManager(self.__db)
+        data = manager.get_not_verified()
+        tasks = [self.send_participant_registration_notice(email, full_name) for email, full_name in data]
+        asyncio.gather(*tasks)
