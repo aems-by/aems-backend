@@ -1,8 +1,9 @@
 from managers.system_notice_manager import SystemNoticeManager
 from dependencies.dependencies import get_db
 from sqlalchemy.orm import Session
-
+import asyncio
 from routes.system_notice.system_notice_service import SystemNoticeService
+from managers.participant import ParticipantManager
 from urls import URLs
 from fastapi import APIRouter, Depends, Response
 
@@ -60,3 +61,8 @@ async def send_user_password_changed_notice(user_email: str):
 async def send_reset_password_link(user_email: str, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
     return await service.send_reset_password_link(user_email)
+
+@system_notice.post(URLs.send_verification_link.value)
+async def send_verification_link(db: Session = Depends(get_db)):
+    service = SystemNoticeService(db)
+    await service.send_verification_notice()

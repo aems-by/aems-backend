@@ -16,6 +16,7 @@ from db.crud.participant.participant import (
     get_participant_by_name_and_team_id_db,
     set_is_verified_db,
     get_is_verified,
+    get_not_verified
 )
 from db.models.participant import Participant
 from db.models.user import User
@@ -25,6 +26,7 @@ from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
+from db.schemas.participant.participant_full_name import GetParticipantFullName
 from db.schemas.user.user_role import UserRole
 from managers.file_manager import FileManager
 from utils.mappers import participant_mapper
@@ -186,3 +188,9 @@ class ParticipantManager:
 
     def get_is_verified(self, participant_id: int):
         return get_is_verified(self.__db, participant_id)
+
+    def get_not_verified(self):
+        participants = get_not_verified(self.__db)
+        emails = [participant.email for participant in participants]
+        full_names = [GetParticipantFullName.from_orm(participant) for participant in participants]
+        return list(zip(emails, full_names))

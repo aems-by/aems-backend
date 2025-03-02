@@ -225,3 +225,13 @@ def get_is_verified(
     
 
     return participant.is_verified
+
+def get_not_verified(
+        db: Session,
+):
+    participants = (
+        db.query(Participant)
+        .filter(Participant.is_verified == False)
+        .all()
+    )
+    return participants
