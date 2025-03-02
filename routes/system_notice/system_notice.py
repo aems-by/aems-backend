@@ -65,4 +65,4 @@ async def send_reset_password_link(user_email: str, db: Session = Depends(get_db
 @system_notice.post(URLs.send_verification_link.value)
 async def send_verification_link(db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
-    service.send_verification_notice()
+    await service.send_verification_notice()
