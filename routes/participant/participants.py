@@ -122,3 +122,11 @@ def get_is_verified(
 ):
     service = ParticipantsService(db)
     return service.get_is_verified(response, token, participant_id)
+
+@participants.post(URLs.check_email.value)
+async def check_email(
+    email: str,
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return await service.check_email(email)
