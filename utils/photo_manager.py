@@ -24,7 +24,7 @@ class PhotoManager():
             file_name = f"photo_{uuid.uuid4().hex}.webp"
             file_path = os.path.join(folder_path, file_name)
 
-            await asyncio.to_thread(image.save, file_path, format="WEBP", quality=80)
+            await asyncio.to_thread(image.save, file_path, format="WEBP", quality=10)
 
         except Exception as e:
             raise HTTPException(
