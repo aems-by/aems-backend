@@ -4,6 +4,7 @@ from starlette.responses import Response
 from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
+from db.schemas.nomination_event.group_nomination_event import GroupNominationEventSchema
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
@@ -55,6 +56,7 @@ class Retriever:
         token: str,
         nomination_event: (
             OlympicNominationEventSchema
+            | GroupNominationEventSchema
             | TimeNominationEventSchema
             | CriteriaNominationEventSchema
             | SwissNominationEventSchema

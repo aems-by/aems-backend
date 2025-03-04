@@ -12,6 +12,7 @@ from db.schemas.match.bracket_match_schema import BracketMatchSchema
 from db.schemas.match.group_match_schema import GroupMatchSchema
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.match.set_swiss_match_result_schema import SetSwissMatchResultSchema
+from db.schemas.nomination_event.nomination_event_type import NominationEventType
 from db.schemas.team.team_get import TeamGetSchema
 from utils.mappers import team_mapper
 
@@ -110,10 +111,20 @@ def set_group_match_result_db(
     judge_db: type(User),
     match_db: type(Match),
     data: SetGroupMatchResultSchema,
+    type: NominationEventType,
 ):
     match_db.last_result_creator = judge_db
     match_db.team1_score = data.team1_score
     match_db.team2_score = data.team2_score
+
+    if type == NominationEventType.group:
+        if data.team1_score > data.team2_score:
+            match_db.winner = match_db.team1
+        elif data.team2_score > data.team1_score:
+            match_db.winner = match_db.team2
+        else:
+            match_db.winner = None
+
     db.add(match_db)
     db.commit()
 
@@ -281,6 +292,27 @@ def __set_static_standings(db, match, start_standing, nomination_event_db):
 
     return result
 
+
+def __set_static_group_standings(db, match, start_standing, nomination_event_db):
+    winner, loser = __get_winner_loser(match)
+    result = {}
+    if winner:
+        score = match.team1_score if winner.id == match.team1_id else match.team2_score
+        result.update({
+            winner.id: team_mapper.to_get_team_with_score_and_points(
+                db, winner, nomination_event_db, score, start_standing
+            )
+        })
+
+    if loser:
+        score = match.team1_score if winner.id != match.team1_id else match.team2_score
+        result.update({
+            loser.id: team_mapper.to_get_team_with_score_and_points(
+                db, loser, nomination_event_db, score, start_standing + 1
+            )
+        })
+
+    return result
 
 def get_third_place_match(db: Session, bracket_id: int):
     match1_db, match2_db = (
@@ -450,3 +482,69 @@ def set_zero_score_db(db: Session, matches_db: list[type(Match)]):
         db.add(match_db)
 
     db.commit()
+
+
+def get_group_results_db(db: Session, nomination_event_db: type(NominationEvent)):
+    standings = {}
+    current_place = 1
+
+    for group in nomination_event_db.groups:
+        for match in sorted(group.matches, key=lambda match: match.id):
+            if match.team1_id in standings:
+                if standings[match.team1_id].points is None:
+                    standings[match.team1_id].points = 0
+                standings[match.team1_id].score += match.team1_score
+                if match.team1_score > match.team2_score:
+                    standings[match.team1_id].points += 3
+                elif match.team1_score == match.team2_score:
+                    standings[match.team1_id].points += 1
+            elif match.team1:
+                if match.team2_id in standings:
+                    standings.update({
+                        match.team1_id: team_mapper.to_get_team_with_score_and_points(
+                            db, match.team1, nomination_event_db, match.team1_score, current_place
+                        )
+                    })
+                    standings[match.team1_id].points = 0
+                    if match.team1_score > match.team2_score:
+                        standings[match.team1_id].points += 3
+                    elif match.team1_score == match.team2_score:
+                        standings[match.team1_id].points += 1
+                    standings[match.team1_id].standing = current_place
+                    current_place += 1
+                else:
+                    standings.update(__set_static_group_standings(db, match, current_place, nomination_event_db))
+                    standings[match.team1_id].points = 0
+                    standings[match.team1_id].standing = current_place
+                    current_place += 2
+                    continue
+
+            if match.team2_id in standings:
+                if standings[match.team2_id].points is None:
+                    standings[match.team2_id].points = 0
+                standings[match.team2_id].score += match.team2_score
+                if match.team2_score > match.team1_score:
+                    standings[match.team2_id].points += 3
+                elif match.team2_score == match.team1_score:
+                    standings[match.team2_id].points += 1
+            elif match.team2:
+                standings.update({
+                    match.team2_id: team_mapper.to_get_team_with_score_and_points(
+                        db, match.team2, nomination_event_db, match.team2_score, current_place
+                    )
+                })
+                standings[match.team2_id].points = 0
+                standings[match.team2_id].standing = current_place
+                if match.team2_score > match.team1_score:
+                    standings[match.team2_id].points += 3
+                elif match.team2_score == match.team1_score:
+                    standings[match.team2_id].points += 1
+                current_place += 1
+
+    sorted_standings = sorted(standings.values(), key=lambda x: (x.points, x.score), reverse=True)
+
+    for index, team in enumerate(sorted_standings):
+        team.standing = index + 1
+
+    return sorted_standings
+

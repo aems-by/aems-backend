@@ -7,6 +7,7 @@ from starlette.responses import Response
 from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
 )
@@ -46,19 +47,19 @@ async def get_groups_of_tournament(
 @tournaments.post(URLs.start_group_stage.value)
 async def start_group_stage(
     response: Response,
-    nomination_event: OlympicNominationEventSchema,
+    nomination_event: NominationEventSchema,
     group_count: int = Body(gt=0),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = TournamentService(db)
-    return service.start_group_stage(response, token, nomination_event, group_count)
+    return service.start_group_stage(response, token, group_count, nomination_event)
 
 
 @tournaments.post(URLs.finish_group_stage.value)
 async def finish_group_stage(
     response: Response,
-    nomination_event: OlympicNominationEventSchema,
+    nomination_event: NominationEventSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
