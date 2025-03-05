@@ -7,7 +7,6 @@ from db.crud.nomination_event.nomination_event import (
     teams_participants_by_nomination_event_id_db,
 )
 from db.models.event import Event
-from db.models.event_organizer import EventOrganizer
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
@@ -436,39 +435,8 @@ def update_event_db(
     db: Session, event_db: type(Event), event_data: EventUpdateSchema
 ) -> type(Event):
     for var, value in vars(event_data).items():
-        if var == "organizers":
-            continue
         setattr(event_db, var, value) if value is not None else getattr(event_db, var)
     db.add(event_db)
-    db.commit()
-
-
-def update_event_organizers(db: Session, event_db: Event, event_data: EventUpdateSchema):
-    if event_data.organizers is None:
-        return
-
-    organizers_db_ids = {org.id for org in event_db.organizers}
-    organizers_request_ids = {org.id for org in event_data.organizers}
-
-    added_organizers = organizers_request_ids - organizers_db_ids
-    removed_organizers = organizers_db_ids - organizers_request_ids
-
-    existing_organizers_ids = {
-        org.id for org in db.query(Organizer).filter(Organizer.id.in_(added_organizers)).all()
-    }
-
-    valid_organizers_to_add = added_organizers & existing_organizers_ids
-
-    if removed_organizers:
-        db.query(EventOrganizer).filter(
-            EventOrganizer.event_id == event_db.id,
-            EventOrganizer.organizer_id.in_(removed_organizers)
-        ).delete(synchronize_session=False)
-
-    for organizer_id in valid_organizers_to_add:
-        link = EventOrganizer(event_id=event_db.id, organizer_id=organizer_id)
-        db.add(link)
-
     db.commit()
 
 
