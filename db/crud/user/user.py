@@ -43,6 +43,10 @@ def get_users_db(db: Session, offset: int, limit: int, is_approved: bool):
     )
     return users_db
 
+def get_emails_db(db: Session):
+    emails = db.query(User.email).all()
+    return [email[0] for email in emails]
+
 
 def get_judges_db(db: Session, offset: int, limit: int):
     judges_db = (

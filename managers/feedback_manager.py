@@ -14,6 +14,7 @@ class FeedbackManager:
 
     def __init__(self):
         self.__env = Environment(loader=FileSystemLoader(settings.template_loader))
+        self.subject: str = ""
 
     def form_user_feedback(
         self, name: str, surname: str, user_email: str, message: str
@@ -97,6 +98,16 @@ class FeedbackManager:
         }
 
         return self.__render_template(settings.reset_password_notice_template, context)
+    
+    async def form_general_message(self, message_text: str):
+        self.subject = f"Оповещение от {settings.domain_url}"
+        absolute_logo_path = os.path.abspath(settings.path_to_logo)
+        context = {
+            'path_to_logo': absolute_logo_path,
+            "message_text": message_text,
+        }
+        
+        return self.__render_template(settings.general_msg_template, context)
 
     def create_final_protocol(
             self,
