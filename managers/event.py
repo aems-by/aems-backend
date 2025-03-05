@@ -26,6 +26,7 @@ from db.crud.event.event import (
     get_event_with_nominations_and_team_participants_db,
     get_event_with_team_participants_db,
     get_event_teams_not_related_db,
+    update_event_organizers,
 )
 from db.models.event import Event
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -174,6 +175,9 @@ class EventManager:
             self.raise_exception_if_name_taken(event_db)
         event_db = self.get_by_id_or_raise_if_not_found(event_data.id)
         update_event_db(self.__db, event_db, event_data)
+
+    def update_event_organizers(self, event_db: Event, event_data: EventUpdateSchema):
+        update_event_organizers(self.__db, event_db, event_data)
 
     def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
         event_db = get_event_by_id_db(self.__db, event_id)
