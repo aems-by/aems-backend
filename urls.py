@@ -50,6 +50,7 @@ class URLs(Enum):
     get_tournament_status = "/get_tournament_status"
     get_playoff_results = "/get_playoff_results"
     get_swiss_results = "/get_swiss_results"
+    get_group_results = "/get_group_results"
 
     # nomination
     nomination_prefix = "/api/nomination"

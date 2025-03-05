@@ -3,6 +3,8 @@ import random
 from sqlalchemy.orm import Session
 
 from db.schemas.match.set_swiss_match_result_schema import SetSwissMatchResultSchema
+from db.schemas.nomination_event.group_nomination_event import GroupNominationEventSchema
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
 from db.schemas.nomination_event.swiss_nomination_event import SwissNominationEventSchema
 from db.schemas.tournament.olympic_tournament_status import OlympicTournamentStatus
@@ -74,9 +76,10 @@ class MatchService:
     def set_group_match_result(
         self, response: Response, token: str, data: SetGroupMatchResultSchema
     ):
+        specific_nomination_event = self.__tournament_manger.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(data.nomination_event)
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response, token, data.nomination_event.to_nomination_event_schema()
+                response, token, specific_nomination_event.to_nomination_event_schema()
             )
         )
         self.__set_group_match_result(data, nomination_event_db, user_db)
@@ -85,9 +88,11 @@ class MatchService:
     def set_group_match_result_in_bulk(
         self, response: Response, token: str, data: list[SetGroupMatchResultSchema]
     ):
+        specific_nomination_event = self.__tournament_manger.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(data[0].nomination_event)
+
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response, token, data[0].nomination_event.to_nomination_event_schema()
+                response, token, specific_nomination_event.to_nomination_event_schema()
             )
         )
 
@@ -123,7 +128,7 @@ class MatchService:
 
     def get_group_matches(
         self,
-        nomination_event: OlympicNominationEventSchema,
+        nomination_event: NominationEventSchema,
     ):
         event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
@@ -135,7 +140,7 @@ class MatchService:
         )
         nomination_event_db = (
             self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
-                nomination_db, event_db, NominationEventType.olympic
+                nomination_db, event_db, nomination_event.type
             )
         )
         return self.__match_manager.get_group_matches(nomination_event_db)
@@ -205,6 +210,13 @@ class MatchService:
         nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
 
         return self.__match_manager.get_swiss_results(nomination_event_db)
+
+    def get_group_results(self, nomination_event: GroupNominationEventSchema):
+        nomination_event_schema = nomination_event.to_nomination_event_schema()
+        retriever = Retriever(self.__db)
+        nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+
+        return self.__match_manager.get_group_results(nomination_event_db)
 
     def __set_swiss_match_result(
         self,
@@ -407,7 +419,7 @@ class MatchService:
             nomination_event_db, time_since_finish
         )
 
-        self.__match_manager.set_group_match_result(user_db, match_db, data)
+        self.__match_manager.set_group_match_result(user_db, match_db, data, nomination_event_db.type)
 
     def __set_bracket_match_result(
         self,

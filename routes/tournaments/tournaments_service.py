@@ -3,6 +3,7 @@ from starlette.responses import Response
 from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
 )
@@ -59,12 +60,14 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympicNominationEventSchema,
         group_count: int,
+        nomination_event: NominationEventSchema,
     ):
+        specific_nomination_event = self.__tournament_manager.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(nomination_event)
+
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
-                response, token, nomination_event
+                response, token, specific_nomination_event
             )
         )
         teams = self.__team_manager.get_teams_ids_of_nomination_event(
@@ -125,11 +128,12 @@ class TournamentService:
         self,
         response: Response,
         token: str,
-        nomination_event: OlympicNominationEventSchema,
+        nomination_event: NominationEventSchema,
     ):
+        specific_nomination_event = self.__tournament_manager.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(nomination_event)
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
-                response, token, nomination_event
+                response, token, specific_nomination_event
             )
         )
         self.__tournament_manager.raise_exception_if_not_all_matches_finished(

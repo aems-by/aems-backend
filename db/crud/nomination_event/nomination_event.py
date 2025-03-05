@@ -160,8 +160,19 @@ def append_nomination_for_event_group_db(
     event_db: type(Event),
     user_db: type(User),
     judges_db: list[User],
+    nomination_event: AppendNominationEventGroupSchema,
 ):
-    pass
+    nomination_event_db = NominationEvent(
+        event_id=event_db.id,
+        nomination_id=nomination_db.id,
+        registration_finished=False,
+        type=NominationEventType.group,
+        reglament=str(nomination_event.append_nomination_event_data.reglament),
+    )
+    nomination_event_db.judges.append(user_db)
+    nomination_event_db.judges.extend(judges_db)
+    db.add(nomination_event_db)
+    db.commit()
 
 
 def append_nomination_for_event_olympic_db(

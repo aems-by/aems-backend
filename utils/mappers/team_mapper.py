@@ -5,6 +5,7 @@ from db.models.team import Team
 from db.schemas.participant.participant_full_name import GetParticipantFullName
 from db.schemas.team.team_get import TeamGetSchema
 from db.schemas.team_nomination_event.get_team_with_score import GetTeamWithScoreSchema
+from db.schemas.team_nomination_event.get_team_with_score_and_points import GetTeamWithScoreAndPointsSchema
 from db.schemas.team_nomination_event.get_team_with_swiss_criterias import GetTeamWithSwissCriteriaSchema
 from db.schemas.team_nomination_event.team_with_nomination_event_participants import TeamWithNominationEventParticipants
 
@@ -29,6 +30,18 @@ def to_get_team_with_score(
     return GetTeamWithScoreSchema(
         team=team_schema,
         score=score,
+        standing=standing
+    )
+
+
+def to_get_team_with_score_and_points(
+    db: Session, team_db: Team, nomination_event_db: type(NominationEvent), score: int, standing: int
+):
+    team_schema = to_team_with_nomination_participants_schema(db, team_db, nomination_event_db)
+    return GetTeamWithScoreAndPointsSchema(
+        team=team_schema,
+        score=score,
+        points=None,
         standing=standing
     )
 

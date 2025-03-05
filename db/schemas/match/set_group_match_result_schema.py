@@ -1,12 +1,10 @@
-from pydantic import BaseModel, validator, field_validator
+from pydantic import BaseModel
 
-from db.schemas.nomination_event.olympyc_nomination_event import (
-    OlympicNominationEventSchema,
-)
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 
 
 class SetGroupMatchResultSchema(BaseModel):
-    nomination_event: OlympicNominationEventSchema
+    nomination_event: NominationEventSchema
 
     match_id: int
     team1_score: int
