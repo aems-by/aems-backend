@@ -53,6 +53,7 @@ def get_certificate_by_id_db(
 
 
 def create_certifiicate_db(
-    db: Session, event_name: str, nomination_name: str, event_start_date: datetime, educational_institution: str
+    db: Session, certificate_model: type(Certificate)
 ):
-    pass
+    db.add(certificate_model)
+    db.commit()

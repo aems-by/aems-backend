@@ -19,3 +19,8 @@ class Organizer(Base):
         secondary=EventOrganizer.__tablename__,
         back_populates="organizers",
     )
+    certificates: Mapped[list["Certificate"]] = relationship(
+        "Certificate",
+        secondary="certificate_organizer",
+        back_populates="organizers"
+    )
