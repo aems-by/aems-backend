@@ -76,7 +76,7 @@ from db.models.token import Token
 from db.models.user import User
 from db.models.requests import Request
 from db.models.responses import Response
-from db.database import SessionLocal
+from db.database import AsyncSessionLocal
 
 from db.models.reset_token import ResetToken
 
@@ -85,7 +85,10 @@ settings = get_settings()
 app = FastAPI()
 
 
-database.Base.metadata.create_all(bind=database.engine)
+async def init_db():
+    async with database.async_engine.begin() as conn:
+        await conn.run_sync(database.Base.metadata.create_all)
+
 
 origins = [
     "http://localhost:3000",
@@ -208,6 +211,7 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 
 if __name__ == "__main__":
+    asyncio.run(init_db())
     # uvicorn.run(app, host="127.0.0.1", port=8000)
     asyncio.run(send_message_to_telegram("server has been launched"))
     os.system("alembic upgrade head")
