@@ -209,7 +209,7 @@ class UserManager:
                 detail={"error": self.__invalid_password_error},
             )
 
-    def raise_exception_if_user_is_not_admin(self, role: str):
+    async def raise_exception_if_user_is_not_admin(self, role: str):
         if role != UserRole.admin:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
