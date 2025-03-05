@@ -101,7 +101,19 @@ class SystemNoticeManager:
         await mail_manager.send_mail(
             settings.mail_system_sender, user_email, feedback_manager.subject, body
         )
+    
+    async def send_general_message(self,  message_text: str):
+        feedback_manager = FeedbackManager()
+        mail_manager = MailManager()
+        user_manager = UserManager(self.__db)
 
+        body = await feedback_manager.form_general_message(message_text)
+        receivers = user_manager.get_user_emails()
+
+        await mail_manager.send_bulk_mail(
+            settings.mail_system_sender, receivers, feedback_manager.subject, body
+        )
+        
     async def __send_token(self, user_email: str, token: str):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_user_registration_notice(user_email, token)
