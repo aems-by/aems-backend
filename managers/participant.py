@@ -192,5 +192,10 @@ class ParticipantManager:
     def get_not_verified(self):
         participants = get_not_verified(self.__db)
         emails = [participant.email for participant in participants]
-        full_names = [GetParticipantFullName.from_orm(participant) for participant in participants]
+        get_full_names = [GetParticipantFullName.from_orm(participant) for participant in participants]
+        full_names = [f"{get.first_name} {get.second_name} {get.third_name}" for get in get_full_names]
         return list(zip(emails, full_names))
+
+    async def check_email(self, email: str):
+        participant_db = get_participant_by_email_db(self.__db, email)
+        return True if participant_db else False
