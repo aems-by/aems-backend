@@ -29,7 +29,7 @@ from db.schemas.participant.participant_update import ParticipantUpdateSchema
 from db.schemas.participant.participant_full_name import GetParticipantFullName
 from db.schemas.user.user_role import UserRole
 from managers.file_manager import FileManager
-from utils.mappers import participant_mapper
+from utils.mappers import base_mapper
 
 
 class ParticipantManager:
@@ -114,7 +114,7 @@ class ParticipantManager:
     async def create(
         self, participant_data: str, creator_id, photo: UploadFile, background_tasks: BackgroundTasks
     ):
-        participant = participant_mapper.str_to_schema(participant_data, ParticipantCreateSchema)
+        participant = base_mapper.str_to_schema(participant_data, ParticipantCreateSchema)
 
         participant_db = get_participant_by_email_db(self.__db, participant.email)
         if participant_db:
