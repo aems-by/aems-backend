@@ -1,6 +1,8 @@
 from sqlalchemy import Column, Integer, ForeignKey, Boolean, String, UniqueConstraint, DateTime
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 
+from db.database import Base
+
 
 class CertificateOrganizer(Base):
     __tablename__ = "certificate_organizers"

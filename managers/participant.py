@@ -41,6 +41,7 @@ class ParticipantManager:
         self.__email_taken_error = "email taken"
         self.__participant_not_found_error = "participant does not exist"
         self.__wrong_participant_owner_error = "participant does not belongs to owner"
+        self.__participant_not_verified = "participant wasn't verified"
 
     def get_by_email_or_raise_if_not_found(self, email: EmailStr):
         participant_db = get_participant_by_email_db(self.__db, email)
@@ -195,3 +196,12 @@ class ParticipantManager:
         get_full_names = [GetParticipantFullName.from_orm(participant) for participant in participants]
         full_names = [f"{get.first_name} {get.second_name} {get.third_name}" for get in get_full_names]
         return list(zip(emails, full_names))
+
+    def raise_exception_if_not_verified(self, participant_id: int):
+        is_verified = get_is_verified(self.__db, participant_id)
+
+        if not is_verified:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": self.__participant_not_verified}
+            )

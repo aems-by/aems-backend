@@ -45,6 +45,7 @@ from routes.user.users import users
 from routes.feedback.feedback import feedback
 from routes.system_notice.system_notice import system_notice
 from routes.organizer.organizer import organizers
+from routes.certificate.certificate import certificate
 
 
 from db.models.annotations import Annotation
@@ -53,12 +54,16 @@ from db.models.bracket_team import BracketTeam
 from db.models.criteria import Criteria
 from db.models.criteria_team import CriteriaTeam
 from db.models.equipment import Equipment
+from db.models.certifiacte import Certificate
+from db.models.organizer import Organizer
 from db.models.event import Event
 from db.models.group import Group
 from db.models.group_team import GroupTeam
 from db.models.match import Match
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
+from db.models.certificate_organizers import CertificateOrganizer
+from db.models.event_organizer import EventOrganizer
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.participant import Participant
 from db.models.race_round import RaceRound
@@ -200,6 +205,7 @@ app.include_router(equipment)
 app.include_router(feedback)
 app.include_router(system_notice)
 app.include_router(organizers)
+app.include_router(certificate)
 
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"

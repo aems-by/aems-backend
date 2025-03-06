@@ -1,8 +1,14 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, relationship
 from datetime import datetime
 
 from db.database import Base
+from db.models.certificate_organizers import CertificateOrganizer
+
+if TYPE_CHECKING:
+    from db.models.organizer import Organizer
 
 
 class Certificate(Base):
@@ -18,8 +24,8 @@ class Certificate(Base):
     participant_educational_institution: str = Column(String, nullable=False)
     participant_id: int = Column(Integer, ForeignKey("participant.id"), nullable=False)
 
-    organizers: Mapped[list["Organizers"]] = relationship(
+    organizers: Mapped[list["Organizer"]] = relationship(
         "Organizer",
-        secondary="certificate_organizer",
+        secondary=CertificateOrganizer.__tablename__,
         back_populates="certificates",
     )

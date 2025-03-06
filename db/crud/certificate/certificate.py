@@ -4,52 +4,20 @@ from sqlalchemy.orm import Session
 from db.models.certifiacte import Certificate
 
 
-def get_all_participants_certificates_db(
-    db: Session, participant_id: int
+def get_certificate_by_filter_db(
+    db: Session, first: bool = False, **filters
 ):
-    certificates_info = (
-        db.query(Certificate)
-        .filter(Certificate.participant_id == participant_id)
-        .all()
-    )
-    return certificates_info
+    query = db.query(Certificate)
+    
+    # чтобы не было 100500 ифов и повторений делаем фильтры через словарь
+    for key, value in filters.items():
+        if value is not None:
+            if isinstance(value, str):
+                query = query.filter(getattr(Certificate, key).ilike(value))
+            else:
+                query = query.filter(getattr(Certificate, key) == value)
 
-
-def get_event_participant_certifiactes_db(
-    db: Session, participant_id: int, event_name: str
-):
-    return (
-        db.query(Certificate)
-        .filter(
-            Certificate.participant_id == participant_id,
-            Certificate.event_name.ilike(event_name)
-        )
-        .all()
-    )
-
-
-def get_event_nomination_participant_db(
-    db: Session, participant_id: int, event_name: str, nomination_name: str
-):
-    return (
-        db.query(Certificate)
-        .filter(
-            Certificate.participant_id == participant_id,
-            Certificate.event_name.ilike(event_name),
-            Certificate.nomination_name.ilike(nomination_name)
-        )
-        .first()
-    )
-
-
-def get_certificate_by_id_db(
-    db: Session, certificate_id: int
-):
-    return (
-        db.query(Certificate)
-        .filter(Certificate.id == certificate_id)
-        .first()
-    )
+    return query.first() if first else query.all()    
 
 
 def create_certifiicate_db(

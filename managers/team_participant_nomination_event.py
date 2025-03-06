@@ -1,3 +1,4 @@
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
@@ -7,6 +8,7 @@ from db.crud.team_nomination_event.team_nomination_event import (
 )
 from db.crud.team_participant_nomination_event.team_participant_nomination_event import (
     append_team_participant_nomination_event_db,
+    get_team_participant_by_id_and_nomination_event_db,
     get_team_participant_nomination_event_db,
     update_team_participant_nomination_event_db,
     delete_team_participant_nomination_event_db,
@@ -52,6 +54,7 @@ class TeamParticipantNominationEventManager:
         )
         self.__user_is_not_creator_or_judge = "user is not participant creator or team creator or judge"
         self.__team_name_already_in_the_event = "team name already in nomination event"
+        self.__team_participant_nomination_event_not_found = "team participant not found in nomination event"
 
     def get_team_participant_nomination_event(
         self,
@@ -60,6 +63,18 @@ class TeamParticipantNominationEventManager:
         return get_team_participant_nomination_event_db(
             self.__db, nomination_event_db
         )
+
+    def get_team_participant_by_id_and_nomination_event_or_raise_if_not_found(
+        self, 
+        nomination_event_db: type(NominationEvent),
+        participant_db: type(Participant)
+    ) -> TeamParticipantNominationEvent:
+        tpne_db = get_team_participant_by_id_and_nomination_event_db(
+            self.__db, nomination_event_db, participant_db
+        )
+        self.raise_exception_if_team_participant_not_in_nomination_event(tpne_db)
+        return tpne_db
+
 
     def append_team_participant_nomination_event(
         self,
@@ -178,4 +193,14 @@ class TeamParticipantNominationEventManager:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__team_name_already_in_the_event},
+            )
+
+    def raise_exception_if_team_participant_not_in_nomination_event(
+        self,
+        tpne_db: type(TeamParticipantNominationEvent)
+    ):
+        if tpne_db is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__team_participant_nomination_event_not_found}
             )

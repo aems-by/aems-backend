@@ -225,3 +225,12 @@ class URLs(Enum):
     get_organizers_in_system_starts_with = (
         "/get_organizers_in_system_starts_with"
     )
+
+    # certificate
+    certificate_prefix = "/api/certificate"
+    certificate_tags = ["certificate"]
+    get_all_participants_certificates = "/get_all_participants_certificates"
+    get_event_participant_certifiactes = "/get_event_participant_certifiactes"
+    get_event_nomination_participant = "/get_event_nomination_participant"
+    get_certificate_by_id = "/get_certificate_by_id"
+    create_certificate = "/create_certificate"
