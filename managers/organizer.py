@@ -1,7 +1,7 @@
 from typing import List
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.organizer.organizer import (
@@ -24,16 +24,16 @@ from db.schemas.organizer.organizer_update import OrganizerUpdateSchema
 
 
 class OrganizerManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__organizer_does_not_exist_error = "organizer not found"
         self.__organizer_name_taken_error = "organizer name taken"
 
-    def create(self, organizer: OrganizerCreateSchema):
-        organizer_db = create_organizer_db(self.__db, organizer)
+    async def create(self, organizer: OrganizerCreateSchema):
+        organizer_db = await create_organizer_db(self.__db, organizer)
         return organizer_db
 
     def list(self, offset: int, limit: int) -> list[OrganizerGetSchema]:

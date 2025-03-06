@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -135,19 +136,19 @@ async def create_user(
     response: Response,
     user: UserCreateSchema,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.create_user(response, user, token)
+    return await service.create_user(response, user, token)
 
 
 @users.post(URLs.register.value)
 async def register(
     user: UserRegisterSchema,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.register(user)
+    return await service.register(user)
 
 
 @users.post(URLs.check_email.value)
@@ -158,17 +159,16 @@ async def check_email(
     service = UsersService(db)
     return service.check_email(email)
 
-    
 
 @users.patch(URLs.user_approve.value)
 async def approve_user_by_id(
     response: Response,
     user_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.approve_user_by_id(response, token, user_id)
+    return await service.approve_user_by_id(response, token, user_id)
 
 
 @users.delete(URLs.delete_user_not_approved.value)
@@ -176,9 +176,9 @@ async def delete_user_not_approved(
     response: Response,
     user_id: int,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.delete_user_not_approved(
+    return await service.delete_user_not_approved(
         response, token, user_id
     )
