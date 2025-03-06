@@ -1,4 +1,7 @@
 from typing import Annotated
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 
 from fastapi import APIRouter, Depends, Query, Body, BackgroundTasks
@@ -233,10 +236,10 @@ async def get_nomination_event_protocol(
     background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.get_nomination_event_protocol(background_tasks, event_id, nomination_id)
+    return await service.get_nomination_event_protocol(background_tasks, event_id, nomination_id)
 
 
 @nomination_event.get(URLs.get_teams_participants_excel_by_nomination_event_id.value)

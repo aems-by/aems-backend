@@ -283,15 +283,14 @@ def get_events_judged_nominations_db(
     return nominations_db
 
 
-def check_if_user_judge_in_event_db(db: Session, event_id: int, user_id: int):
-    return (
-        db.query(
-            exists().where(
-                NominationEvent.event_id == event_id,
-                NominationEvent.judges.any(User.id == user_id),
-            )
-        )
-    ).scalar()
+async def check_if_user_judge_in_event_db(db: AsyncSession, event_id: int, user_id: int):
+    result = await db.execute(
+        select(exists().where(
+            NominationEvent.event_id == event_id,
+            NominationEvent.judges.any(User.id == user_id)
+        ))
+    )
+    return result.scalar_one_or_none()
 
 
 def get_nomination_events_db_where_user_is_in_judge_command(db: Session, user_id: int):
@@ -439,16 +438,16 @@ def update_event_db(
     db.commit()
 
 
-def update_logo_db(db: Session, event_db: type(Event), logo_path: str):
+async def update_logo_db(db: AsyncSession, event_db: type(Event), logo_path: str):
     event_db.logo_path = logo_path
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
-def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
+async def update_rules_db(db: AsyncSession, event_db: type(Event), rules_path: str):
     event_db.event_rules = rules_path
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
 def get_event_with_nominations_and_team_participants_db(

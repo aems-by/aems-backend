@@ -304,20 +304,20 @@ class NominationEventService:
         )
         return {"message": self.__nomination_event_updated_message}
 
-    def get_nomination_event_protocol(
+    async def get_nomination_event_protocol(
         self,
         background_tasks: BackgroundTasks,
         event_id: int,
         nomination_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        nomination_db = (
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = await (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
 
-        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+        nomination_event_db = await self.__get_nomination_event_db(event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
         )
@@ -346,18 +346,18 @@ class NominationEventService:
             background_tasks, nomination_db, event_db, nomination_event_criterias, nomination_event_criteria_results, judges
         )
 
-    def __get_nomination_event_db(
+    async def __get_nomination_event_db(
         self,
         event_id: int,
         nomination_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        nomination_db = (
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        nomination_db = await (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(

@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, UploadFile, Form, BackgroundTasks
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -181,7 +182,7 @@ async def update_logo(
     background_tasks: BackgroundTasks,
     event_id: str = Form(...),
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = EventsService(db)
     return await service.update_logo(response, token, event_id, logo, background_tasks)
@@ -194,7 +195,7 @@ async def update_rules(
     background_tasks: BackgroundTasks,
     event_id: str = Form(...),
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = EventsService(db)
     return await service.update_rules(

@@ -259,21 +259,19 @@ def get_nomination_event_by_id_db(
     )
 
 
-
-def get_nomination_events_by_nomination_event_db(
-    db: Session, event_db: type(Event), nomination_db: type(Nomination)
+async def get_nomination_events_by_nomination_event_db(
+    db: AsyncSession, event_db: type(Event), nomination_db: type(Nomination)
 ):
-    nomination_event_db = (
-        db.query(NominationEvent)
+    nomination_event_db = await db.execute(
+        select(NominationEvent)
         .filter(
             and_(
                 event_db.id == NominationEvent.event_id,
                 nomination_db.id == NominationEvent.nomination_id,
             )
         )
-        .first()
     )
-    return nomination_event_db
+    return nomination_event_db.scalars().first()
 
 
 def get_nominations_events_teams_participants_db(
