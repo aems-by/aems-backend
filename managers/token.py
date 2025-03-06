@@ -31,11 +31,11 @@ class TokenManager:
         self.__token_not_found_error = "token does not exist"
         self.__invalid_token_error = "token is invalid"
 
-    def save_token_db(self, token: str, user_id: int):
-        save_token_db(self.__db, token, user_id)
+    async def save_token_db(self, token: str, user_id: int):
+        await save_token_db(self.__db, token, user_id)
 
-    def delete_token_from_db(self, token_db: type(Token)):
-        delete_token_db(self.__db, token_db)
+    async def delete_token_from_db(self, token_db: type(Token)):
+        await delete_token_db(self.__db, token_db)
 
     async def get_or_raise_if_not_found(self, response: Response, token: str):
         token_db = await get_token_db(self.__db, token)
@@ -48,7 +48,7 @@ class TokenManager:
             )
         return token_db
 
-    def generate_token(self, user_id: int, role: str) -> str:
+    async def generate_token(self, user_id: int, role: str) -> str:
         to_encode = {
             "user_id": user_id,
             "role": role,
@@ -61,7 +61,7 @@ class TokenManager:
             key=self.__jwt_token_secret,
             algorithm=self.__jwt_algorithm,
         )
-        self.save_token_db(token, user_id)
+        await self.save_token_db(token, user_id)
         return token
 
     async def decode_token(self, token, response: Response) -> TokenDecodedSchema:

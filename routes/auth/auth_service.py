@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from config import get_settings
@@ -14,7 +14,7 @@ settings = get_settings()
 
 
 class AuthService:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
         self.__user_manager = UserManager(self.__db)
         self.__token_manager = TokenManager(self.__db)
@@ -25,8 +25,8 @@ class AuthService:
         self.__authenticated = "authenticated"
         self.__password_reset = "password was reset"
 
-    def login(self, response: Response, user_login: UserLoginSchema) -> dict[str, str]:
-        user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(
+    async def login(self, response: Response, user_login: UserLoginSchema) -> dict[str, str]:
+        user_db = await self.__user_manager.get_user_by_email_or_raise_if_not_found(
             user_login.email
         )
         self.__user_manager.raise_exception_if_user_is_not_approved(user_db.is_approved)
@@ -36,7 +36,7 @@ class AuthService:
         )
         self.__user_manager.check_user_password(user_db, user_login.password)
 
-        self.__create_jwt(response, user_db.id, user_db.role)
+        await self.__create_jwt(response, user_db.id, user_db.role)
 
         return {"message": self.__logged_in_message}
 
@@ -51,15 +51,15 @@ class AuthService:
 
         return {"message": self.__logged_in_message}
 
-    def logout(self, response: Response, token: str) -> dict[str, str]:
+    async def logout(self, response: Response, token: str) -> dict[str, str]:
         response.delete_cookie(key="Authorization")
-        self.__token_manager.decode_token(token, response)
-        token_db = self.__token_manager.get_or_raise_if_not_found(response, token)
-        self.__token_manager.delete_token_from_db(token_db)
+        await self.__token_manager.decode_token(token, response)
+        token_db = await self.__token_manager.get_or_raise_if_not_found(response, token)
+        await self.__token_manager.delete_token_from_db(token_db)
         return {"message": self.__logged_out_message}
 
-    def authenticate(self, response: Response, token: str):
-        self.__token_manager.decode_token(token, response)
+    async def authenticate(self, response: Response, token: str):
+        await self.__token_manager.decode_token(token, response)
         return {"message": self.__authenticated}
 
     def reset_password(
@@ -75,13 +75,13 @@ class AuthService:
         reset_token_manager.delete_users_token(user_id)
         return {"message": self.__password_reset}
 
-    def __create_jwt(
+    async def __create_jwt(
         self,
         response: Response,
         user_id: int,
         user_role: str,
     ):
-        token = self.__token_manager.generate_token(user_id, user_role)
+        token = await self.__token_manager.generate_token(user_id, user_role)
         expires = datetime.utcnow() + timedelta(
             days=settings.jwt_token_expiration_time_days + 1
         )

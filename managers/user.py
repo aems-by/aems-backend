@@ -68,8 +68,8 @@ class UserManager:
             )
         return user_db
 
-    def get_user_by_email_or_raise_if_not_found(self, email: str) -> type(User):
-        user_db = get_user_by_email_db(self.__db, email)
+    async def get_user_by_email_or_raise_if_not_found(self, email: str) -> type(User):
+        user_db = await get_user_by_email_db(self.__db, email)
         if not user_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -121,7 +121,7 @@ class UserManager:
             update_user_password = True
         return update_user_password
 
-    def create_new_password(
+    async def create_new_password(
         self, user_id: int, new_password: str, new_password_retyped: str
     ):
         new_password = self.__cypher_manager.decrypt_password(new_password)
@@ -135,7 +135,7 @@ class UserManager:
             new_password=new_password,
         )
 
-        edit_profile_db(self.__db, user_data, user_id, True)
+        await edit_profile_db(self.__db, user_data, user_id, True)
 
     def get_user_emails(self):
         emails = get_emails_db(self.__db)

@@ -111,11 +111,10 @@ def get_judges_by_ids_db(db: Session, judges_ids: list[int]):
     return judges_db
 
 
-def get_user_by_email_db(db: Session, email: str) -> type(User) | None:
-    user_db = (
-        db.query(User).filter(cast("ColumnElement[bool]", User.email == email)).first()
-    )
-    return user_db
+async def get_user_by_email_db(db: AsyncSession, email: str) -> type(User) | None:
+    result = select(User).filter(cast("ColumnElement[bool]", User.email == email))
+    user_db = await db.execute(result)
+    return user_db.scalars().first()
 
 
 async def get_user_by_id_db(db: AsyncSession, user_id: int) -> type(User) | None:
@@ -125,12 +124,12 @@ async def get_user_by_id_db(db: AsyncSession, user_id: int) -> type(User) | None
         return user_db.scalars().first()
 
 
-def edit_profile_db(
-    db: Session, user_data: EditProfileSchema, user_id: int, update_user_password: bool
+async def edit_profile_db(
+    db: AsyncSession, user_data: EditProfileSchema, user_id: int, update_user_password: bool
 ):
-    user_db = (
-        db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
-    )
+    result = await db.execute(select(User).filter(cast("ColumnElement[bool]", User.id == user_id)))
+    user_db = result.scalars().first()
+
     if update_user_password:
         user_db.hashed_password = pwd_context.hash(user_data.new_password)
     user_db.first_name = (
@@ -149,7 +148,7 @@ def edit_profile_db(
         else user_db.educational_institution
     )
     db.add(user_db)
-    db.commit()
+    await db.commit()
 
 
 def edit_user_data_db(
