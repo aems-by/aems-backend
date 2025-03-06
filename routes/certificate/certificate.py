@@ -13,12 +13,25 @@ certificate = APIRouter(prefix=URLs.certificate_prefix.value, tags=URLs.certific
 
 @certificate.get(URLs.get_all_participants_certificates.value)
 async def get_all_participants_certificates(
-    participant_email: str,
+    participant_email: Annotated[str, Query()],
     db: Session = Depends(get_db)
 ):
     service = CertificateService(db)
     return service.get_all_participants_certificates(
         participant_email
+    )
+
+
+@certificate.get(URLs.get_event_participant_certifiactes.value)
+async def get_event_participant_certifiactes(
+    participant_email: Annotated[str, Query()],
+    event_name: Annotated[str, Query()],
+    nomination_name: Annotated[str, Query()] | None = None,
+    db: Session = Depends(get_db)
+):
+    service = CertificateService(db)
+    return service.get_event_participant_certifiactes(
+        participant_email, event_name, nomination_name
     )
 
 

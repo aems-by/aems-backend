@@ -13,7 +13,7 @@ def get_certificate_by_filter_db(
     for key, value in filters.items():
         if value is not None:
             if isinstance(value, str):
-                query = query.filter(getattr(Certificate, key).ilike(value))
+                query = query.filter(getattr(Certificate, key).ilike(f"%{value}%"))
             else:
                 query = query.filter(getattr(Certificate, key) == value)
 
