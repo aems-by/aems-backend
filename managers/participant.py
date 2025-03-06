@@ -29,7 +29,7 @@ from db.schemas.participant.participant_update import ParticipantUpdateSchema
 from db.schemas.participant.participant_full_name import GetParticipantFullName
 from db.schemas.user.user_role import UserRole
 from managers.file_manager import FileManager
-from utils.mappers import participant_mapper
+from utils.mappers import base_mapper
 
 
 class ParticipantManager:
@@ -41,6 +41,7 @@ class ParticipantManager:
         self.__email_taken_error = "email taken"
         self.__participant_not_found_error = "participant does not exist"
         self.__wrong_participant_owner_error = "participant does not belongs to owner"
+        self.__participant_not_verified = "participant wasn't verified"
 
     def get_by_email_or_raise_if_not_found(self, email: EmailStr):
         participant_db = get_participant_by_email_db(self.__db, email)
@@ -114,7 +115,7 @@ class ParticipantManager:
     async def create(
         self, participant_data: str, creator_id, photo: UploadFile, background_tasks: BackgroundTasks
     ):
-        participant = participant_mapper.str_to_schema(participant_data, ParticipantCreateSchema)
+        participant = base_mapper.str_to_schema(participant_data, ParticipantCreateSchema)
 
         participant_db = get_participant_by_email_db(self.__db, participant.email)
         if participant_db:
@@ -196,6 +197,14 @@ class ParticipantManager:
         full_names = [f"{get.first_name} {get.second_name} {get.third_name}" for get in get_full_names]
         return list(zip(emails, full_names))
 
+    def raise_exception_if_not_verified(self, participant_id: int):
+        is_verified = get_is_verified(self.__db, participant_id)
+
+        if not is_verified:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": self.__participant_not_verified}
+            )
     async def check_email(self, email: str):
         participant_db = get_participant_by_email_db(self.__db, email)
         return True if participant_db else False
