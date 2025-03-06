@@ -59,8 +59,11 @@ class CertificateManager():
 
         participant_manager = ParticipantManager(self.__db)
         participant_db = participant_manager.get_by_id_or_raise_if_not_found(certificate_db.participant_id)
+        participant_name = " ".join(
+            filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
+        ).strip()
 
-        return self.__to_get_info_list(participant_db, certificate_db)[0]
+        return certificate_mapper.to_get_info_schema(certificate_db, participant_name, participant_db.id)
 
     def get_all_certificates_from_event_nomination(
         self,

@@ -35,6 +35,15 @@ async def get_event_participant_certifiactes(
     )
 
 
+@certificate.get(URLs.get_certificate_by_id.value)
+async def get_certificate_by_id(
+    certificate_id: Annotated[int, Query()],
+    db: Session = Depends(get_db)
+):
+    service = CertificateService(db)
+    return service.get_certificate_by_id(certificate_id)
+
+
 @certificate.get(URLs.get_certificate_in_pdf.value)
 async def get_certificate_in_pdf(
     participant_email: Annotated[str, Query()],

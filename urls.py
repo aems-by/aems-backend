@@ -208,7 +208,7 @@ class URLs(Enum):
     send_judge_added_notice = "/send_judge_added_notice"
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
-    send_verification_link = "/send_verification_link
+    send_verification_link = "/send_verification_link"
     send_certificates = "/send_certificates"
     send_general_mail = "/send_general_mail"
 
