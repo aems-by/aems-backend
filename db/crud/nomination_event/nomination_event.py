@@ -245,19 +245,18 @@ async def get_nomination_event_db(
     return nomination_event_db.scalars().first()
 
 
-def get_nomination_event_by_id_db(
-    db: Session, event_id: int, nomination_id: int
+async def get_nomination_event_by_id_db(
+    db: AsyncSession, event_id: int, nomination_id: int
 ):
-    return (
-        db.query(NominationEvent)
-        .filter(
-            and_(
-                NominationEvent.event_id == event_id,
-                NominationEvent.nomination_id == nomination_id
-            )
-        ).first()
-    )
-
+    result = await db.execute(select(NominationEvent)
+                  .filter(
+                      and_(
+                          NominationEvent.event_id == event_id,
+                          NominationEvent.nomination_id == nomination_id,
+                      )
+                  )
+              )
+    return result.scalars()
 
 
 def get_nomination_events_by_nomination_event_db(
