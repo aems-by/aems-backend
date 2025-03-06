@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.nomination.nomination import (
@@ -21,9 +21,9 @@ from db.schemas.nomination.nomination_update import NominationUpdateSchema
 
 
 class NominationManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__nomination_does_not_exist_error = "nomination not found"
@@ -87,12 +87,12 @@ class NominationManager:
         )
         return nomination_db
 
-    def get_by_id(self, nomination_id: int) -> Nomination | None:
-        nomination_db = get_nomination_by_id(self.__db, nomination_id)
+    async def get_by_id(self, nomination_id: int) -> Nomination | None:
+        nomination_db = await get_nomination_by_id(self.__db, nomination_id)
         return nomination_db
 
-    def get_by_id_or_raise_exception_if_not_found(self, nomination_id: int):
-        nomination_db = self.get_by_id(nomination_id)
+    async def get_by_id_or_raise_exception_if_not_found(self, nomination_id: int):
+        nomination_db = await self.get_by_id(nomination_id)
         self.raise_exception_if_not_found(nomination_db)
         return nomination_db
 

@@ -1,7 +1,8 @@
 from typing import cast
 
-from sqlalchemy import and_
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import ColumnElement
 from db.models.event import Event
 from db.models.nomination import Nomination
@@ -145,10 +146,10 @@ def get_nomination_by_id_and_user_id_db(
     return nomination_db
 
 
-def get_nomination_by_id(db: Session, nomination_id: int) -> Nomination | None:
-    nomination_db = db.query(Nomination).filter(Nomination.id == nomination_id).first()
-    return nomination_db
-
+async def get_nomination_by_id(db: AsyncSession, nomination_id: int) -> Nomination | None:
+    result = select(Nomination).filter(Nomination.id == nomination_id)
+    nomination_db = await db.execute(result)
+    return nomination_db.scalars().first()
 
 def delete_nomination_db(db: Session, nomination_db: type(Nomination)):
     db.delete(nomination_db)

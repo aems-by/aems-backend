@@ -3,7 +3,7 @@ from db.models.criteria import Criteria
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from fastapi import HTTPException, BackgroundTasks
 from pydantic import EmailStr
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 from datetime import datetime, timezone, timedelta
 
@@ -51,9 +51,9 @@ from utils.protocol import Protocol
 
 
 class NominationEventManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
 
         self.__db = db
 
@@ -84,13 +84,13 @@ class NominationEventManager:
         self.__user_not_judge_or_owner = "you are not judge or owner"
         self.__wrong_owner_error = "this nomination_event is not yours"
 
-    def get(
+    async def get(
         self,
         nomination_db: type(Nomination),
         event_db: type(Event),
         type_: NominationEventType,
     ):
-        nomination_event_db = get_nomination_event_db(
+        nomination_event_db = await get_nomination_event_db(
             self.__db, nomination_db, event_db, type_
         )
         return nomination_event_db
@@ -102,13 +102,13 @@ class NominationEventManager:
             self.__db, event_db, nomination_db
         )
 
-    def get_nomination_event_or_raise_if_not_found(
+    async def get_nomination_event_or_raise_if_not_found(
         self,
         nomination_db: type(Nomination),
         event_db: type(Event),
         type_: NominationEventType,
     ):
-        nomination_event_db = self.get(nomination_db, event_db, type_)
+        nomination_event_db = await self.get(nomination_db, event_db, type_)
         self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
