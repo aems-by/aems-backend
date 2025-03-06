@@ -51,13 +51,13 @@ class UsersService:
     def check_email(self, email: str):
         return self.__user_manager.check_email(email)
 
-    def get_user_data(self, response: Response, token: str) -> UserGetSchema:
-        decoded_token = self.__token_manager.decode_token(token, response)
+    async def get_user_data(self, response: Response, token: str) -> UserGetSchema:
+        decoded_token = await self.__token_manager.decode_token(token, response)
 
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+        user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        self.__token_manager.get_or_raise_if_not_found(response, token)
+        await self.__token_manager.get_or_raise_if_not_found(response, token)
         return user_db
 
     def list(
