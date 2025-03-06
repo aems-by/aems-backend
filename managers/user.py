@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.user.user import (
@@ -31,7 +31,7 @@ from managers.cypher_manager import CypherManager
 
 class UserManager:
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__cypher_manager = CypherManager()
@@ -59,8 +59,8 @@ class UserManager:
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
-    def get_user_by_id_or_raise_if_not_found(self, user_id: int) -> type(User):
-        user_db = get_user_by_id_db(self.__db, user_id)
+    async def get_user_by_id_or_raise_if_not_found(self, user_id: int) -> type(User):
+        user_db = await get_user_by_id_db(self.__db, user_id)
         if not user_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

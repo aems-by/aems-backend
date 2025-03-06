@@ -1,6 +1,7 @@
 from typing import cast
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.token import Token
 from db.schemas.token.token_database import TokenDatabaseSchema
@@ -14,15 +15,15 @@ def save_token_db(db: Session, token: str, user_id: int) -> TokenDatabaseSchema:
     return token_db
 
 
-def delete_token_db(db: Session, token_db: type(Token)):
-    db.delete(token_db)
-    db.commit()
+async def delete_token_db(db: AsyncSession, token_db: type(Token)):
+    await db.delete(token_db)
+    await db.commit()
 
 
-def get_token_db(db: Session, token: str) -> type(Token):
+async def get_token_db(db: AsyncSession, token: str) -> type(Token):
     token_db = (
-        db.query(Token)
+        await db.execute(select(Token)
         .filter(cast("ColumnElement[bool]", Token.token == token))
-        .first()
+        )
     )
-    return token_db
+    return token_db.scalars().first()

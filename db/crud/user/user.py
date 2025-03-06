@@ -2,7 +2,8 @@ from typing import cast
 
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_, desc, or_
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import ColumnElement, and_, desc, or_, select
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
@@ -117,12 +118,11 @@ def get_user_by_email_db(db: Session, email: str) -> type(User) | None:
     return user_db
 
 
-def get_user_by_id_db(db: Session, user_id: int) -> type(User) | None:
-    user_db = (
-        db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
-    )
+async def get_user_by_id_db(db: AsyncSession, user_id: int) -> type(User) | None:
+    result = ( select(User).filter(cast("ColumnElement[bool]", User.id == user_id)))
+    user_db = await db.execute(result)
     if user_db:
-        return user_db
+        return user_db.scalars().first()
 
 
 def edit_profile_db(

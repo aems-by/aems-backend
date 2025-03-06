@@ -1,6 +1,8 @@
 from typing import cast
 
 from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import and_, or_, not_, true, false, desc, exists
 
 from db.crud.nomination_event.nomination_event import (
@@ -346,13 +348,10 @@ def get_event_by_name_db(db: Session, name: str) -> type(Event) | None:
     return event_db
 
 
-def get_event_by_id_db(db: Session, event_id: int) -> type(Event) | None:
-    event_db = (
-        db.query(Event)
-        .filter(cast("ColumnElement[bool]", Event.id == event_id))
-        .first()
-    )
-    return event_db
+async def get_event_by_id_db(db: AsyncSession, event_id: int) -> type(Event) | None:
+    result = select(Event).filter(cast("ColumnElement[bool]", Event.id == event_id))
+    event_db = (await db.execute(result))
+    return event_db.scalars().first()
 
 
 def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):

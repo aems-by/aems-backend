@@ -3,7 +3,7 @@ import json
 import os
 from db.schemas.event.event_get import EventGetSchema
 from db.schemas.nomination.nomination_get import NominationGetSchema
-
+from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from pydantic_core import ValidationError
 from sqlalchemy.orm import Session
@@ -42,9 +42,9 @@ from utils.photo_manager import PhotoManager
 
 class EventManager:
 
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__event_name_taken_error = "event name taken"
@@ -59,8 +59,8 @@ class EventManager:
         self.__photos_uploaded = "photos uploaded successfully"
         self.__deleted_photos_from_event = "succesfully deleted photos from event"
 
-    def get_by_id(self, event_id: int) -> Event | None:
-        return get_event_by_id_db(self.__db, event_id)
+    async def get_by_id(self, event_id: int) -> Event | None:
+        return await get_event_by_id_db(self.__db, event_id)
 
     def get_events_with_nominations(
         self,
@@ -175,8 +175,8 @@ class EventManager:
         event_db = self.get_by_id_or_raise_if_not_found(event_data.id)
         update_event_db(self.__db, event_db, event_data)
 
-    def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
-        event_db = get_event_by_id_db(self.__db, event_id)
+    async def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
+        event_db = await get_event_by_id_db(self.__db, event_id)
         self.raise_exception_if_event_not_found(event_db)
         return event_db
 
