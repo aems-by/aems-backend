@@ -14,6 +14,7 @@ from db.crud.match.match import (
     set_swiss_match_result_db,
     get_swiss_results_db,
     save_swiss_round_to_db,
+    get_group_results_db,
 )
 from db.models.match import Match
 from db.models.nomination_event import NominationEvent
@@ -21,6 +22,7 @@ from db.models.team import Team
 from db.models.user import User
 from db.schemas.match.set_group_match_result_schema import SetGroupMatchResultSchema
 from db.schemas.match.set_swiss_match_result_schema import SetSwissMatchResultSchema
+from db.schemas.nomination_event.nomination_event_type import NominationEventType
 
 
 class MatchManager:
@@ -69,8 +71,9 @@ class MatchManager:
         judge_db: type(User),
         match_db: type(Match),
         data: SetGroupMatchResultSchema,
+        type: NominationEventType,
     ):
-        set_group_match_result_db(self.__db, judge_db, match_db, data)
+        set_group_match_result_db(self.__db, judge_db, match_db, data, type)
 
     def set_bracket_match_result(
         self, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
@@ -82,6 +85,9 @@ class MatchManager:
 
     def get_swiss_results(self, nomination_event_db: type(NominationEvent)):
         return get_swiss_results_db(self.__db, nomination_event_db)
+
+    def get_group_results(self, nomination_event_db: type(NominationEvent)):
+        return get_group_results_db(self.__db, nomination_event_db)
 
     def raise_exception_if_match_not_related_to_nomination_event(
         self, nomination_event_db: type(NominationEvent), match_db: type(Match)

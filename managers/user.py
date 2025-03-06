@@ -14,7 +14,8 @@ from db.crud.user.user import (
     edit_user_data_db, get_users_by_name_db,
     get_judges_full_names_by_name_part_db,
     approve_user_by_id_db,
-    delete_user_not_approved_db
+    delete_user_not_approved_db,
+    get_emails_db
 )
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
@@ -136,6 +137,10 @@ class UserManager:
 
         edit_profile_db(self.__db, user_data, user_id, True)
 
+    def get_user_emails(self):
+        emails = get_emails_db(self.__db)
+        return emails
+
     def get_judges(self, offset: int, limit: int):
         judges_db = get_judges_db(self.__db, offset, limit)
         judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]
@@ -194,10 +199,7 @@ class UserManager:
         
     def check_email(self, email: str):
         user_db = get_user_by_email_db(self.__db, email)
-        if user_db:
-            return True
-        else:
-            return False
+        return True if user_db else False
         
 
     def raise_exception_if_password_incorrect(self, correct: bool):

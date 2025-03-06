@@ -5,7 +5,5 @@ from db.schemas.nomination_event.append_nomination_event import (
 )
 
 
-class AppendNominationEventGroupSchema(
-    BaseModel
-):  # todo, not implemented due to lack og information about it
+class AppendNominationEventGroupSchema(BaseModel):
     append_nomination_event_data: AppendNominationEventSchema

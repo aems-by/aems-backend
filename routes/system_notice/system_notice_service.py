@@ -70,7 +70,7 @@ class SystemNoticeService:
         data = manager.get_not_verified()
         tasks = [self.send_participant_registration_notice(email, full_name) for email, full_name in data]
         asyncio.gather(*tasks)
-    
+
     async def send_certificates(
         self, token: str, response: Response, event_id: int, nomination_id: int, background_tasks: BackgroundTasks
     ):
@@ -86,3 +86,8 @@ class SystemNoticeService:
         return await self.__system_notice_manager.send_certificates(
             event_db, nomination_db, background_tasks
         )
+
+    async def send_general_mail(self, message_text: str):
+        await self.__system_notice_manager.send_general_message(message_text)
+        return {"message": self.__confirmation_message}
+

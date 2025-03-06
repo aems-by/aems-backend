@@ -25,6 +25,9 @@ from db.crud.tournament.tournaments import (
     finish_swiss_stage_db,
 )
 from db.models.nomination_event import NominationEvent
+from db.schemas.nomination_event.group_nomination_event import GroupNominationEventSchema
+from db.schemas.nomination_event.nomination_event_type import NominationEventType
+from db.schemas.nomination_event.olympyc_nomination_event import OlympicNominationEventSchema
 from db.schemas.team.team import TeamSchema
 
 
@@ -49,6 +52,7 @@ class TournamentManager:
         self.__not_all_race_rounds_finished = "not all race_rounds_finished"
         self.__criteria_stage_finished = "criteria stage finished"
         self.__team_count_wrong_error = "amount of teams should be at least 3"
+        self.__nomination_type_wrong_error = "nomination type is wrong"
 
     def start_group_stage(
         self, nomination_event_db: type(NominationEvent), group_count: int
@@ -210,6 +214,25 @@ class TournamentManager:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__team_count_wrong_error},
             )
+
+    def raise_exception_if_nomination_type_wrong_or_get_nomination_schema(self, nomination_event):
+        if nomination_event.type == NominationEventType.group:
+            specific_nomination_event = GroupNominationEventSchema(
+                event_id=nomination_event.event_id,
+                nomination_id=nomination_event.nomination_id
+            )
+            return specific_nomination_event
+        elif nomination_event.type == NominationEventType.olympic:
+            specific_nomination_event = OlympicNominationEventSchema(
+                event_id=nomination_event.event_id,
+                nomination_id=nomination_event.nomination_id
+            )
+            return specific_nomination_event
+
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": self.__nomination_type_wrong_error},
+        )
 
     def raise_exception_if_not_all_rounds_finished(
         self, nomination_event_db: type(NominationEvent)
