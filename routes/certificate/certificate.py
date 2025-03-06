@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, BackgroundTasks
 from sqlalchemy.orm import Session
 from dependencies.dependencies import get_db, authorized_only
 
@@ -35,6 +35,19 @@ async def get_event_participant_certifiactes(
     )
 
 
+@certificate.get(URLs.get_certificate_in_pdf.value)
+async def get_certificate_in_pdf(
+    participant_email: Annotated[str, Query()],
+    event_name: Annotated[str, Query()],
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)    
+):
+    service = CertificateService(db)
+    return service.get_certificate_in_pdf(
+        participant_email, event_name, background_tasks
+    )
+
+
 @certificate.post(URLs.create_certificate.value)
 async def create_certificate(
     nomination_event: NominationEventSchema,
@@ -45,3 +58,12 @@ async def create_certificate(
     return service.create_certificate(
         nomination_event, participant_id
     )
+
+
+@certificate.post(URLs.create_certificate_for_each_participant.value)
+async def create_certificate_for_each_participant(
+    nomination_event: NominationEventSchema,
+    db: Session = Depends(get_db)
+):
+    service = CertificateService(db)
+    return service.create_certificate_for_each_participant(nomination_event)

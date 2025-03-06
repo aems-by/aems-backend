@@ -20,8 +20,15 @@ def get_certificate_by_filter_db(
     return query.first() if first else query.all()    
 
 
-def create_certifiicate_db(
+def create_certificate_db(
     db: Session, certificate_model: type(Certificate)
 ):
     db.add(certificate_model)
+    db.commit()
+
+
+def create_certificate_batch_db(
+    db: Session, certificates: list[type(Certificate)]
+):
+    db.add_all(certificates)
     db.commit()

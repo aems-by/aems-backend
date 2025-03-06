@@ -11,6 +11,7 @@ class GetCertificateInfoSchema(BaseModel):
     event_end_date: date | None
     
     participant_name: str
+    participant_id: int
     participant_educational_institution: str
 
     organizers: list[str]

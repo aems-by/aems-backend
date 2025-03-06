@@ -94,6 +94,26 @@ def get_team_participant_by_id_and_nomination_event_db(
     )
 
 
+def get_participants_in_nomination_event(
+    db: Session,
+    nomination_event_db: type(NominationEvent)
+):
+    team_participants = (
+        db.query(Participant.id, TeamParticipantNominationEvent.educational_institution)
+        .join(
+            TeamParticipant,
+            TeamParticipant.participant_id == Participant.id
+        )
+        .join(
+            TeamParticipantNominationEvent,
+            TeamParticipantNominationEvent.team_participant_id == TeamParticipant.id
+        )
+        .filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id)
+        .all()
+    )
+    return team_participants
+
+
 def append_team_participant_nomination_event_db(
     db: Session,
     nomination_event_db: type(NominationEvent),

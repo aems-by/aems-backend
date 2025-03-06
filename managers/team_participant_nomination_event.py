@@ -8,6 +8,7 @@ from db.crud.team_nomination_event.team_nomination_event import (
 )
 from db.crud.team_participant_nomination_event.team_participant_nomination_event import (
     append_team_participant_nomination_event_db,
+    get_participants_in_nomination_event,
     get_team_participant_by_id_and_nomination_event_db,
     get_team_participant_nomination_event_db,
     update_team_participant_nomination_event_db,
@@ -75,6 +76,14 @@ class TeamParticipantNominationEventManager:
         self.raise_exception_if_team_participant_not_in_nomination_event(tpne_db)
         return tpne_db
 
+    def get_team_participants_with_participants_in_nomination_event(
+        self,
+        nomination_event_db: type(NominationEvent)
+    ):
+        tpne_db = get_participants_in_nomination_event(
+            self.__db, nomination_event_db
+        )
+        return tpne_db
 
     def append_team_participant_nomination_event(
         self,

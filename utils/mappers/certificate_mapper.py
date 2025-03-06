@@ -28,7 +28,7 @@ def to_model(event_db: type(Event), nomination_name: str, educational_institutio
     return certificate
 
 
-def to_get_info_schema(certificate_db: type(Certificate), participant_name: str):
+def to_get_info_schema(certificate_db: type(Certificate), participant_name: str, participant_id: int):
     organizers = [org.name for org in certificate_db.organizers]
 
     return GetCertificateInfoSchema(
@@ -38,6 +38,7 @@ def to_get_info_schema(certificate_db: type(Certificate), participant_name: str)
         event_start_date = certificate_db.event_start_date.date(),
         event_end_date = certificate_db.event_end_date.date() if certificate_db.event_end_date else None,
         participant_name = participant_name,
+        participant_id = participant_id,
         participant_educational_institution = certificate_db.participant_educational_institution,
         organizers = organizers
     )

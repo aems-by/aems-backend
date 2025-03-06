@@ -1,12 +1,20 @@
+from datetime import datetime
+import os
+import zipfile
 from sqlalchemy.orm import Session
-from db.crud.certificate.certificate import create_certifiicate_db, get_certificate_by_filter_db
+from db.crud.certificate.certificate import create_certificate_batch_db, create_certificate_db, get_certificate_by_filter_db
 from db.models.certifiacte import Certificate
-
 from db.models.event import Event
 from db.models.nomination import Nomination
 from db.models.participant import Participant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+
+from fastapi import BackgroundTasks
+from managers.file_manager import FileManager
+from starlette.responses import FileResponse
 from db.schemas.certificate.get_certificate_info import GetCertificateInfoSchema
+
+from managers.feedback_manager import FeedbackManager
 from managers.participant import ParticipantManager
 
 from utils.mappers import certificate_mapper
@@ -54,14 +62,58 @@ class CertificateManager():
 
         return self.__to_get_info_list(participant_db, certificate_db)[0]
 
-    def get_all_certificates_from_event(
+    def get_all_certificates_from_event_nomination(
         self,
-        event_id: int
+        event_name: str,
+        nomination_name: str
     ):
         certificates_db = get_certificate_by_filter_db(
-            self.__db, event_id = event_id
+            self.__db, event_name = event_name, nomination_name = nomination_name
         )
-        return certificates_db
+        
+        certifiacte_schemas = []
+        participant_manager = ParticipantManager(self.__db)
+
+        for certifiacte in certificates_db:
+            participant_db = participant_manager.get_by_id_or_raise_if_not_found(certifiacte.participant_id)
+            participant_name = " ".join(
+                filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
+            ).strip()
+
+            certifiacte_schemas.append(
+                certificate_mapper.to_get_info_schema(certifiacte, participant_name, participant_db.id)
+            )
+        return certifiacte_schemas
+
+    def get_certificate_in_pdf(
+        self,
+        participant_db: type(Participant), 
+        event_name: str,
+        background_tasks: BackgroundTasks
+    ):
+        certificates_db =  certificates_db = get_certificate_by_filter_db(
+            self.__db, event_name = event_name, participant_id = participant_db.id
+        )
+        certificates_schemas = self.__to_get_info_list(participant_db, certificates_db)
+
+        file_manager = FileManager()
+        file_paths = []
+
+        for certificate in certificates_schemas:
+            feedback_manager = FeedbackManager()
+            file_path = f"certificate_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.pdf"
+            feedback_manager.create_certificate_pdf(file_path, certificate)
+            file_paths.append(file_path)
+            file_manager.delete_file(file_path, background_tasks)
+
+        zip_filename =  f"certificates_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.zip"
+        with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for file_path in file_paths:
+                zipf.write(file_path, os.path.basename(file_path))
+                
+        file_manager.delete_file(zip_filename, background_tasks)
+        
+        return FileResponse(zip_filename, media_type="application/zip", filename=zip_filename)
 
     def create_certificate(
         self, 
@@ -73,7 +125,20 @@ class CertificateManager():
         certificate_model = certificate_mapper.to_model(
             event_db, nomination_db.name, nomination_participant_db.educational_institution, participant_db.id
         )
-        create_certifiicate_db(self.__db, certificate_model)
+        create_certificate_db(self.__db, certificate_model)
+        return {"message": self.__certificate_created}
+
+    def create_certificate_for_each_participant(
+        self,
+        event_db: type(Event),
+        nomination_db: type(Nomination),
+        participants: list[TeamParticipantNominationEvent]
+    ):
+        certificates = [certificate_mapper.to_model(
+            event_db, nomination_db.name, nomination_participant.educational_institution, nomination_participant.id)
+            for nomination_participant in participants
+        ]
+        create_certificate_batch_db(self.__db, certificates)
         return {"message": self.__certificate_created}
 
     def __to_get_info_list(self, participant_db: type(Participant), certificates: type(Certificate)):
@@ -81,5 +146,5 @@ class CertificateManager():
             filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
         ).strip()
 
-        certificates_schema = [certificate_mapper.to_get_info_schema(certificate_db, participant_name) for certificate_db in certificates]
+        certificates_schema = [certificate_mapper.to_get_info_schema(certificate_db, participant_name, participant_db.id) for certificate_db in certificates]
         return certificates_schema

@@ -208,6 +208,7 @@ class URLs(Enum):
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
     send_verification_link = "/send_verification_link"
+    send_certificates = "/send_certificates"
 
     # organizer
     organizer_prefix = "/api/organizer"
@@ -234,3 +235,5 @@ class URLs(Enum):
     get_event_nomination_participant = "/get_event_nomination_participant"
     get_certificate_by_id = "/get_certificate_by_id"
     create_certificate = "/create_certificate"
+    create_certificate_for_each_participant = "/create_certificate_for_each_participant"
+    get_certificate_in_pdf = "/get_certificate_in_pdf"
