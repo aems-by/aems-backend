@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.nomination_event_judge.nomination_event_judge import (
@@ -14,9 +14,9 @@ from db.schemas.user.user import UserSchema
 
 
 class NominationEventJudgeManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__judge_not_found_in_judges_team_error = (
@@ -24,19 +24,19 @@ class NominationEventJudgeManager:
         )
         self.__deleted_judge_is_owner_error = "you cannot delete owner"
 
-    def create(self, nomination_event_db: type(NominationEvent), judge_db: type(User)):
-        create_nomination_event_judge_db(self.__db, nomination_event_db, judge_db)
+    async def create(self, nomination_event_db: type(NominationEvent), judge_db: type(User)):
+        await create_nomination_event_judge_db(self.__db, nomination_event_db, judge_db)
 
-    def list(
+    async def list(
         self,
         nomination_event_db: type(NominationEvent),
     ):
-        judges_db = get_nomination_event_judge_db(nomination_event_db)
+        judges_db = await get_nomination_event_judge_db(nomination_event_db)
         judges = [UserSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
-    def delete(self, nomination_event_db: type(NominationEvent), judge_db: type(User)):
-        delete_nomination_event_judge_db(self.__db, nomination_event_db, judge_db)
+    async def delete(self, nomination_event_db: type(NominationEvent), judge_db: type(User)):
+        await delete_nomination_event_judge_db(self.__db, nomination_event_db, judge_db)
 
     def raise_exception_if_user_is_owner(self, user_id: int, judge_id: int):
         if user_id != judge_id:
