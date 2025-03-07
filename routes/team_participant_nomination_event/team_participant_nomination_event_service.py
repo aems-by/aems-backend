@@ -2,9 +2,6 @@ from starlette.responses import Response
 
 from db.models.nomination_event import NominationEvent
 from db.models.team_participant import TeamParticipant
-from db.schemas.team_nomination_event.delete_team_participant_nomination_event import (
-    DeleteTeamParticipantNominationEventSchema,
-)
 from db.schemas.team_nomination_event.update_team_participant_nomination_event import (
     UpdateTeamParticipantNominationEventSchema,
 )
@@ -25,13 +22,10 @@ from managers.team_participant_nomination_event import (
 from managers.token import TokenManager
 from managers.user import UserManager
 from utils.retriever_util import Retriever
-from utils.validation_util import Validator
 
 
 class TeamParticipantNominationEventService:
     def __init__(self, db):
-        self.__db = db
-
         self.__event_manager = EventManager(db)
         self.__token_manager = TokenManager(db)
         self.__team_manager = TeamManager(db)
@@ -44,7 +38,6 @@ class TeamParticipantNominationEventService:
         self.__team_participant_manager = TeamParticipantManager(db)
         self.__user_manager = UserManager(db)
 
-        self.__validator = Validator(db)
         self.__retriever = Retriever(db)
 
         self.__team_participant_appended_message = (
@@ -57,17 +50,17 @@ class TeamParticipantNominationEventService:
             "team participant deleted from nomination event"
         )
 
-    def get_team_participant_nomination_event(
+    async def get_team_participant_nomination_event(
             self,
             response: Response,
             token: str,
             event_id: int,
             nomination_id: int
     ) -> list[TeamParticipantNominationEventGetSchema]:
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
@@ -85,21 +78,21 @@ class TeamParticipantNominationEventService:
         )
         return team_participant_nomination_event
 
-    def append_team_participant_nomination_event(
+    async def append_team_participant_nomination_event(
         self,
         response: Response,
         token: str,
         team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
     ):
 
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.nomination_event.event_id
         )
-        nomination_db = self.__nomination_manager.get_by_id(
+        nomination_db = await self.__nomination_manager.get_by_id(
             team_participant_nomination_event.nomination_event.nomination_id
         )
         nomination_event_db = (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
                 nomination_db,
                 event_db,
                 team_participant_nomination_event.nomination_event.type,
@@ -109,8 +102,8 @@ class TeamParticipantNominationEventService:
             nomination_event_db
         )
 
-        decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
 
@@ -123,21 +116,21 @@ class TeamParticipantNominationEventService:
         )
         return {"message": self.__team_participant_appended_message}
 
-    def update_team_participant_nomination_event(
+    async def update_team_participant_nomination_event(
         self,
         response: Response,
         token: str,
         team_participant_nomination_event: UpdateTeamParticipantNominationEventSchema,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(
+        event_db = await  self.__event_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.event_id
         )
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 team_participant_nomination_event.nomination_id
             )
         )
@@ -171,7 +164,7 @@ class TeamParticipantNominationEventService:
 
         if team_participant_nomination_event.new_nomination_id is not None:
             new_nomination_db = (
-                self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+                await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                     team_participant_nomination_event.new_nomination_id
                 )
             )
@@ -192,7 +185,7 @@ class TeamParticipantNominationEventService:
         )
         return {"message": self.__team_participant_updated_message}
 
-    def delete_team_participant_nomination_event(
+    async def delete_team_participant_nomination_event(
         self,
         response: Response,
         token: str,
@@ -200,7 +193,7 @@ class TeamParticipantNominationEventService:
         nomination_event: type(NominationEvent),
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, nomination_event
             )
         )

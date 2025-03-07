@@ -34,6 +34,8 @@ class UsersService:
         self, response: Response, user: UserCreateSchema, token: str
     ) -> dict[str, str]:
         decoded_token = await self.__token_manager.decode_token(token, response)
+        self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
+        self.__user_manager.create_user(user)
         await self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         await self.__user_manager.create_user(user)
 
@@ -60,49 +62,49 @@ class UsersService:
         await self.__token_manager.get_or_raise_if_not_found(response, token)
         return user_db
 
-    def list(
+    async def list(
         self, response: Response, token: str, offset: int, limit: int, is_approved: bool
     ) -> list[UserGetSchema]:
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        return self.__user_manager.list(offset, limit, is_approved)
+        return await self.__user_manager.list(offset, limit, is_approved)
 
-    def get_judges(self, response: Response, token: str, offset: int, limit: int) -> builtins.list[UserGetSchema]:
-        decoded_token = self.__token_manager.decode_token(token, response)
+    async def get_judges(self, response: Response, token: str, offset: int, limit: int) -> builtins.list[UserGetSchema]:
+        decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
         return self.__user_manager.get_judges(offset, limit)
 
-    def get_users_by_name(
+    async def get_users_by_name(
         self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserSchema]:
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        return self.__user_manager.get_users_by_name(name, offset, limit)
+        return await self.__user_manager.get_users_by_name(name, offset, limit)
 
-    def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
+    async def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserFullNameSchema]:
-        self.__token_manager.decode_token(token, response)
-        return self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
+        await self.__token_manager.decode_token(token, response)
+        return await self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
 
-    def edit_profile(
+    async def edit_profile(
         self, response: Response, token: str, user_data: EditProfileSchema
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        self.__user_manager.edit_profile(user_data, decoded_token.user_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        await self.__user_manager.edit_profile(user_data, decoded_token.user_id)
         return {"message": self.__profile_updated_message}
 
-    def edit_user_data(
+    async def edit_user_data(
         self, response: Response, token: str, user_data: EditUserSchema, user_id: int
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
         self.__user_manager.raise_exception_if_user_is_not_admin(user_db.role)
-        self.__user_manager.edit_user_data(user_data, user_id)
+        await self.__user_manager.edit_user_data(user_data, user_id)
         return {"message": self.__user_data_updated_message}
 
     async def approve_user_by_id(
@@ -115,14 +117,15 @@ class UsersService:
         await self.__user_manager.raise_exception_if_user_is_not_admin(user_db.role)
 
         user_to_approve_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        self.__user_manager.raise_exception_if_user_is_approved(user_to_approve_db.is_approved)
         await self.__user_manager.raise_exception_if_user_is_approved(user_to_approve_db.is_approved)
 
         await self.__user_manager.approve_user_by_id(user_id)
         return {"message": self.__user_data_updated_message}
 
-    def get_user_by_id(self, response: Response, token: str, user_id: int):
-        self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+    async def get_user_by_id(self, response: Response, token: str, user_id: int):
+        await self.__token_manager.decode_token(token, response)
+        user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
         user = UserGetSchema(
             id=user_db.id,
             email=user_db.email,
@@ -145,6 +148,7 @@ class UsersService:
         await self.__user_manager.raise_exception_if_user_is_not_admin(user_db.role)
 
         user_to_delete_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        self.__user_manager.raise_exception_if_user_is_approved(user_to_delete_db.is_approved)
         await self.__user_manager.raise_exception_if_user_is_approved(user_to_delete_db.is_approved)
 
         await self.__user_manager.delete_user_not_approved(user_to_delete_db)

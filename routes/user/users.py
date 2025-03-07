@@ -2,7 +2,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from db.crud.user.user import create_user_db
@@ -23,10 +22,10 @@ users = APIRouter(prefix=URLs.user_prefix.value, tags=URLs.user_tags.value)
 async def get_my_profile(
     response: Response,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> UserGetSchema:
     service = UsersService(db)
-    return service.get_user_data(response, token)
+    return await service.get_user_data(response, token)
 
 
 @users.get(URLs.users.value)
@@ -36,10 +35,10 @@ async def list_users(
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     is_approved: bool = Query(default=True),
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.list(response, token, offset, limit, is_approved)
+    return await service.list(response, token, offset, limit, is_approved)
 
 
 @users.get(URLs.get_judges.value)
@@ -48,10 +47,10 @@ async def list_judges(
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.get_judges(response, token, offset, limit)
+    return await service.get_judges(response, token, offset, limit)
 
 
 @users.get(URLs.get_users_by_name.value)
@@ -61,10 +60,10 @@ async def get_users_by_name(
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.get_users_by_name(response, token, name, offset, limit)
+    return await service.get_users_by_name(response, token, name, offset, limit)
 
 
 @users.get(URLs.get_judges_full_names_by_name_part.value)
@@ -74,10 +73,10 @@ async def get_judges_full_names_by_name_part(
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
     ):
     service = UsersService(db)
-    return service.get_judges_full_names_by_name_part(response, token, name, offset, limit)
+    return await service.get_judges_full_names_by_name_part(response, token, name, offset, limit)
 
 
 @users.patch(URLs.profile.value)
@@ -85,10 +84,10 @@ async def edit_profile(
     response: Response,
     user_data: EditProfileSchema,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.edit_profile(response, token, user_data)
+    return await service.edit_profile(response, token, user_data)
 
 
 @users.get(URLs.user_data.value)
@@ -96,10 +95,10 @@ async def get_user_by_id(
     response: Response,
     user_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> UserGetSchema:
     service = UsersService(db)
-    return service.get_user_by_id(response, token, user_id)
+    return await service.get_user_by_id(response, token, user_id)
 
 
 @users.patch(URLs.user_data.value)
@@ -108,14 +107,14 @@ async def edit_user_by_id(
     user_id: Annotated[int, Query()],
     user_data: EditUserSchema,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.edit_user_data(response, token, user_data, user_id)
+    return await service.edit_user_data(response, token, user_data, user_id)
 
 
 @users.get(URLs.create_admin.value)
-async def create_super_admin(db: Session = Depends(get_db)):
+async def create_super_admin(db: AsyncSession = Depends(get_db)):
     user = UserCreateSchema(
         email="test@mail.ru",
         password="7689462",
@@ -154,7 +153,7 @@ async def register(
 @users.post(URLs.check_email.value)
 async def check_email(
     email: str,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
     return service.check_email(email)

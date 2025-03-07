@@ -36,16 +36,10 @@ class UserManager:
 
         self.__cypher_manager = CypherManager()
 
-        self.__wrong_secret_error = "wrong secret"
         self.__email_taken_error = "email taken"
-        self.__secret_missing_error = "secret missing"
-        self.__invalid_role_error = "invalid role"
         self.__invalid_password_error = "invalid password"
         self.__user_not_found_error = "user not found"
         self.__access_denied_error = "you are not allowed to perform this action"
-        self.__educational_institution_is_none_error = (
-            "educational institution cannot be none for non judge user"
-        )
         self.__passwords_dont_match_error = "passwords dont match"
         self.__current_password_is_none_error = "current password is missed"
         self.__judges_not_found_error = (
@@ -54,8 +48,8 @@ class UserManager:
         self.__user_not_confirmed_error = "your account is not confirmed"
         self.__user_confirmed_error = "user account is already confirmed"
 
-    def list(self, offset: int, limit: int, is_approved: bool):
-        users_db = get_users_db(self.__db, offset, limit, is_approved)
+    async def list(self, offset: int, limit: int, is_approved: bool):
+        users_db = await get_users_db(self.__db, offset, limit, is_approved)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -85,19 +79,19 @@ class UserManager:
         password_check = pwd_context.verify(password, user_db.hashed_password)
         self.raise_exception_if_password_incorrect(password_check)
 
-    def edit_profile(self, user_data: EditProfileSchema, user_id: int):
-        update_user_password = self.user_password_edit(user_data, user_id)
-        edit_profile_db(self.__db, user_data, user_id, update_user_password)
+    async def edit_profile(self, user_data: EditProfileSchema, user_id: int):
+        update_user_password = await self.user_password_edit(user_data, user_id)
+        await edit_profile_db(self.__db, user_data, user_id, update_user_password)
 
-    def edit_user_data(self, user_data: EditUserSchema, user_id: int):
+    async def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         self.raise_exception_if_email_taken(user_data)
-        update_user_password = self.user_password_edit(user_data, user_id)
-        edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+        update_user_password = await self.user_password_edit(user_data, user_id)
+        await edit_user_data_db(self.__db, user_data, user_id, update_user_password)
 
     async def approve_user_by_id(self, user_id: int):
         await approve_user_by_id_db(self.__db, user_id)
 
-    def user_password_edit(
+    async def user_password_edit(
         self, user_data: EditProfileSchema | EditUserSchema, user_id: int
     ):
         update_user_password = False
@@ -116,7 +110,7 @@ class UserManager:
             self.raise_exception_if_passwords_dont_match(
                 user_data.new_password, user_data.new_password_retyped
             )
-            user_db = self.get_user_by_id_or_raise_if_not_found(user_id)
+            user_db = await self.get_user_by_id_or_raise_if_not_found(user_id)
             self.check_user_password(user_db, user_data.current_password)
             update_user_password = True
         return update_user_password
@@ -141,13 +135,13 @@ class UserManager:
         emails = get_emails_db(self.__db)
         return emails
 
-    def get_judges(self, offset: int, limit: int):
-        judges_db = get_judges_db(self.__db, offset, limit)
+    async def get_judges(self, offset: int, limit: int):
+        judges_db = await get_judges_db(self.__db, offset, limit)
         judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
-    def get_users_by_name(self, name: str, offset: int, limit: int):
-        users_db = get_users_by_name_db(self.__db, name, offset, limit)
+    async def get_users_by_name(self, name: str, offset: int, limit: int):
+        users_db = await get_users_by_name_db(self.__db, name, offset, limit)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -155,11 +149,11 @@ class UserManager:
         judges_db = get_judges_by_ids_db(self.__db, judges_ids)
         return judges_db
 
-    def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
+    async def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
         if not name.strip():
             return []
 
-        judges_db = get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
+        judges_db = await get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
         judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
