@@ -214,7 +214,7 @@ async def close_registration(
     db: AsyncSession = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.close_registration(response, token, nomination_event_data)
+    return await service.close_registration(response, token, nomination_event_data)
 
 
 @nomination_event.post(URLs.open_registration.value)
