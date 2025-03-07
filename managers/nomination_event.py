@@ -136,8 +136,8 @@ class NominationEventManager:
     def delete(self, nomination_event_db: type(NominationEvent)):
         delete_nomination_event_db(self.__db, nomination_event_db)
 
-    def close_registration(self, nomination_event_db: type(NominationEvent)):
-        close_registration_nomination_event_db(self.__db, nomination_event_db)
+    async def close_registration(self, nomination_event_db: type(NominationEvent)):
+        await close_registration_nomination_event_db(self.__db, nomination_event_db)
 
     def open_registration(self, nomination_event_db: type(NominationEvent)):
         open_registration_nomination_event_db(self.__db, nomination_event_db)
@@ -263,8 +263,8 @@ class NominationEventManager:
         time_difference = now - stage_finished
         return time_difference
 
-    def get_by_nomination_id_event_id_or_raise_if_not_found(self, event_id: int, nomination_id: int):
-        nomination_event_db = get_nomination_event_by_id_db(self.__db, event_id, nomination_id)
+    async def get_by_nomination_id_event_id_or_raise_if_not_found(self, event_id: int, nomination_id: int):
+        nomination_event_db = await get_nomination_event_by_id_db(self.__db, event_id, nomination_id)
         self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
@@ -385,10 +385,10 @@ class NominationEventManager:
                 detail={"error": self.__nomination_event_does_not_exist_error},
             )
 
-    def raise_exception_if_no_participants(
+    async def raise_exception_if_no_participants(
         self, nomination_event_db: type(NominationEvent)
     ):
-        has_paricipants = check_if_nomination_has_participants_db(
+        has_paricipants = await check_if_nomination_has_participants_db(
             self.__db, nomination_event_db.id
         )
 

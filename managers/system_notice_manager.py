@@ -4,12 +4,10 @@ from starlette import status
 from starlette.responses import Response
 
 from config import get_settings
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from managers.cypher_manager import CypherManager
 from managers.feedback_manager import FeedbackManager
 from managers.mail_manager import MailManager
-from managers.token import TokenManager
 from managers.user import UserManager
 from utils.local_file import LocalFile
 
@@ -18,7 +16,7 @@ settings = get_settings()
 
 class SystemNoticeManager:
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__judges_not_found = "judges not found"
@@ -26,7 +24,7 @@ class SystemNoticeManager:
     async def send_user_registration_notice(self, user_email: str):
         user_manager = UserManager(self.__db)
 
-        user_manager.get_user_by_email_or_raise_if_not_found(user_email)
+        await user_manager.get_user_by_email_or_raise_if_not_found(user_email)
         token = await self.__generate_token(user_email)
 
         await self.__send_token(user_email, token)
@@ -35,8 +33,8 @@ class SystemNoticeManager:
         token_manager = ResetTokenManager(self.__db)
         user_manager = UserManager(self.__db)
 
-        user_id = token_manager.decode_expired_token(token)
-        user = user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        user_id = await token_manager.decode_expired_token(token)
+        user = await user_manager.get_user_by_id_or_raise_if_not_found(user_id)
         new_token = await self.__generate_token(user.email)
 
         await self.__send_token(user.email, new_token)
@@ -133,4 +131,4 @@ class SystemNoticeManager:
 
     async def __generate_token(self, user_email: str) -> str:
         token_manager = ResetTokenManager(self.__db)
-        return token_manager.create_reset_token(user_email)
+        return await token_manager.create_reset_token(user_email)

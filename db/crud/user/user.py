@@ -1,9 +1,12 @@
 from typing import cast
 
 from passlib.context import CryptContext
-from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import ColumnElement, and_, desc, or_, select
+from sqlalchemy.orm import Session
+
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import ColumnElement, and_, desc, or_, select, update
+
 from db.models.user import User
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
@@ -14,7 +17,7 @@ from db.schemas.user.user_role import UserRole
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
-def create_user_db(db: Session, user: UserCreateSchema | UserRegisterSchema) -> type(User):
+async def create_user_db(db: AsyncSession, user: UserCreateSchema | UserRegisterSchema) -> type(User):
     hashed_password = pwd_context.hash(user.password)
     user_db = User(
         email=user.email,
@@ -28,20 +31,19 @@ def create_user_db(db: Session, user: UserCreateSchema | UserRegisterSchema) -> 
         is_approved=user.is_approved if hasattr(user, "is_approved") else False,
     )
     db.add(user_db)
-    db.commit()
-    db.refresh(user_db)
+    await db.commit()
+    await db.refresh(user_db)
     return user_db
 
 
-def get_users_db(db: Session, offset: int, limit: int, is_approved: bool):
-    users_db = (
-        db.query(User)
+async def get_users_db(db: AsyncSession, offset: int, limit: int, is_approved: bool):
+    result = (select(User)
         .filter(cast("ColumnElement[bool]", User.is_approved == is_approved))
         .order_by(desc(cast("ColumnElement[int]", User.id)))
         .offset(offset)
-        .limit(limit)
-        .all()
-    )
+        .limit(limit))
+    user = await db.execute(result)
+    users_db = user.scalars().all()
     return users_db
 
 def get_emails_db(db: Session):
@@ -49,9 +51,8 @@ def get_emails_db(db: Session):
     return [email[0] for email in emails]
 
 
-def get_judges_db(db: Session, offset: int, limit: int):
-    judges_db = (
-        db.query(User)
+async def get_judges_db(db: AsyncSession, offset: int, limit: int):
+    result = (select(User)
         .order_by(desc(cast("ColumnElement[int]", User.id)))
         .filter(
             and_(
@@ -61,13 +62,14 @@ def get_judges_db(db: Session, offset: int, limit: int):
         )
         .offset(offset)
         .limit(limit)
-        .all()
     )
+    judges = await db.execute(result)
+    judges_db = judges.scalars().all()
     return judges_db
 
 
-def get_users_by_name_db(
-    db: Session, name: str, offset: int, limit: int
+async def get_users_by_name_db(
+    db: AsyncSession, name: str, offset: int, limit: int
 ) -> list[type(User)] | None:
     names_parts = name.split()
     name_filters = []
@@ -81,8 +83,7 @@ def get_users_by_name_db(
             )
         )
 
-    users_db = (
-        db.query(User)
+    result = (select(User)
         .filter(
             and_(
                 User.is_approved,
@@ -91,8 +92,9 @@ def get_users_by_name_db(
         )
         .offset(offset)
         .limit(limit)
-        .all()
-    )
+        )
+    users = await db.execute(result)
+    users_db = users.scalars().all()
     return users_db
 
 
@@ -112,14 +114,17 @@ def get_judges_by_ids_db(db: Session, judges_ids: list[int]):
 
 
 async def get_user_by_email_db(db: AsyncSession, email: str) -> type(User) | None:
-    result = select(User).filter(cast("ColumnElement[bool]", User.email == email))
-    user_db = await db.execute(result)
+    user_db = await db.execute(
+        select(User).filter(cast("ColumnElement[bool]", User.email == email))
+    )
     return user_db.scalars().first()
 
 
 async def get_user_by_id_db(db: AsyncSession, user_id: int) -> type(User) | None:
-    result = ( select(User).filter(cast("ColumnElement[bool]", User.id == user_id)))
-    user_db = await db.execute(result)
+    user_db = await db.execute(
+        select(User).filter(cast("ColumnElement[bool]", User.id == user_id))
+    )
+
     if user_db:
         return user_db.scalars().first()
 
@@ -151,12 +156,12 @@ async def edit_profile_db(
     await db.commit()
 
 
-def edit_user_data_db(
-    db: Session, user_data: EditUserSchema, user_id: int, update_user_password: bool
+async def edit_user_data_db(
+    db: AsyncSession, user_data: EditUserSchema, user_id: int, update_user_password: bool
 ):
-    user_db = (
-        db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
-    )
+    result = (select(User).filter(cast("ColumnElement[bool]", User.id == user_id)))
+    user = await db.execute(result)
+    user_db = user.scalars().first()
     if update_user_password:
         user_db.hashed_password = pwd_context.hash(user_data.new_password)
     user_db.email = user_data.email if user_data.email else user_db.email
@@ -176,18 +181,20 @@ def edit_user_data_db(
         else user_db.educational_institution
     )
     db.add(user_db)
-    db.commit()
+    await db.commit()
 
 
-def approve_user_by_id_db(
-    db: Session, user_id: int
+async def approve_user_by_id_db(
+    db: AsyncSession, user_id: int
 ):
-    db.query(User).filter(User.id == user_id).update({"is_approved": True})
-    db.commit()
+    await db.execute(
+        update(User).where(User.id == user_id).values(is_approved=True)
+    )
+    await db.commit()
 
 
-def get_judges_full_names_by_name_part_db(
-    db: Session, name: str, offset: int, limit: int
+async def get_judges_full_names_by_name_part_db(
+    db: AsyncSession, name: str, offset: int, limit: int
 ) -> list[type(User)] | None:
     names_parts = name.split()
     name_filters = []
@@ -201,8 +208,7 @@ def get_judges_full_names_by_name_part_db(
             )
         )
 
-    users_db = (
-        db.query(User)
+    result = select((User)
         .filter(
             and_(
                 User.role == UserRole.judge,
@@ -211,12 +217,12 @@ def get_judges_full_names_by_name_part_db(
             )
         )
         .offset(offset)
-        .limit(limit)
-        .all()
-    )
+        .limit(limit))
+    user = await db.execute(result)
+    users_db = user.scalars().all()
     return users_db
 
 
-def delete_user_not_approved_db(db: Session, user_db: User):
-    db.delete(user_db)
-    db.commit()
+async def delete_user_not_approved_db(db: AsyncSession, user_db: User):
+    await db.delete(user_db)
+    await db.commit()

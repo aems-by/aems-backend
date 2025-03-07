@@ -1,7 +1,7 @@
 from typing import cast
 
 from sqlalchemy import and_
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.event import Event
 from db.models.nomination import Nomination
@@ -15,30 +15,30 @@ from db.schemas.nomination_event_judge.nomination_event_judge_data import (
 )
 
 
-def create_nomination_event_judge_db(
-    db: Session,
+async def create_nomination_event_judge_db(
+    db: AsyncSession,
     nomination_event_db: type(NominationEvent),
     judge_db: type(User),
 ):
     nomination_event_db.judges.append(judge_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
-def get_nomination_event_judge_db(
+async def get_nomination_event_judge_db(
     nomination_event_db: type(NominationEvent),
 ):
     return nomination_event_db.judges
 
 
-def delete_nomination_event_judge_db(
-    db: Session,
+async def delete_nomination_event_judge_db(
+    db: AsyncSession,
     nomination_event_db: type(NominationEvent),
     judge_db: type(User),
 ):
     nomination_event_db.judges.remove(judge_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 def user_in_judge_team_db(nomination_event_db: NominationEvent, user_db: User):

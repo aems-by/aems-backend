@@ -1,8 +1,8 @@
 from collections import defaultdict
 from typing import cast
 
-from sqlalchemy import and_, not_, ColumnElement, exists, select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, not_, exists, select
+from sqlalchemy.orm import joinedload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.crud.nomination.nomination import delete_nomination_db
@@ -59,7 +59,7 @@ from db.schemas.user.user_role import UserRole
 
 
 def get_nominations_event_participant_count_db(
-    db: Session, event_db: type(Event)
+    db: AsyncSession, event_db: type(Event)
 ) -> list[NominationEventParticipantCountSchema]:
     nominations_event_db = (
         db.query(NominationEvent)
@@ -87,16 +87,16 @@ def get_nominations_event_participant_count_db(
     return result
 
 
-def check_if_nomination_has_participants_db(db: Session, nomination_event_id: int):
-    return db.query(
-        exists().where(
+async def check_if_nomination_has_participants_db(db: AsyncSession, nomination_event_id: int):
+    result = select(exists().where(
             TeamParticipantNominationEvent.nomination_event_id == nomination_event_id
-        )
-    ).scalar()
+        ))
+    tp_nomination_event = await db.execute(result)
+    return tp_nomination_event.scalar()
 
 
 def set_nomination_event_criterias(
-    db: Session, criterias: list[CriteriaCreateSchema], nomination_event_id: int
+    db: AsyncSession, criterias: list[CriteriaCreateSchema], nomination_event_id: int
 ):
     for criteria in criterias:
         criteria_db = Criteria(
@@ -108,7 +108,7 @@ def set_nomination_event_criterias(
 
 
 def append_nomination_for_event_time_db(
-    db: Session,
+    db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
     user_db: type(User),
@@ -130,7 +130,7 @@ def append_nomination_for_event_time_db(
 
 
 def append_nomination_for_event_criteria_db(
-    db: Session,
+    db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
     user_db: type(User),
@@ -156,7 +156,7 @@ def append_nomination_for_event_criteria_db(
 
 
 def append_nomination_for_event_group_db(
-    db: Session,
+    db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
     user_db: type(User),
@@ -177,7 +177,7 @@ def append_nomination_for_event_group_db(
 
 
 def append_nomination_for_event_olympic_db(
-    db: Session,
+    db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
     user_db: type(User),
@@ -198,7 +198,7 @@ def append_nomination_for_event_olympic_db(
 
 
 def append_nomination_for_event_swiss_db(
-    db: Session,
+    db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
     user_db: type(User),
@@ -219,7 +219,7 @@ def append_nomination_for_event_swiss_db(
 
 
 def add_criteria_to_existing_nomination_db(
-    db: Session, nomination_event: NominationEvent, criteria: list[Criteria]
+    db: AsyncSession, nomination_event: NominationEvent, criteria: list[Criteria]
 ):
     nomination_event.criterias.append(criteria)
     db.commit()
@@ -232,36 +232,37 @@ async def get_nomination_event_db(
     type_: NominationEventType,
 ) -> type(NominationEvent) | None:
     result = (select(NominationEvent)
+              .options(joinedload(NominationEvent.judges))
               .filter(
                   and_(
                       NominationEvent.event_id == event_db.id,
-                    NominationEvent.nomination_id == nomination_db.id,
-                    NominationEvent.type == type_.value,
+                      NominationEvent.nomination_id == nomination_db.id,
+                      NominationEvent.type == type_.value,
                     )
                 )
-            )
+              )
     nomination_event_db = await db.execute(result)
 
     return nomination_event_db.scalars().first()
 
 
-def get_nomination_event_by_id_db(
-    db: Session, event_id: int, nomination_id: int
+async def get_nomination_event_by_id_db(
+    db: AsyncSession, event_id: int, nomination_id: int
 ):
-    return (
-        db.query(NominationEvent)
-        .filter(
-            and_(
-                NominationEvent.event_id == event_id,
-                NominationEvent.nomination_id == nomination_id
-            )
-        ).first()
-    )
-
+    result = await db.execute(select(NominationEvent)
+                  .options(joinedload(NominationEvent.judges))
+                  .filter(
+                      and_(
+                          NominationEvent.event_id == event_id,
+                          NominationEvent.nomination_id == nomination_id,
+                      )
+                  )
+              )
+    return result.scalars().first()
 
 
 def get_nomination_events_by_nomination_event_db(
-    db: Session, event_db: type(Event), nomination_db: type(Nomination)
+    db: AsyncSession, event_db: type(Event), nomination_db: type(Nomination)
 ):
     nomination_event_db = (
         db.query(NominationEvent)
@@ -277,7 +278,7 @@ def get_nomination_events_by_nomination_event_db(
 
 
 def get_nominations_events_teams_participants_db(
-    db: Session, events_db: list[type(Event)]
+    db: AsyncSession, events_db: list[type(Event)]
 ) -> list[NominationsEventsTeamsParticipantsSchema]:
     nomination_event_full_info_list = []
     for event_db in events_db:
@@ -312,14 +313,14 @@ def get_nominations_events_teams_participants_db(
 
 
 def get_all_nominations_events_teams_participants_db(
-    db: Session, offset: int, limit: int
+    db: AsyncSession, offset: int, limit: int
 ) -> list[NominationsEventsTeamsParticipantsSchema]:
     events_db = db.query(Event).offset(offset).limit(limit).all()
     return get_nominations_events_teams_participants_db(db, events_db)
 
 
 def get_nominations_events_teams_participants_by_owner_db(
-    db: Session, offset: int, limit: int, owner_id: int
+    db: AsyncSession, offset: int, limit: int, owner_id: int
 ) -> list[NominationsEventsTeamsParticipantsSchema]:
     events_db = (
         db.query(Event)
@@ -332,7 +333,7 @@ def get_nominations_events_teams_participants_by_owner_db(
 
 
 def finish_event_nomination_registration_db(
-    db: Session, nomination_name: str, event_name: str
+    db: AsyncSession, nomination_name: str, event_name: str
 ):
     event_db = (
         db.query(Event)
@@ -361,7 +362,7 @@ def finish_event_nomination_registration_db(
     db.commit()
 
 
-def delete_nomination_event_db(db: Session, nomination_event_db: type(NominationEvent)):
+def delete_nomination_event_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
     judges_ids = set(judge_db.id for judge_db in nomination_event_db.judges)
 
     db.query(NominationEventJudge).filter(
@@ -432,22 +433,22 @@ def delete_nomination_event_db(db: Session, nomination_event_db: type(Nomination
     delete_nomination_db(db, nomination_db)
 
 
-def start_tournament(db: Session, nomination_event_db: type(NominationEvent)):
+async def start_tournament(db: AsyncSession, nomination_event_db: type(NominationEvent)):
     nomination_event_db.tournament_started = True
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
-def close_registration_nomination_event_db(
-    db: Session, nomination_event_db: type(NominationEvent)
+async def close_registration_nomination_event_db(
+    db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
     nomination_event_db.registration_finished = True
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 def open_registration_nomination_event_db(
-    db: Session, nomination_event_db: type(NominationEvent)
+    db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
     nomination_event_db.registration_finished = False
     db.add(nomination_event_db)
@@ -459,7 +460,7 @@ def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
 
 
 def teams_participants_by_nomination_event_id_db(
-    db: Session,
+    db: AsyncSession,
     related: bool,
     nomination_event_db: type(NominationEvent),
     user_id: int,
@@ -611,7 +612,7 @@ def teams_participants_by_nomination_event_id_db(
 
 
 def update_nomination_event_db(
-    db: Session,
+    db: AsyncSession,
     nomination_event_db: type(NominationEvent),
     nomination_event_update_data: NominationEventByIdUpdateSchema,
 ):
@@ -653,5 +654,5 @@ def update_nomination_event_db(
     db.commit()
 
 
-def save_update_nomination_event_db(db: Session, nomination_event: NominationEvent):
+def save_update_nomination_event_db(db: AsyncSession, nomination_event: NominationEvent):
     db.commit()

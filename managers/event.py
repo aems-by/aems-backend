@@ -6,7 +6,6 @@ from db.schemas.nomination.nomination_get import NominationGetSchema
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from pydantic_core import ValidationError
-from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.event.event import (
@@ -36,7 +35,6 @@ from db.schemas.file_params.file_save_path import FileSavePath
 from db.schemas.file_params.file_size_limits import FileSizeLimitBytes
 from db.schemas.organizer.organizer_get import OrganizerGetSchema
 from managers.file_manager import FileManager
-from utils import photo_manager
 from utils.photo_manager import PhotoManager
 
 
@@ -168,11 +166,11 @@ class EventManager:
 
         return create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 
-    def update(self, event_data: EventUpdateSchema):
+    async def update(self, event_data: EventUpdateSchema):
         if event_data.name:
             event_db = get_event_by_name_db(self.__db, event_data.name)
             self.raise_exception_if_name_taken(event_db)
-        event_db = self.get_by_id_or_raise_if_not_found(event_data.id)
+        event_db = await self.get_by_id_or_raise_if_not_found(event_data.id)
         update_event_db(self.__db, event_db, event_data)
 
     async def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
@@ -180,10 +178,10 @@ class EventManager:
         self.raise_exception_if_event_not_found(event_db)
         return event_db
 
-    def get_event_with_nominations_by_id_or_raise_exception_if_not_found(
+    async def get_event_with_nominations_by_id_or_raise_exception_if_not_found(
         self, event_id: int
     ) -> EventWithNominationsSchema:
-        event_db = self.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.get_by_id_or_raise_if_not_found(event_id)
         return get_event_by_id_with_nominations_db(self.__db, event_db)
 
     async def update_logo(
