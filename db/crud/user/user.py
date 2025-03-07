@@ -36,15 +36,14 @@ async def create_user_db(db: AsyncSession, user: UserCreateSchema | UserRegister
     return user_db
 
 
-def get_users_db(db: Session, offset: int, limit: int, is_approved: bool):
-    users_db = (
-        db.query(User)
+async def get_users_db(db: AsyncSession, offset: int, limit: int, is_approved: bool):
+    result = (select(User)
         .filter(cast("ColumnElement[bool]", User.is_approved == is_approved))
         .order_by(desc(cast("ColumnElement[int]", User.id)))
         .offset(offset)
-        .limit(limit)
-        .all()
-    )
+        .limit(limit))
+    user = await db.execute(result)
+    users_db = user.scalars().all()
     return users_db
 
 def get_emails_db(db: Session):
@@ -52,9 +51,8 @@ def get_emails_db(db: Session):
     return [email[0] for email in emails]
 
 
-def get_judges_db(db: Session, offset: int, limit: int):
-    judges_db = (
-        db.query(User)
+async def get_judges_db(db: AsyncSession, offset: int, limit: int):
+    result = (select(User)
         .order_by(desc(cast("ColumnElement[int]", User.id)))
         .filter(
             and_(
@@ -64,13 +62,14 @@ def get_judges_db(db: Session, offset: int, limit: int):
         )
         .offset(offset)
         .limit(limit)
-        .all()
     )
+    judges = await db.execute(result)
+    judges_db = judges.scalars().all()
     return judges_db
 
 
-def get_users_by_name_db(
-    db: Session, name: str, offset: int, limit: int
+async def get_users_by_name_db(
+    db: AsyncSession, name: str, offset: int, limit: int
 ) -> list[type(User)] | None:
     names_parts = name.split()
     name_filters = []
@@ -84,8 +83,7 @@ def get_users_by_name_db(
             )
         )
 
-    users_db = (
-        db.query(User)
+    result = (select(User)
         .filter(
             and_(
                 User.is_approved,
@@ -94,8 +92,9 @@ def get_users_by_name_db(
         )
         .offset(offset)
         .limit(limit)
-        .all()
-    )
+        )
+    users = await db.execute(result)
+    users_db = users.scalars().all()
     return users_db
 
 
@@ -157,12 +156,12 @@ async def edit_profile_db(
     await db.commit()
 
 
-def edit_user_data_db(
-    db: Session, user_data: EditUserSchema, user_id: int, update_user_password: bool
+async def edit_user_data_db(
+    db: AsyncSession, user_data: EditUserSchema, user_id: int, update_user_password: bool
 ):
-    user_db = (
-        db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
-    )
+    result = (select(User).filter(cast("ColumnElement[bool]", User.id == user_id)))
+    user = await db.execute(result)
+    user_db = user.scalars().first()
     if update_user_password:
         user_db.hashed_password = pwd_context.hash(user_data.new_password)
     user_db.email = user_data.email if user_data.email else user_db.email
@@ -182,7 +181,7 @@ def edit_user_data_db(
         else user_db.educational_institution
     )
     db.add(user_db)
-    db.commit()
+    await db.commit()
 
 
 async def approve_user_by_id_db(
@@ -194,8 +193,8 @@ async def approve_user_by_id_db(
     await db.commit()
 
 
-def get_judges_full_names_by_name_part_db(
-    db: Session, name: str, offset: int, limit: int
+async def get_judges_full_names_by_name_part_db(
+    db: AsyncSession, name: str, offset: int, limit: int
 ) -> list[type(User)] | None:
     names_parts = name.split()
     name_filters = []
@@ -209,8 +208,7 @@ def get_judges_full_names_by_name_part_db(
             )
         )
 
-    users_db = (
-        db.query(User)
+    result = select((User)
         .filter(
             and_(
                 User.role == UserRole.judge,
@@ -219,9 +217,9 @@ def get_judges_full_names_by_name_part_db(
             )
         )
         .offset(offset)
-        .limit(limit)
-        .all()
-    )
+        .limit(limit))
+    user = await db.execute(result)
+    users_db = user.scalars().all()
     return users_db
 
 
