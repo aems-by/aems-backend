@@ -1,8 +1,8 @@
 from collections import defaultdict
 from typing import cast
 
-from sqlalchemy import and_, not_, ColumnElement, exists, select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, not_, exists, select
+from sqlalchemy.orm import joinedload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.crud.nomination.nomination import delete_nomination_db
@@ -232,32 +232,33 @@ async def get_nomination_event_db(
     type_: NominationEventType,
 ) -> type(NominationEvent) | None:
     result = (select(NominationEvent)
+              .options(joinedload(NominationEvent.judges))
               .filter(
                   and_(
                       NominationEvent.event_id == event_db.id,
-                    NominationEvent.nomination_id == nomination_db.id,
-                    NominationEvent.type == type_.value,
+                      NominationEvent.nomination_id == nomination_db.id,
+                      NominationEvent.type == type_.value,
                     )
                 )
-            )
+              )
     nomination_event_db = await db.execute(result)
 
     return nomination_event_db.scalars().first()
 
 
-def get_nomination_event_by_id_db(
-    db: Session, event_id: int, nomination_id: int
+async def get_nomination_event_by_id_db(
+    db: AsyncSession, event_id: int, nomination_id: int
 ):
-    return (
-        db.query(NominationEvent)
-        .filter(
-            and_(
-                NominationEvent.event_id == event_id,
-                NominationEvent.nomination_id == nomination_id
-            )
-        ).first()
-    )
-
+    result = await db.execute(select(NominationEvent)
+                  .options(joinedload(NominationEvent.judges))
+                  .filter(
+                      and_(
+                          NominationEvent.event_id == event_id,
+                          NominationEvent.nomination_id == nomination_id,
+                      )
+                  )
+              )
+    return result.scalars().first()
 
 
 def get_nomination_events_by_nomination_event_db(
