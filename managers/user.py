@@ -71,9 +71,9 @@ class UserManager:
             )
         return user_db
 
-    def create_user(self, user: UserCreateSchema | UserRegisterSchema):
-        self.raise_exception_if_email_taken(user)
-        create_user_db(self.__db, user)
+    async def create_user(self, user: UserCreateSchema | UserRegisterSchema):
+        await self.raise_exception_if_email_taken(user)
+        await create_user_db(self.__db, user)
 
     def check_user_password(self, user_db: type(User), password: str):
         password_check = pwd_context.verify(password, user_db.hashed_password)
@@ -88,8 +88,8 @@ class UserManager:
         update_user_password = await self.user_password_edit(user_data, user_id)
         edit_user_data_db(self.__db, user_data, user_id, update_user_password)
 
-    def approve_user_by_id(self, user_id: int):
-        approve_user_by_id_db(self.__db, user_id)
+    async def approve_user_by_id(self, user_id: int):
+        await approve_user_by_id_db(self.__db, user_id)
 
     async def user_password_edit(
         self, user_data: EditProfileSchema | EditUserSchema, user_id: int
@@ -157,8 +157,8 @@ class UserManager:
         judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
-    def delete_user_not_approved(self, user_db: User):
-        delete_user_not_approved_db(self.__db, user_db)
+    async def delete_user_not_approved(self, user_db: User):
+        await delete_user_not_approved_db(self.__db, user_db)
 
     def raise_exception_if_judges_not_found(self, judges_db, judges_ids):
         if len(judges_db) != len(judges_ids):
@@ -183,8 +183,8 @@ class UserManager:
                 detail={"error": self.__passwords_dont_match_error},
             )
 
-    def raise_exception_if_email_taken(self, user: UserSchema | EditUserSchema):
-        user_db = get_user_by_email_db(self.__db, user.email)
+    async def raise_exception_if_email_taken(self, user: UserSchema | EditUserSchema):
+        user_db = await get_user_by_email_db(self.__db, user.email)
         if user_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -231,7 +231,7 @@ class UserManager:
                 detail={"error": self.__user_not_confirmed_error},
             )
 
-    def raise_exception_if_user_is_approved(self, is_approved: bool):
+    async def raise_exception_if_user_is_approved(self, is_approved: bool):
         if is_approved:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
