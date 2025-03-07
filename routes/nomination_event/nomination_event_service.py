@@ -5,7 +5,6 @@ from managers.criteria_manager import CriteriaManager
 from starlette.responses import Response
 
 from db.models.nomination_event import NominationEvent
-from db.schemas.nomination.nomination_create import NominationCreateSchema
 from db.schemas.nomination_event.get_nomination_event_by_id_schema import (
     NominationEventByIdGetSchema,
 )
@@ -37,24 +36,18 @@ from managers.nomination_event_appenders.time_appender import (
     TimeNominationEventAppender,
 )
 from managers.nomination_event_judge import NominationEventJudgeManager
-from managers.team_nomination_event import TeamNominationEventManager
 from managers.token import TokenManager
-from managers.user import UserManager
 from utils.retriever_util import Retriever
-from utils.validation_util import Validator
 
 
 class NominationEventService:
     def __init__(self, db):
         self.__db = db
 
-        self.__team_nomination_event_manager = TeamNominationEventManager(db)
         self.__event_manager = EventManager(db)
-        self.__validator = Validator(db)
         self.__token_manager = TokenManager(db)
         self.__nomination_event_manager = NominationEventManager(db)
         self.__criteria_manager = CriteriaManager(db)
-        self.__user_manager = UserManager(db)
         self.__nomination_manager = NominationManager(db)
         self.__nomination_event_judge_manager = NominationEventJudgeManager(db)
         self.__retriever = Retriever(db)
@@ -64,21 +57,20 @@ class NominationEventService:
         self.__registration_closed_message = "registration closed"
         self.__registration_opened_message = "registration opened"
         self.__nomination_event_updated_message = "nomination event info updated"
-        self.__event_hasnt_ended = "nomination event hasn't ended"
 
-    def get_nominations_event_participant_count(
+    async def get_nominations_event_participant_count(
         self, response: Response, token: str, event_id: int
     ):
-        self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__nomination_event_manager.get_nominations_event_participant_count(
             event_db
         )
 
-    def get_nominations_events_teams_participants(
+    async def get_nominations_events_teams_participants(
         self, response: Response, token: str, offset: int, limit: int
     ) -> list:
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         if decoded_token.role != UserRole.judge:
             return self.__nomination_event_manager.get_all_nominations_events_teams_participants(
                 offset, limit
@@ -87,7 +79,7 @@ class NominationEventService:
             offset, limit, decoded_token.user_id
         )
 
-    def update_criteria_in_nomination(
+    async def update_criteria_in_nomination(
         self, 
         response: Response, 
         token: str, 
@@ -95,8 +87,8 @@ class NominationEventService:
         event_id: int,
         criteria: list[CriteriaCreateSchema]
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        nomination_event_db = await self.__get_nomination_event_or_raise_if_no_acces(
             event_id, nomination_id, decoded_token.user_id
         )
 
@@ -106,7 +98,7 @@ class NominationEventService:
 
         return {"message": self.__nomination_event_updated_message}
 
-    def edit_number_of_race_rounds(
+    async def edit_number_of_race_rounds(
         self,
         response: Response,
         token: str,
@@ -114,8 +106,8 @@ class NominationEventService:
         event_id: int,
         rounds_num: int,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        nomination_event_db = await self.__get_nomination_event_or_raise_if_no_acces(
             event_id, nomination_id, decoded_token.user_id
         )
 
@@ -125,15 +117,15 @@ class NominationEventService:
 
         return {"message": self.__nomination_event_updated_message}
 
-    def append_nomination_for_event(
+    async def append_nomination_for_event(
         self,
         response: Response,
         token: str,
         nomination_event: AppendNominationEvent,
         type_: NominationEventType,
     ):
-        self.__token_manager.decode_token(token, response)
-        self.__event_manager.get_by_id_or_raise_if_not_found(
+        await self.__token_manager.decode_token(token, response)
+        await self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event.append_nomination_event_data.event_id
         )
 
@@ -242,7 +234,7 @@ class NominationEventService:
             )
         )
 
-    def teams_participants_excel_by_nomination_event_id(
+    async def teams_participants_excel_by_nomination_event_id(
         self,
         background_tasks: BackgroundTasks,
         response: Response,
@@ -255,12 +247,12 @@ class NominationEventService:
             response, token, True, event_id, nomination_id, kind=kind
         )
 
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
         )
 
-        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+        nomination_event_db = await self.__get_nomination_event_db(event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
         judges = self.__nomination_event_judge_manager.list(nomination_event_db)
@@ -269,13 +261,13 @@ class NominationEventService:
             background_tasks, nomination_db, event_db, team_participants_data, judges
         )
 
-    def get_nomination_event_info(
+    async def get_nomination_event_info(
         self, event_id: int, nomination_id: int
     ):
-        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
-        return self.__get_nomination_event_info_common(nomination_event_db)
+        nomination_event_db = await self.__get_nomination_event_db(event_id, nomination_id)
+        return await self.__get_nomination_event_info_common(nomination_event_db)
 
-    def update_nomination_event_info(
+    async def update_nomination_event_info(
         self,
         response: Response,
         token: str,
@@ -283,10 +275,10 @@ class NominationEventService:
         nomination_id: int,
         nomination_event_update_data: NominationEventByIdUpdateSchema,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
@@ -304,37 +296,37 @@ class NominationEventService:
         )
         return {"message": self.__nomination_event_updated_message}
 
-    def get_nomination_event_protocol(
+    async def get_nomination_event_protocol(
         self,
         background_tasks: BackgroundTasks,
         event_id: int,
         nomination_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
 
-        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+        nomination_event_db = await self.__get_nomination_event_db(event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
         )
 
         return self.__nomination_event_manager.get_nomination_event_protocol(background_tasks, nomination_db, event_db)
 
-    def get_nomination_event_excel_protocol(
+    async def get_nomination_event_excel_protocol(
         self,
         background_tasks: BackgroundTasks,
         event_id: int,
         nomination_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
         )
-        nomination_event_db = self.__get_nomination_event_db(event_id, nomination_id)
+        nomination_event_db = await (event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
         nomination_event_criterias = self.__criteria_manager.get_nomination_event_criterias(nomination_event_db)
@@ -346,14 +338,14 @@ class NominationEventService:
             background_tasks, nomination_db, event_db, nomination_event_criterias, nomination_event_criteria_results, judges
         )
 
-    def __get_nomination_event_db(
+    async def __get_nomination_event_db(
         self,
         event_id: int,
         nomination_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
@@ -366,12 +358,12 @@ class NominationEventService:
 
         return nomination_event_db
 
-    def __get_nomination_event_or_raise_if_no_acces(
+    async def __get_nomination_event_or_raise_if_no_acces(
         self, event_id: int, nomination_id: int, user_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
@@ -388,11 +380,11 @@ class NominationEventService:
 
         return nomination_event_db
 
-    def __get_nomination_event_info_common(
+    async def __get_nomination_event_info_common(
         self, nomination_event_db: type(NominationEvent), is_finished: bool = None
     ):
         nomination_name = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event_db.nomination_id
             )
         ).name

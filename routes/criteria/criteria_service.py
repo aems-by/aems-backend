@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from db.schemas.criteria.criteria_set_result import CriteriaSetResultSchema
@@ -18,7 +18,7 @@ from utils.retriever_util import Retriever
 
 class CriteriaService:
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__retriever = Retriever(db)
@@ -32,32 +32,32 @@ class CriteriaService:
 
         self.__criteria_result_set_message = "criteria result set"
 
-    def get_nomination_event_criterias(
+    async def get_nomination_event_criterias(
         self,
         nomination_event: CriteriaNominationEventSchema,
     ):
         nomination_event = nomination_event.to_nomination_event_schema()
         event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_event_nomination_nomination_event(nomination_event)
+            await self.__retriever.get_event_nomination_nomination_event(nomination_event)
         )
         return self.__criteria_manager.get_nomination_event_criterias(
             nomination_event_db
         )
 
-    def get_nomination_event_criteria_results(
+    async def get_nomination_event_criteria_results(
         self,
         nomination_event: CriteriaNominationEventSchema,
     ):
-        event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
+        event_db = await self.__event_manger.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id
             )
         )
         nomination_event_db = (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
                 nomination_db, event_db, NominationEventType.criteria
             )
         )
@@ -69,14 +69,14 @@ class CriteriaService:
 
         return {**nomination_event_criteria_results, "max_place": max_place}
 
-    def set_nomination_event_teams_criteria_result(
+    async def set_nomination_event_teams_criteria_result(
         self,
         response: Response,
         token: str,
         nomination_event_criteria: CriteriaSetResultSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event_criteria.nomination_event
             )
         )
@@ -112,14 +112,14 @@ class CriteriaService:
         )
         return {"message": self.__criteria_result_set_message}
 
-    def set_nomination_event_teams_criteria_result_in_bulk(
+    async def set_nomination_event_teams_criteria_result_in_bulk(
         self,
         response: Response,
         token: str,
         nomination_event_criterias: list[CriteriaSetResultSchema],
     ):
         for nomination_event_criteria in nomination_event_criterias:
-            self.set_nomination_event_teams_criteria_result(
+            await self.set_nomination_event_teams_criteria_result(
                 response, token, nomination_event_criteria
             )
 

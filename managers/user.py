@@ -36,16 +36,10 @@ class UserManager:
 
         self.__cypher_manager = CypherManager()
 
-        self.__wrong_secret_error = "wrong secret"
         self.__email_taken_error = "email taken"
-        self.__secret_missing_error = "secret missing"
-        self.__invalid_role_error = "invalid role"
         self.__invalid_password_error = "invalid password"
         self.__user_not_found_error = "user not found"
         self.__access_denied_error = "you are not allowed to perform this action"
-        self.__educational_institution_is_none_error = (
-            "educational institution cannot be none for non judge user"
-        )
         self.__passwords_dont_match_error = "passwords dont match"
         self.__current_password_is_none_error = "current password is missed"
         self.__judges_not_found_error = (
@@ -85,19 +79,19 @@ class UserManager:
         password_check = pwd_context.verify(password, user_db.hashed_password)
         self.raise_exception_if_password_incorrect(password_check)
 
-    def edit_profile(self, user_data: EditProfileSchema, user_id: int):
-        update_user_password = self.user_password_edit(user_data, user_id)
+    async def edit_profile(self, user_data: EditProfileSchema, user_id: int):
+        update_user_password = await self.user_password_edit(user_data, user_id)
         edit_profile_db(self.__db, user_data, user_id, update_user_password)
 
-    def edit_user_data(self, user_data: EditUserSchema, user_id: int):
+    async def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         self.raise_exception_if_email_taken(user_data)
-        update_user_password = self.user_password_edit(user_data, user_id)
+        update_user_password = await self.user_password_edit(user_data, user_id)
         edit_user_data_db(self.__db, user_data, user_id, update_user_password)
 
     def approve_user_by_id(self, user_id: int):
         approve_user_by_id_db(self.__db, user_id)
 
-    def user_password_edit(
+    async def user_password_edit(
         self, user_data: EditProfileSchema | EditUserSchema, user_id: int
     ):
         update_user_password = False
@@ -116,7 +110,7 @@ class UserManager:
             self.raise_exception_if_passwords_dont_match(
                 user_data.new_password, user_data.new_password_retyped
             )
-            user_db = self.get_user_by_id_or_raise_if_not_found(user_id)
+            user_db = await self.get_user_by_id_or_raise_if_not_found(user_id)
             self.check_user_password(user_db, user_data.current_password)
             update_user_password = True
         return update_user_password
