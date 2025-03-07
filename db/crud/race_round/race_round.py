@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.crud.team_nomination_event.team_nomination_event import (
     get_nomination_event_teams_db,
@@ -14,14 +14,14 @@ from db.schemas.race_round.race_round_result import RaceRoundResultSchema
 
 
 def set_race_round_result_db(
-    db: Session, race_round_db: type(RaceRound), race_round: RaceRoundSetSchema
+    db: AsyncSession, race_round_db: type(RaceRound), race_round: RaceRoundSetSchema
 ):
     race_round_db.result = race_round.result
     db.add(race_round_db)
     db.commit()
 
 
-def start_time_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
+async def start_time_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
     nomination_event_db.tournament_started = True
     db.add(nomination_event_db)
 
@@ -34,20 +34,20 @@ def start_time_stage_db(db: Session, nomination_event_db: type(NominationEvent))
                 result=None,
             )
             db.add(race_round)
-    db.commit()
+    await db.commit()
 
 
-def finish_time_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
+async def finish_time_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
     nomination_event_db.race_round_stage_finished = True
 
     nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
 
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 def get_race_rounds_full_info_db(
-    db: Session, nomination_event_db: type(NominationEvent)
+    db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
     teams = {
         team.id: team for team in get_nomination_event_teams_db(db, nomination_event_db)

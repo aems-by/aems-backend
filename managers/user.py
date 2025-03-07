@@ -48,8 +48,8 @@ class UserManager:
         self.__user_not_confirmed_error = "your account is not confirmed"
         self.__user_confirmed_error = "user account is already confirmed"
 
-    def list(self, offset: int, limit: int, is_approved: bool):
-        users_db = get_users_db(self.__db, offset, limit, is_approved)
+    async def list(self, offset: int, limit: int, is_approved: bool):
+        users_db = await get_users_db(self.__db, offset, limit, is_approved)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -82,11 +82,13 @@ class UserManager:
     async def edit_profile(self, user_data: EditProfileSchema, user_id: int):
         update_user_password = await self.user_password_edit(user_data, user_id)
         edit_profile_db(self.__db, user_data, user_id, update_user_password)
+        await edit_profile_db(self.__db, user_data, user_id, update_user_password)
 
     async def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         self.raise_exception_if_email_taken(user_data)
         update_user_password = await self.user_password_edit(user_data, user_id)
         edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+        await edit_user_data_db(self.__db, user_data, user_id, update_user_password)
 
     async def approve_user_by_id(self, user_id: int):
         await approve_user_by_id_db(self.__db, user_id)
@@ -135,13 +137,13 @@ class UserManager:
         emails = get_emails_db(self.__db)
         return emails
 
-    def get_judges(self, offset: int, limit: int):
-        judges_db = get_judges_db(self.__db, offset, limit)
+    async def get_judges(self, offset: int, limit: int):
+        judges_db = await get_judges_db(self.__db, offset, limit)
         judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
-    def get_users_by_name(self, name: str, offset: int, limit: int):
-        users_db = get_users_by_name_db(self.__db, name, offset, limit)
+    async def get_users_by_name(self, name: str, offset: int, limit: int):
+        users_db = await get_users_by_name_db(self.__db, name, offset, limit)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -149,11 +151,11 @@ class UserManager:
         judges_db = get_judges_by_ids_db(self.__db, judges_ids)
         return judges_db
 
-    def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
+    async def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
         if not name.strip():
             return []
 
-        judges_db = get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
+        judges_db = await get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
         judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 

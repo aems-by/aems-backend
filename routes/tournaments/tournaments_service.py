@@ -73,7 +73,7 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__tournament_manager.start_group_stage(nomination_event_db, group_count)
+        await self.__tournament_manager.start_group_stage(nomination_event_db, group_count)
         return {"message": self.__groups_created_message}
 
     async def get_finish_time(
@@ -141,7 +141,7 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_not_started(
             nomination_event_db
         )
-        self.__tournament_manager.finish_group_stage(nomination_event_db)
+        await self.__tournament_manager.finish_group_stage(nomination_event_db)
         return {"message": self.__group_stage_finished_message}
 
     async def start_play_off_tournament(
@@ -167,7 +167,7 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_play_off_stage_started(
             nomination_event_db
         )
-        self.__tournament_manager.start_play_off_tournament(nomination_event_db, teams)
+        await self.__tournament_manager.start_play_off_tournament(nomination_event_db, teams)
         return {"message": self.__play_off_tournament_started}
 
     async def finish_play_off_stage(
@@ -190,7 +190,7 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_play_off_stage_finished(
             nomination_event_db
         )
-        self.__tournament_manager.finish_play_off_stage(nomination_event_db)
+        await self.__tournament_manager.finish_play_off_stage(nomination_event_db)
         return {"message": self.__play_off_stage_finished_message}
 
     async def start_time_tournament(
@@ -207,10 +207,10 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__nomination_event_manager.raise_exception_if_no_participants(
+        await self.__nomination_event_manager.raise_exception_if_no_participants(
             nomination_event_db
         )
-        self.__tournament_manager.start_time_stage(nomination_event_db)
+        await self.__tournament_manager.start_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_started}
 
     async def finish_time_tournament(
@@ -224,7 +224,7 @@ class TournamentService:
                 response, token, nomination_event
             )
         )
-        self.__tournament_manager.finish_time_stage(nomination_event_db)
+        await self.__tournament_manager.finish_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_finished}
 
     async def start_criteria_tournament(
@@ -241,10 +241,10 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__nomination_event_manager.raise_exception_if_no_participants(
+        await self.__nomination_event_manager.raise_exception_if_no_participants(
             nomination_event_db
         )
-        self.__tournament_manager.start_criteria_stage(nomination_event_db)
+        await self.__tournament_manager.start_criteria_stage(nomination_event_db)
         return {"message": self.__criteria_tournament_started}
 
     async def finish_criteria_tournament(
@@ -261,10 +261,10 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_not_started(
             nomination_event_db
         )
-        self.__criteria_manager.raise_exception_if_not_all_criterias_set(
+        await self.__criteria_manager.raise_exception_if_not_all_criterias_set(
             nomination_event_db
         )
-        self.__tournament_manager.finish_criteria_stage(nomination_event_db)
+        await self.__tournament_manager.finish_criteria_stage(nomination_event_db)
         return {"message": self.__criteria_tournament_finished}
 
     async def start_swiss_stage(

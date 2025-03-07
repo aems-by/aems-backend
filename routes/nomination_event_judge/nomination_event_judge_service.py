@@ -19,7 +19,6 @@ from utils.validation_util import Validator
 
 class NominationEventJudgeService:
     __db: AsyncSession
-
     def __init__(self, db: AsyncSession):
         self.__db = db
 
