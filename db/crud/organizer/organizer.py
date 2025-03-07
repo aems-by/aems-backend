@@ -1,6 +1,7 @@
 from typing import cast
 
-from sqlalchemy import and_
+from sqlalchemy import and_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from db.models.event import Event
 from db.models.event_organizer import EventOrganizer
@@ -9,10 +10,10 @@ from db.schemas.organizer.organizer_create import OrganizerCreateSchema
 from db.schemas.organizer.organizer_update import OrganizerUpdateSchema
 
 
-def create_organizer_db(db: Session, organizer: OrganizerCreateSchema):
+async def create_organizer_db(db: AsyncSession, organizer: OrganizerCreateSchema):
     organizer_db = Organizer(name=organizer.name)
     db.add(organizer_db)
-    db.commit()
+    await db.commit()
     return organizer_db
 
 
@@ -129,15 +130,14 @@ def get_organizers_starts_with(
     return organizers_db
 
 
-def get_organizer_by_name_db(
-    db: Session, name: str
+async def get_organizer_by_name_db(
+    db: AsyncSession, name: str
 ) -> type(Organizer):
-    organizer_db = (
-        db.query(Organizer)
+    organizer_db = await db.execute(
+        select(Organizer)
         .filter(Organizer.name == name)
-        .first()
     )
-    return organizer_db
+    return organizer_db.scalars().first()
 
 
 def update_organizer_db(
