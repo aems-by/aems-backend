@@ -29,7 +29,7 @@ class NominationEventAppender:
 
         await self.init_validated_entities(response, token, nomination_event)
 
-    def __validate_user(
+    async def __validate_user(
             self,
             decoded_token: TokenDecodedSchema,
             event_db: type(Event),
@@ -41,7 +41,7 @@ class NominationEventAppender:
         self.__user_manager.raise_exception_if_judges_not_found(
             judges_db, nomination_event.append_nomination_event_data.judges_ids
         )
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, user_db.id)
+        await self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, user_db.id)
 
     async def init_validated_entities(
             self,
@@ -88,7 +88,7 @@ class NominationEventAppender:
             nomination_event.append_nomination_event_data.judges_ids
         )
 
-        self.__validate_user(
+        await self.__validate_user(
             decoded_token,
             event_db,
             judges_db,
