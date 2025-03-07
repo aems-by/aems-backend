@@ -84,7 +84,7 @@ class NominationEventAppender:
         user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        judges_db = self.__user_manager.get_judges_by_ids(
+        judges_db = await self.__user_manager.get_judges_by_ids(
             nomination_event.append_nomination_event_data.judges_ids
         )
 
