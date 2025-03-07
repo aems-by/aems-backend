@@ -21,7 +21,7 @@ from managers.user import UserManager
 class Retriever:
     def __init__(self, db: AsyncSession):
         self.__db = db
-
+        
         self.__nomination_event_manager = NominationEventManager(db)
         self.__nomination_manager = NominationManager(db)
         self.__event_manager = EventManager(db)
@@ -38,6 +38,7 @@ class Retriever:
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
+
         nomination_db = await (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id
@@ -88,6 +89,7 @@ class Retriever:
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
+
         nomination_db = await (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id

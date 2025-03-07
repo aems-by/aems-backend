@@ -26,19 +26,19 @@ class NominationsService:
         self.__nomination_created_message = "nomination created"
         self.__nomination_updated_message = "nomination updated"
 
-    def list(
+    async def list(
         self, response: Response, token: str, offset: int, limit: int
     ) -> list[NominationGetSchema]:
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         nominations = self.__nomination_manager.list(
             decoded_token.user_id, offset, limit
         )
         return nominations
 
-    def create(
+    async def create(
         self, response: Response, token: str, nomination_data: NominationCreateSchema
     ) -> dict[str, str]:
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
         nomination_db = get_nomination_by_name_and_user_id_db(
             self.__db, decoded_token.user_id, nomination_data.name
@@ -47,12 +47,12 @@ class NominationsService:
         self.__nomination_manager.create(decoded_token.user_id, nomination_data)
         return {"message": self.__nomination_created_message}
 
-    def update(
+    async def update(
         self, response: Response, token: str, nomination_data: NominationUpdateSchema
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 decoded_token.user_id
             )
         )
@@ -66,10 +66,10 @@ class NominationsService:
         self.__nomination_manager.update(nomination_db, nomination_data)
         return {"message": self.__nomination_updated_message}
 
-    def get_nominations_related_to_event(
+    async def get_nominations_related_to_event(
         self, event_id: int, offset: int, limit: int
     ) -> list:
-        event_db = self.__event_manager.get_by_id(event_id)
+        event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
         return [
             NominationGetSchema.from_orm(nomination_db)
@@ -78,10 +78,10 @@ class NominationsService:
             )
         ]
 
-    def get_nominations_not_related_to_event(
+    async def get_nominations_not_related_to_event(
         self, event_id: int, offset: int, limit: int
     ):
-        event_db = self.__event_manager.get_by_id(event_id)
+        event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
         return [
             NominationGetSchema.from_orm(nomination_db)
@@ -90,10 +90,10 @@ class NominationsService:
             )
         ]
 
-    def get_nominations_related_to_event_starts_with(
+    async def get_nominations_related_to_event_starts_with(
         self, event_id: int, title: str, offset: int, limit: int
     ):
-        event_db = self.__event_manager.get_by_id(event_id)
+        event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
         return [
             NominationGetSchema.from_orm(nomination_db)
@@ -102,10 +102,10 @@ class NominationsService:
             )
         ]
 
-    def get_nominations_not_related_to_event_starts_with(
+    async def get_nominations_not_related_to_event_starts_with(
         self, event_id: int, title: str, offset: int, limit: int
     ):
-        event_db = self.__event_manager.get_by_id(event_id)
+        event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
         return [
             NominationGetSchema.from_orm(nomination_db)

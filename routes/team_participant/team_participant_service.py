@@ -1,14 +1,9 @@
-from pydantic import EmailStr
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from db.models.participant import Participant
 from db.models.team import Team
 from db.models.user import User
-from db.schemas.team.team import TeamSchema
-from db.schemas.team_participant.team_participant_append import (
-    TeamParticipantAppendSchema,
-)
 from db.schemas.token.token_decoded import TokenDecodedSchema
 from db.schemas.user.user_role import UserRole
 from managers.event import EventManager
@@ -23,11 +18,9 @@ from utils.validation_util import Validator
 
 
 class TeamParticipantService:
-    __db: Session
+    __db: AsyncSession
 
     def __init__(self, db):
-        self.__db = db
-
         self.__token_manager = TokenManager(db)
         self.__participant_manager = ParticipantManager(db)
         self.__team_manager = TeamManager(db)
@@ -41,11 +34,11 @@ class TeamParticipantService:
         self.__participant_appended_to_team_message = "participant appended to team"
         self.__participant_deleted_team = "participant deleted from team"
 
-    def append_participant_to_team(
+    async def append_participant_to_team(
         self, response: Response, token: str, participant_id: int, team_id: int
     ) -> dict[str, str]:
-        decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
 
@@ -83,7 +76,7 @@ class TeamParticipantService:
                 participant_db, user_db
             )
 
-    def get_participants_by_relation_to_nomination_event_team(
+    async def get_participants_by_relation_to_nomination_event_team(
         self,
         response: Response,
         token: str,
@@ -92,14 +85,14 @@ class TeamParticipantService:
         team_id: int,
         related: bool,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
 
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
@@ -117,15 +110,15 @@ class TeamParticipantService:
             nomination_event_db, team_db, related
         )
 
-    def delete_team_participant(
+    async def delete_team_participant(
         self,
         response: Response,
         token: str,
         team_id: int,
         participants_ids: list[int]
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        await self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_owner_wrong(
