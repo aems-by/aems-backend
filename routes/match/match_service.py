@@ -1,6 +1,6 @@
 import random
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schemas.match.set_swiss_match_result_schema import SetSwissMatchResultSchema
 from db.schemas.nomination_event.group_nomination_event import GroupNominationEventSchema
@@ -29,9 +29,9 @@ from utils.validation_util import Validator
 
 
 class MatchService:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__event_manager = EventManager(db)
@@ -48,22 +48,22 @@ class MatchService:
 
         self.__match_result_set_message = "match result set"
 
-    def set_swiss_match_result(
+    async def set_swiss_match_result(
         self, response: Response, token: str, data: SetSwissMatchResultSchema
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, data.nomination_event.to_nomination_event_schema()
             )
         )
         self.__set_swiss_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
-    def set_swiss_match_result_in_bulk(
+    async def set_swiss_match_result_in_bulk(
         self, response: Response, token: str, data: list[SetSwissMatchResultSchema]
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, data[0].nomination_event.to_nomination_event_schema()
             )
         )
@@ -73,25 +73,25 @@ class MatchService:
 
         return {"message": self.__match_result_set_message}
 
-    def set_group_match_result(
+    async def set_group_match_result(
         self, response: Response, token: str, data: SetGroupMatchResultSchema
     ):
         specific_nomination_event = self.__tournament_manger.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(data.nomination_event)
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, specific_nomination_event.to_nomination_event_schema()
             )
         )
         self.__set_group_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
-    def set_group_match_result_in_bulk(
+    async def set_group_match_result_in_bulk(
         self, response: Response, token: str, data: list[SetGroupMatchResultSchema]
     ):
         specific_nomination_event = self.__tournament_manger.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(data[0].nomination_event)
 
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, specific_nomination_event.to_nomination_event_schema()
             )
         )
@@ -101,22 +101,22 @@ class MatchService:
 
         return {"message": self.__match_result_set_message}
 
-    def set_bracket_match_result(
+    async def set_bracket_match_result(
         self, response: Response, token: str, data: SetBracketMatchResultSchema
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, data.nomination_event.to_nomination_event_schema()
             )
         )
         self.__set_bracket_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
-    def set_bracket_match_result_in_bulk(
+    async def set_bracket_match_result_in_bulk(
         self, response: Response, token: str, data: list[SetBracketMatchResultSchema]
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
                 response, token, data[0].nomination_event.to_nomination_event_schema()
             )
         )
@@ -126,39 +126,39 @@ class MatchService:
 
         return {"message": self.__match_result_set_message}
 
-    def get_group_matches(
+    async def get_group_matches(
         self,
         nomination_event: NominationEventSchema,
     ):
-        event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
+        event_db = await self.__event_manger.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id
             )
         )
         nomination_event_db = (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
                 nomination_db, event_db, nomination_event.type
             )
         )
         return self.__match_manager.get_group_matches(nomination_event_db)
 
-    def get_bracket_matches(
+    async def get_bracket_matches(
         self,
         nomination_event: OlympicNominationEventSchema,
     ):
-        event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
+        event_db = await  self.__event_manger.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id
             )
         )
         nomination_event_db = (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
                 nomination_db, event_db, NominationEventType.olympic
             )
         )
@@ -169,52 +169,52 @@ class MatchService:
 
         return self.__match_manager.get_bracket_matches(nomination_event_db)
 
-    def get_swiss_matches(
+    async def get_swiss_matches(
         self,
         nomination_event: SwissNominationEventSchema,
     ):
-        event_db = self.__event_manger.get_by_id_or_raise_if_not_found(
+        event_db = await self.__event_manger.get_by_id_or_raise_if_not_found(
             nomination_event.event_id
         )
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id
             )
         )
         nomination_event_db = (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
                 nomination_db, event_db, NominationEventType.swiss
             )
         )
         return self.__match_manager.get_group_matches(nomination_event_db)
 
-    def get_tournament_status(self, nomination_event: OlympicNominationEventSchema):
-        nomination_db = self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_event.nomination_id)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(nomination_event.event_id)
+    async def get_tournament_status(self, nomination_event: OlympicNominationEventSchema):
+        nomination_db = await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_event.nomination_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(nomination_event.event_id)
 
-        nomination_event_db = self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+        nomination_event_db = await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
             nomination_db, event_db, NominationEventType.olympic
         )
         return OlympicTournamentStatus.from_orm(nomination_event_db)
 
-    def get_playoff_results(self, nomination_event: OlympicNominationEventSchema):
+    async def get_playoff_results(self, nomination_event: OlympicNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
         retriever = Retriever(self.__db)
-        nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+        nomination_event_db = await retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
 
         return self.__match_manager.get_playoff_results(nomination_event_db)
 
-    def get_swiss_results(self, nomination_event: SwissNominationEventSchema):
+    async def get_swiss_results(self, nomination_event: SwissNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
         retriever = Retriever(self.__db)
-        nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+        nomination_event_db = await retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
 
         return self.__match_manager.get_swiss_results(nomination_event_db)
 
-    def get_group_results(self, nomination_event: GroupNominationEventSchema):
+    async def get_group_results(self, nomination_event: GroupNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
         retriever = Retriever(self.__db)
-        nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+        nomination_event_db = await retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
 
         return self.__match_manager.get_group_results(nomination_event_db)
 

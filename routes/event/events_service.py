@@ -1,5 +1,5 @@
 from fastapi import UploadFile, BackgroundTasks
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -11,8 +11,7 @@ from managers.user import UserManager
 
 class EventsService:
 
-    def __init__(self, db: Session):
-        self.__db = db
+    def __init__(self, db: AsyncSession):
         self.__token_manager = TokenManager(db)
         self.__user_manager = UserManager(db)
         self.__event_manager = EventManager(db)
@@ -43,11 +42,11 @@ class EventsService:
         )
         return events_nominations
 
-    def get_all_events_judged_nominations(
+    async def get_all_events_judged_nominations(
         self, event_id: int, response: Response, token: str
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
 
         return self.__event_manager.get_all_events_judged_nominations(
             event_db, decoded_token.user_id
@@ -69,7 +68,7 @@ class EventsService:
             events_nominations, date
         )
 
-    def get_with_nominations_by_owner(
+    async def get_with_nominations_by_owner(
         self,
         response: Response,
         token: str,
@@ -80,7 +79,7 @@ class EventsService:
         offset: int,
         limit: int,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         events_nominations = self.__event_manager.get_events_with_nominations_by_owner(
             is_owner,
             decoded_token.user_id,
@@ -92,7 +91,7 @@ class EventsService:
         )
         return events_nominations
 
-    def get_with_nominations_by_judge_in_command(
+    async def get_with_nominations_by_judge_in_command(
         self,
         response: Response,
         token: str,
@@ -102,7 +101,7 @@ class EventsService:
         offset: int,
         limit: int,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         events_nominations = (
             self.__event_manager.get_events_with_nominations_by_judge_in_command(
                 decoded_token.user_id,
@@ -125,7 +124,7 @@ class EventsService:
         rules: UploadFile,
     ) -> dict[str, str]:
         event = self.__event_manager.parse_create_schema(event_data)
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
         event_id = await self.__event_manager.create(
             event, logo, rules, background_tasks, decoded_token.user_id
@@ -134,19 +133,19 @@ class EventsService:
 
         return {"message": self.__event_created_message}
 
-    def update(
+    async def update(
         self,
         response: Response,
         token: str,
         event_data: str,
     ) -> dict[str, str]:
         event = self.__event_manager.parse_update_schema(event_data)
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
 
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event.id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event.id)
         self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
         
-        self.__event_manager.update(event)
+        await self.__event_manager.update(event)
         return {"message": self.__event_updated_message}
 
     async def update_logo(
@@ -157,9 +156,9 @@ class EventsService:
         logo: UploadFile,
         background_tasks: BackgroundTasks,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         event_id = self.__event_manager.parse_event_id(event_id)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
@@ -174,9 +173,9 @@ class EventsService:
         rules: UploadFile,
         background_tasks: BackgroundTasks,
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
+        decoded_token = await self.__token_manager.decode_token(token, response)
         event_id = self.__event_manager.parse_event_id(event_id)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
@@ -186,8 +185,8 @@ class EventsService:
     async def upload_event_photos(
         self, response: Response, token: str, event_id: int, photos: list[UploadFile]
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
 
         return await self.__event_manager.upload_event_photos(event_id, photos)
@@ -195,45 +194,45 @@ class EventsService:
     def get_event_photos(self, event_id: int):
         return self.__event_manager.get_event_photos(event_id)
 
-    def delete_event_photos(
+    async def delete_event_photos(
         self, response: Response, token: str, event_id: int, photos: list[str], background_tasks: BackgroundTasks
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
 
         return self.__event_manager.delete_event_photos(event_id, photos, background_tasks)
 
-    def get_event_with_nominations_and_team_participants(
+    async def get_event_with_nominations_and_team_participants(
         self, response: Response, token: str, event_id: int
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__event_manager.get_event_with_nominations_and_team_participants(
             decoded_token.user_id, event_db
         )
 
-    def get_event_with_team_participants(
+    async def get_event_with_team_participants(
         self, response: Response, token: str, event_id: int
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__event_manager.get_event_with_team_participants(
             decoded_token.user_id, event_db
         )
 
-    def get_event_teams_not_related(
+    async def get_event_teams_not_related(
         self, response: Response, token: str, event_id: int, offset: int, limit: int
     ):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__event_manager.get_event_teams_not_related(
             event_db, offset, limit, decoded_token.user_id
         )
 
-    def delete_event(self, response: Response, token: str, event_id: int):
-        decoded_token = self.__token_manager.decode_token(token, response)
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+    async def delete_event(self, response: Response, token: str, event_id: int):
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
 
         self.__event_manager.raise_exception_if_not_owner_or_admin(
             event_db, decoded_token.user_id, decoded_token.role
