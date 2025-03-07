@@ -68,7 +68,7 @@ class UsersService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        return self.__user_manager.list(offset, limit, is_approved)
+        return await self.__user_manager.list(offset, limit, is_approved)
 
     async def get_judges(self, response: Response, token: str, offset: int, limit: int) -> builtins.list[UserGetSchema]:
         decoded_token = await self.__token_manager.decode_token(token, response)
@@ -82,12 +82,12 @@ class UsersService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        return self.__user_manager.get_users_by_name(name, offset, limit)
+        return await self.__user_manager.get_users_by_name(name, offset, limit)
 
     async def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserFullNameSchema]:
-        await self.__token_manager.decode_token(token, response)
-        return self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
+        await self.__token_manager.decode_token(token, response
+        return await self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
 
     async def edit_profile(
         self, response: Response, token: str, user_data: EditProfileSchema
