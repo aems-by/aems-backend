@@ -25,13 +25,13 @@ class EventsService:
         self.__logo_updated_message = "logo updated"
         self.__rules_updated_message = "rules updated"
 
-    def get_by_id(self, event_id: int) -> EventWithNominationsSchema:
-        data = self.__event_manager.get_event_with_nominations_by_id_or_raise_exception_if_not_found(
+    async def get_by_id(self, event_id: int) -> EventWithNominationsSchema:
+        data = await self.__event_manager.get_event_with_nominations_by_id_or_raise_exception_if_not_found(
             event_id
         )
         return data
 
-    def get_with_nominations(
+    async def get_with_nominations(
         self,
         published: bool | None,
         event_name_chars: str | None,
@@ -39,7 +39,7 @@ class EventsService:
         offset: int,
         limit: int,
     ) -> list[EventWithNominationsSchema]:
-        events_nominations = self.__event_manager.get_events_with_nominations(
+        events_nominations = await self.__event_manager.get_events_with_nominations(
             published, event_name_chars, levels, offset, limit
         )
         return events_nominations
@@ -50,11 +50,11 @@ class EventsService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
 
-        return self.__event_manager.get_all_events_judged_nominations(
+        return await self.__event_manager.get_all_events_judged_nominations(
             event_db, decoded_token.user_id
         )
 
-    def get_events_related_to_date(
+    async def get_events_related_to_date(
         self,
         published: bool | None,
         event_name_chars: str | None,
@@ -63,7 +63,7 @@ class EventsService:
         offset: int,
         limit: int,
     ) -> dict[str, list[EventWithNominationsSchema]]:
-        events_nominations = self.__event_manager.get_events_with_nominations(
+        events_nominations = await self.__event_manager.get_events_with_nominations(
             published, event_name_chars, levels, offset, limit
         )
         return self.__event_manager.group_event_with_nominations_by_date(
@@ -82,7 +82,7 @@ class EventsService:
         limit: int,
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
-        events_nominations = self.__event_manager.get_events_with_nominations_by_owner(
+        events_nominations = await self.__event_manager.get_events_with_nominations_by_owner(
             is_owner,
             decoded_token.user_id,
             published,
@@ -105,7 +105,7 @@ class EventsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
         events_nominations = (
-            self.__event_manager.get_events_with_nominations_by_judge_in_command(
+            await self.__event_manager.get_events_with_nominations_by_judge_in_command(
                 decoded_token.user_id,
                 published,
                 event_name_chars,
@@ -145,7 +145,7 @@ class EventsService:
         decoded_token = await self.__token_manager.decode_token(token, response)
 
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event.id)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        await self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
         
         await self.__event_manager.update(event)
         return {"message": self.__event_updated_message}
@@ -191,7 +191,7 @@ class EventsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        await self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
 
         return await self.__event_manager.upload_event_photos(event_id, photos)
 
@@ -203,7 +203,7 @@ class EventsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        await self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
 
         return self.__event_manager.delete_event_photos(event_id, photos, background_tasks)
 
@@ -212,7 +212,7 @@ class EventsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        return self.__event_manager.get_event_with_nominations_and_team_participants(
+        return await self.__event_manager.get_event_with_nominations_and_team_participants(
             decoded_token.user_id, event_db
         )
 
@@ -221,7 +221,7 @@ class EventsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        return self.__event_manager.get_event_with_team_participants(
+        return await self.__event_manager.get_event_with_team_participants(
             decoded_token.user_id, event_db
         )
 
@@ -230,7 +230,7 @@ class EventsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        return self.__event_manager.get_event_teams_not_related(
+        return await self.__event_manager.get_event_teams_not_related(
             event_db, offset, limit, decoded_token.user_id
         )
 
@@ -242,5 +242,5 @@ class EventsService:
             event_db, decoded_token.user_id, decoded_token.role
         )
 
-        self.__event_manager.delete_event(event_db)
+        await self.__event_manager.delete_event(event_db)
         return {"message": self.__event_deleted_message}

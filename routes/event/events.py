@@ -19,7 +19,7 @@ async def get_event_by_id(
     db: AsyncSession = Depends(get_db),
 ) -> EventWithNominationsSchema:
     service = EventsService(db)
-    return service.get_by_id(event_id)
+    return await service.get_by_id(event_id)
 
 
 @events.get(
@@ -34,7 +34,7 @@ async def get_events_with_nominations(
     db: AsyncSession = Depends(get_db),
 ) -> list[EventWithNominationsSchema]:
     service = EventsService(db)
-    return service.get_with_nominations(
+    return await service.get_with_nominations(
         published, event_name_chars, levels, offset, limit
     )
 
@@ -63,7 +63,7 @@ async def get_events_related_to_date(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, list[EventWithNominationsSchema]]:
     service = EventsService(db)
-    return service.get_events_related_to_date(
+    return await service.get_events_related_to_date(
         published, event_name_chars, levels, date, offset, limit
     )
 

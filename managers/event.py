@@ -60,7 +60,7 @@ class EventManager:
     async def get_by_id(self, event_id: int) -> Event | None:
         return await get_event_by_id_db(self.__db, event_id)
 
-    def get_events_with_nominations(
+    async def get_events_with_nominations(
         self,
         published: bool | None,
         event_name_chars: str | None,
@@ -68,14 +68,14 @@ class EventManager:
         offset: int,
         limit: int,
     ) -> list[EventWithNominationsSchema]:
-        return get_events_with_nominations_db(
+        return await get_events_with_nominations_db(
             self.__db, published, event_name_chars, levels, offset, limit
         )
 
-    def get_all_events_judged_nominations(
+    async def get_all_events_judged_nominations(
         self, event_db: Event, user_id: int
     ) -> EventWithNominationsSchema:
-        nominations_db = get_events_judged_nominations_db(self.__db, event_db, user_id)
+        nominations_db = await get_events_judged_nominations_db(self.__db, event_db, user_id)
 
         event_schema = EventGetSchema.from_orm(event_db)
         nominations_schema = [
@@ -95,7 +95,7 @@ class EventManager:
             event=event_schema, nominations=nominations_schema, organizers=organizers
         )
 
-    def get_events_with_nominations_by_owner(
+    async def get_events_with_nominations_by_owner(
         self,
         is_owner: bool | None,
         user_id: int,
@@ -105,7 +105,7 @@ class EventManager:
         offset: int,
         limit: int,
     ):
-        return get_events_with_nominations_by_owner_db(
+        return await get_events_with_nominations_by_owner_db(
             self.__db,
             is_owner,
             user_id,
@@ -116,7 +116,7 @@ class EventManager:
             limit,
         )
 
-    def get_events_with_nominations_by_judge_in_command(
+    async def get_events_with_nominations_by_judge_in_command(
         self,
         user_id: int,
         published: bool | None,
@@ -125,7 +125,7 @@ class EventManager:
         offset: int,
         limit: int,
     ):
-        return get_events_with_nominations_by_judge_in_command_db(
+        return await get_events_with_nominations_by_judge_in_command_db(
             self.__db, user_id, published, event_name_chars, levels, offset, limit
         )
 
@@ -137,7 +137,7 @@ class EventManager:
         background_tasks,
         owner_id: int,
     ):
-        event_db = get_event_by_name_db(self.__db, event.name)
+        event_db = await get_event_by_name_db(self.__db, event.name)
         if event_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -168,10 +168,10 @@ class EventManager:
 
     async def update(self, event_data: EventUpdateSchema):
         if event_data.name:
-            event_db = get_event_by_name_db(self.__db, event_data.name)
+            event_db = await get_event_by_name_db(self.__db, event_data.name)
             self.raise_exception_if_name_taken(event_db)
         event_db = await self.get_by_id_or_raise_if_not_found(event_data.id)
-        update_event_db(self.__db, event_db, event_data)
+        await update_event_db(self.__db, event_db, event_data)
 
     async def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
         event_db = await get_event_by_id_db(self.__db, event_id)
@@ -182,7 +182,7 @@ class EventManager:
         self, event_id: int
     ) -> EventWithNominationsSchema:
         event_db = await self.get_by_id_or_raise_if_not_found(event_id)
-        return get_event_by_id_with_nominations_db(self.__db, event_db)
+        return await get_event_by_id_with_nominations_db(self.__db, event_db)
 
     async def update_logo(
         self, event_db: type(Event), logo: UploadFile, background_tasks: BackgroundTasks
@@ -322,20 +322,20 @@ class EventManager:
                 detail={"error": self.__user_has_no_access},
             )
 
-    def get_event_with_nominations_and_team_participants(
+    async def get_event_with_nominations_and_team_participants(
         self, user_id: int, event_db: type(Event)
     ):
-        return get_event_with_nominations_and_team_participants_db(
+        return await get_event_with_nominations_and_team_participants_db(
             self.__db, user_id, event_db
         )
 
-    def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
-        return get_event_with_team_participants_db(self.__db, user_id, event_db)
+    async def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
+        return await get_event_with_team_participants_db(self.__db, user_id, event_db)
 
-    def get_event_teams_not_related(
+    async def get_event_teams_not_related(
         self, event_db: type(Event), offset: int, limit: int, user_id: int
     ):
-        return get_event_teams_not_related_db(
+        return await get_event_teams_not_related_db(
             self.__db, event_db, offset, limit, user_id
         )
 
@@ -377,5 +377,5 @@ class EventManager:
 
         return categorized_events
 
-    def delete_event(self, event_db: Event):
-        delete_event_db(self.__db, event_db)
+    async def delete_event(self, event_db: Event):
+        await delete_event_db(self.__db, event_db)
