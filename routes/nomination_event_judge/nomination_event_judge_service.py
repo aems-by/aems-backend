@@ -19,6 +19,7 @@ from utils.validation_util import Validator
 
 class NominationEventJudgeService:
     __db: AsyncSession
+      
     def __init__(self, db: AsyncSession):
         self.__db = db
 
@@ -120,13 +121,7 @@ class NominationEventJudgeService:
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event_judge.event_id
         )
-        nomination_db = (
-            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
-                nomination_event_judge.nomination_id
-            )
-        )
-        nomination_event_db = (
-            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+
         nomination_db = await (
             self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event_judge.nomination_id

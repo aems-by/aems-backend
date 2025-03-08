@@ -38,7 +38,7 @@ class UsersService:
         self.__user_manager.create_user(user)
         await self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         await self.__user_manager.create_user(user)
-
+        
         organizer_db = await get_organizer_by_name_db(self.__db, user.educational_institution)
         if not organizer_db:
             organizer_schema = OrganizerCreateSchema(name=user.educational_institution)

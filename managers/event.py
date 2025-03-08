@@ -60,7 +60,7 @@ class EventManager:
     async def get_by_id(self, event_id: int) -> Event | None:
         return await get_event_by_id_db(self.__db, event_id)
 
-    def get_events_with_nominations(
+    async def get_events_with_nominations(
         self,
         published: bool | None,
         event_name_chars: str | None,
@@ -68,14 +68,14 @@ class EventManager:
         offset: int,
         limit: int,
     ) -> list[EventWithNominationsSchema]:
-        return get_events_with_nominations_db(
+        return await get_events_with_nominations_db(
             self.__db, published, event_name_chars, levels, offset, limit
         )
 
-    def get_all_events_judged_nominations(
+    async def get_all_events_judged_nominations(
         self, event_db: Event, user_id: int
     ) -> EventWithNominationsSchema:
-        nominations_db = get_events_judged_nominations_db(self.__db, event_db, user_id)
+        nominations_db = await get_events_judged_nominations_db(self.__db, event_db, user_id)
 
         event_schema = EventGetSchema.from_orm(event_db)
         nominations_schema = [
@@ -95,7 +95,7 @@ class EventManager:
             event=event_schema, nominations=nominations_schema, organizers=organizers
         )
 
-    def get_events_with_nominations_by_owner(
+    async def get_events_with_nominations_by_owner(
         self,
         is_owner: bool | None,
         user_id: int,
@@ -105,7 +105,7 @@ class EventManager:
         offset: int,
         limit: int,
     ):
-        return get_events_with_nominations_by_owner_db(
+        return await get_events_with_nominations_by_owner_db(
             self.__db,
             is_owner,
             user_id,
@@ -116,7 +116,7 @@ class EventManager:
             limit,
         )
 
-    def get_events_with_nominations_by_judge_in_command(
+    async def get_events_with_nominations_by_judge_in_command(
         self,
         user_id: int,
         published: bool | None,
@@ -125,7 +125,7 @@ class EventManager:
         offset: int,
         limit: int,
     ):
-        return get_events_with_nominations_by_judge_in_command_db(
+        return await get_events_with_nominations_by_judge_in_command_db(
             self.__db, user_id, published, event_name_chars, levels, offset, limit
         )
 
@@ -137,7 +137,7 @@ class EventManager:
         background_tasks,
         owner_id: int,
     ):
-        event_db = get_event_by_name_db(self.__db, event.name)
+        event_db = await get_event_by_name_db(self.__db, event.name)
         if event_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -168,10 +168,10 @@ class EventManager:
 
     async def update(self, event_data: EventUpdateSchema):
         if event_data.name:
-            event_db = get_event_by_name_db(self.__db, event_data.name)
+            event_db = await get_event_by_name_db(self.__db, event_data.name)
             self.raise_exception_if_name_taken(event_db)
         event_db = await self.get_by_id_or_raise_if_not_found(event_data.id)
-        update_event_db(self.__db, event_db, event_data)
+        await update_event_db(self.__db, event_db, event_data)
 
     async def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
         event_db = await get_event_by_id_db(self.__db, event_id)
@@ -182,14 +182,13 @@ class EventManager:
         self, event_id: int
     ) -> EventWithNominationsSchema:
         event_db = await self.get_by_id_or_raise_if_not_found(event_id)
-        return get_event_by_id_with_nominations_db(self.__db, event_db)
+        return await get_event_by_id_with_nominations_db(self.__db, event_db)
 
     async def update_logo(
         self, event_db: type(Event), logo: UploadFile, background_tasks: BackgroundTasks
     ):
-
         logo_file_manager = FileManager()
-        logo_file_manager.delete_file(event_db.logo_path, background_tasks)
+        await logo_file_manager.delete_file(event_db.logo_path, background_tasks)
 
         await logo_file_manager.get_file_info(logo)
 
@@ -197,11 +196,11 @@ class EventManager:
             logo.filename, FileExtensions.IMG.value
         )
         logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
-        logo_path = logo_file_manager.save_file(
+        logo_path = await logo_file_manager.save_file(
             FileSavePath.IMG.value, background_tasks
         )
 
-        update_logo_db(self.__db, event_db, logo_path)
+        await update_logo_db(self.__db, event_db, logo_path)
 
     async def update_rules(
         self,
@@ -210,7 +209,7 @@ class EventManager:
         background_tasks: BackgroundTasks,
     ):
         rules_file_manager = FileManager()
-        rules_file_manager.delete_file(event_db.event_rules, background_tasks)
+        await rules_file_manager.delete_file(event_db.event_rules, background_tasks)
 
         await rules_file_manager.get_file_info(rules)
 
@@ -218,11 +217,11 @@ class EventManager:
             rules.filename, FileExtensions.DOC.value
         )
         rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
-        logo_path = rules_file_manager.save_file(
+        logo_path = await rules_file_manager.save_file(
             FileSavePath.DOC.value, background_tasks
         )
 
-        update_rules_db(self.__db, event_db, logo_path)
+        await update_rules_db(self.__db, event_db, logo_path)
 
     async def upload_event_photos(
         self, event_id: int, photos: list[UploadFile]
@@ -276,7 +275,7 @@ class EventManager:
             )
         return event
 
-    def parse_event_id(self, event_id: str):
+    async def parse_event_id(self, event_id: str):
         try:
             event_id = int(event_id)
         except ValueError:
@@ -292,15 +291,15 @@ class EventManager:
                 detail={"error": self.__event_does_not_exist_error},
             )
 
-    def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
+    async def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
         if event_db.owner_id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_event_owner_error},
             )
 
-    def raise_exception_if_user_not_judge_or_owner(self, event_db: Event, user_id: int):
-        is_judge = check_if_user_judge_in_event_db(self.__db, event_db.id, user_id)
+    async def raise_exception_if_user_not_judge_or_owner(self, event_db: Event, user_id: int):
+        is_judge = await check_if_user_judge_in_event_db(self.__db, event_db.id, user_id)
         if not is_judge and event_db.owner_id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -323,20 +322,20 @@ class EventManager:
                 detail={"error": self.__user_has_no_access},
             )
 
-    def get_event_with_nominations_and_team_participants(
+    async def get_event_with_nominations_and_team_participants(
         self, user_id: int, event_db: type(Event)
     ):
-        return get_event_with_nominations_and_team_participants_db(
+        return await get_event_with_nominations_and_team_participants_db(
             self.__db, user_id, event_db
         )
 
-    def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
-        return get_event_with_team_participants_db(self.__db, user_id, event_db)
+    async def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
+        return await get_event_with_team_participants_db(self.__db, user_id, event_db)
 
-    def get_event_teams_not_related(
+    async def get_event_teams_not_related(
         self, event_db: type(Event), offset: int, limit: int, user_id: int
     ):
-        return get_event_teams_not_related_db(
+        return await get_event_teams_not_related_db(
             self.__db, event_db, offset, limit, user_id
         )
 
@@ -378,5 +377,5 @@ class EventManager:
 
         return categorized_events
 
-    def delete_event(self, event_db: Event):
-        delete_event_db(self.__db, event_db)
+    async def delete_event(self, event_db: Event):
+        await delete_event_db(self.__db, event_db)
