@@ -38,7 +38,7 @@ class UsersService:
         self.__user_manager.create_user(user)
         await self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         await self.__user_manager.create_user(user)
-
+        
         organizer_db = await get_organizer_by_name_db(self.__db, user.educational_institution)
         if not organizer_db:
             organizer_schema = OrganizerCreateSchema(name=user.educational_institution)
@@ -86,7 +86,7 @@ class UsersService:
 
     async def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserFullNameSchema]:
-        await self.__token_manager.decode_token(token, response)
+        await self.__token_manager.decode_token(token, response
         return await self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
 
     async def edit_profile(
