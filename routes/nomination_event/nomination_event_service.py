@@ -303,8 +303,9 @@ class NominationEventService:
         nomination_id: int
     ):
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        nomination_db = (
-            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+
+        nomination_db = await (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
@@ -344,12 +345,13 @@ class NominationEventService:
         nomination_id: int
     ):
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        nomination_db = (
-            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+
+        nomination_db = await (
+            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
