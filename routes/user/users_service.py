@@ -86,7 +86,8 @@ class UsersService:
 
     async def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserFullNameSchema]:
-        await self.__token_manager.decode_token(token, response
+        await self.__token_manager.decode_token(token, response)
+        return self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
         return await self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
 
     async def edit_profile(
@@ -150,6 +151,5 @@ class UsersService:
         user_to_delete_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
         self.__user_manager.raise_exception_if_user_is_approved(user_to_delete_db.is_approved)
         await self.__user_manager.raise_exception_if_user_is_approved(user_to_delete_db.is_approved)
-
         await self.__user_manager.delete_user_not_approved(user_to_delete_db)
         return {"message": self.__user_deleted_message}

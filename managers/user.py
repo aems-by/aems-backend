@@ -81,11 +81,13 @@ class UserManager:
 
     async def edit_profile(self, user_data: EditProfileSchema, user_id: int):
         update_user_password = await self.user_password_edit(user_data, user_id)
+        edit_profile_db(self.__db, user_data, user_id, update_user_password)
         await edit_profile_db(self.__db, user_data, user_id, update_user_password)
 
     async def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         self.raise_exception_if_email_taken(user_data)
         update_user_password = await self.user_password_edit(user_data, user_id)
+        edit_user_data_db(self.__db, user_data, user_id, update_user_password)
         await edit_user_data_db(self.__db, user_data, user_id, update_user_password)
 
     async def approve_user_by_id(self, user_id: int):
