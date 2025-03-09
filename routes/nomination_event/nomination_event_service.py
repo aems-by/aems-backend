@@ -170,7 +170,7 @@ class NominationEventService:
         self.__nomination_event_manager.delete(nomination_event_db)
         return {"message": self.__nomination_event_deleted_message}
 
-    def close_registration(
+    async def close_registration(
         self, response: Response, token: str, nomination_event: NominationEventSchema
     ):
         decoded_token, event_db, nomination_db, nomination_event_db = (
@@ -184,7 +184,7 @@ class NominationEventService:
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
-        self.__nomination_event_manager.close_registration(nomination_event_db)
+        await self.__nomination_event_manager.close_registration(nomination_event_db)
         return {"message": self.__registration_closed_message}
 
     def open_registration(
@@ -349,7 +349,7 @@ class NominationEventService:
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(

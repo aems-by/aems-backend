@@ -2,7 +2,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from starlette.responses import Response
 
 from db.crud.user.user import create_user_db
@@ -148,7 +147,7 @@ async def register(
     db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.register(user)
+    return await service.register(user)
 
 
 @users.post(URLs.check_email.value)
@@ -159,7 +158,6 @@ async def check_email(
     service = UsersService(db)
     return service.check_email(email)
 
-    
 
 @users.patch(URLs.user_approve.value)
 async def approve_user_by_id(

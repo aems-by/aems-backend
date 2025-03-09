@@ -48,8 +48,8 @@ class UserManager:
         self.__user_not_confirmed_error = "your account is not confirmed"
         self.__user_confirmed_error = "user account is already confirmed"
 
-    def list(self, offset: int, limit: int, is_approved: bool):
-        users_db = get_users_db(self.__db, offset, limit, is_approved)
+    async def list(self, offset: int, limit: int, is_approved: bool):
+        users_db = await get_users_db(self.__db, offset, limit, is_approved)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -71,9 +71,9 @@ class UserManager:
             )
         return user_db
 
-    def create_user(self, user: UserCreateSchema | UserRegisterSchema):
-        self.raise_exception_if_email_taken(user)
-        create_user_db(self.__db, user)
+    async def create_user(self, user: UserCreateSchema | UserRegisterSchema):
+        await self.raise_exception_if_email_taken(user)
+        await create_user_db(self.__db, user)
 
     def check_user_password(self, user_db: type(User), password: str):
         password_check = pwd_context.verify(password, user_db.hashed_password)
@@ -82,14 +82,16 @@ class UserManager:
     async def edit_profile(self, user_data: EditProfileSchema, user_id: int):
         update_user_password = await self.user_password_edit(user_data, user_id)
         edit_profile_db(self.__db, user_data, user_id, update_user_password)
+        await edit_profile_db(self.__db, user_data, user_id, update_user_password)
 
     async def edit_user_data(self, user_data: EditUserSchema, user_id: int):
         self.raise_exception_if_email_taken(user_data)
         update_user_password = await self.user_password_edit(user_data, user_id)
         edit_user_data_db(self.__db, user_data, user_id, update_user_password)
+        await edit_user_data_db(self.__db, user_data, user_id, update_user_password)
 
-    def approve_user_by_id(self, user_id: int):
-        approve_user_by_id_db(self.__db, user_id)
+    async def approve_user_by_id(self, user_id: int):
+        await approve_user_by_id_db(self.__db, user_id)
 
     async def user_password_edit(
         self, user_data: EditProfileSchema | EditUserSchema, user_id: int
@@ -135,13 +137,13 @@ class UserManager:
         emails = get_emails_db(self.__db)
         return emails
 
-    def get_judges(self, offset: int, limit: int):
-        judges_db = get_judges_db(self.__db, offset, limit)
+    async def get_judges(self, offset: int, limit: int):
+        judges_db = await get_judges_db(self.__db, offset, limit)
         judges = [UserGetSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
-    def get_users_by_name(self, name: str, offset: int, limit: int):
-        users_db = get_users_by_name_db(self.__db, name, offset, limit)
+    async def get_users_by_name(self, name: str, offset: int, limit: int):
+        users_db = await get_users_by_name_db(self.__db, name, offset, limit)
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
@@ -149,16 +151,16 @@ class UserManager:
         judges_db = get_judges_by_ids_db(self.__db, judges_ids)
         return judges_db
 
-    def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
+    async def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):
         if not name.strip():
             return []
 
-        judges_db = get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
+        judges_db = await get_judges_full_names_by_name_part_db(self.__db, name, offset, limit)
         judges = [UserFullNameSchema.from_orm(judge_db) for judge_db in judges_db]
         return judges
 
-    def delete_user_not_approved(self, user_db: User):
-        delete_user_not_approved_db(self.__db, user_db)
+    async def delete_user_not_approved(self, user_db: User):
+        await delete_user_not_approved_db(self.__db, user_db)
 
     def raise_exception_if_judges_not_found(self, judges_db, judges_ids):
         if len(judges_db) != len(judges_ids):
@@ -183,8 +185,8 @@ class UserManager:
                 detail={"error": self.__passwords_dont_match_error},
             )
 
-    def raise_exception_if_email_taken(self, user: UserSchema | EditUserSchema):
-        user_db = get_user_by_email_db(self.__db, user.email)
+    async def raise_exception_if_email_taken(self, user: UserSchema | EditUserSchema):
+        user_db = await get_user_by_email_db(self.__db, user.email)
         if user_db:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -231,7 +233,7 @@ class UserManager:
                 detail={"error": self.__user_not_confirmed_error},
             )
 
-    def raise_exception_if_user_is_approved(self, is_approved: bool):
+    async def raise_exception_if_user_is_approved(self, is_approved: bool):
         if is_approved:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

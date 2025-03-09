@@ -43,11 +43,11 @@ class AuthService:
     async def login_by_token(self, response: Response, token: str) -> dict[str, str]:
         reset_token_manager = ResetTokenManager(self.__db)
 
-        user_id, token_id = reset_token_manager.validate_reset_token(token)
+        user_id, token_id = await reset_token_manager.validate_reset_token(token)
         user = await self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
 
         await self.__create_jwt(response, user_id, user.role)
-        reset_token_manager.delete_users_token(user_id)
+        await reset_token_manager.delete_users_token(user_id)
 
         return {"message": self.__logged_in_message}
 
@@ -66,13 +66,13 @@ class AuthService:
         self, reset_token: str, new_password: str, new_password_retyped: str
     ):
         reset_token_manager = ResetTokenManager(self.__db)
-        user_id, token_id = reset_token_manager.validate_reset_token(reset_token)
+        user_id, token_id = await reset_token_manager.validate_reset_token(reset_token)
 
         await self.__user_manager.create_new_password(
             user_id, new_password, new_password_retyped
         )
 
-        reset_token_manager.delete_users_token(user_id)
+        await reset_token_manager.delete_users_token(user_id)
         return {"message": self.__password_reset}
 
     async def __create_jwt(

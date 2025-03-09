@@ -1,9 +1,7 @@
 from typing import cast
 
-from sqlalchemy.orm import Session
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import and_, or_, not_, true, false, desc, exists
+from sqlalchemy import and_, or_, not_, true, false, desc, exists, select
 
 from db.crud.nomination_event.nomination_event import (
     teams_participants_by_nomination_event_id_db,
@@ -35,23 +33,19 @@ from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.team_participant.team_participant import TeamParticipantsSchema
 
 
-def get_events_with_nominations_db(
-    db: Session,
+async def get_events_with_nominations_db(
+    db: AsyncSession,
     published: bool | None,
     event_name_chars: str | None,
     levels: list[str],
     offset: int,
     limit: int,
 ) -> list[EventWithNominationsSchema]:
-    events_db = db.query(Event)
+    events_db = select(Event)
 
     if published is not None:
         events_db = events_db.filter(
-            cast(
-                "ColumnElement[bool]",
-                Event.published == (true() if published is True else false()),
-            )
-        )
+                Event.published.is_(published))
 
     if event_name_chars is not None:
         events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
@@ -59,20 +53,20 @@ def get_events_with_nominations_db(
     if len(levels) != 0:
         events_db = events_db.filter(Event.event_level.in_(levels))
 
-    events_db = (
+    events_db = (await db.execute(
         events_db.order_by(desc(cast("ColumnElement[int]", Event.id)))
         .offset(offset)
         .limit(limit)
-        .all()
-    )
-    return get_events_with_nominations(
+        )
+    ).scalars().all()
+    return await get_events_with_nominations(
         db,
         events_db,
     )
 
 
-def get_events_with_nominations_by_judge_in_command_db(
-    db: Session,
+async def get_events_with_nominations_by_judge_in_command_db(
+    db: AsyncSession,
     user_id: int,
     published: bool,
     event_name_chars: str | None,
@@ -80,19 +74,14 @@ def get_events_with_nominations_by_judge_in_command_db(
     offset: int,
     limit: int,
 ):
-    events_db = db.query(Event)
+    events_db = select(Event)
     if published is not None:
-        events_db = events_db.filter(
-            cast(
-                "ColumnElement[bool]",
-                Event.published == (true() if published is True else false()),
-            )
-        )
+        events_db = events_db.filter(Event.published.is_(published))
 
     if event_name_chars is not None:
         events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
 
-    nomination_events_db = get_nomination_events_db_where_user_is_in_judge_command(
+    nomination_events_db = await get_nomination_events_db_where_user_is_in_judge_command(
         db, user_id
     )
     events_ids = [
@@ -105,32 +94,32 @@ def get_events_with_nominations_by_judge_in_command_db(
     if len(levels) != 0:
         events_db = events_db.filter(Event.event_level.in_(levels))
 
-    events_db = (
+    events_db = (await db.execute(
         events_db.order_by(desc(cast("ColumnElement[int]", Event.id)))
         .offset(offset)
         .limit(limit)
-        .all()
-    )
+        )
+    ).scalars().all()
 
     nomination_ids = get_nomination_ids_where_user_is_in_judge_command(
         nomination_events_db
     )
-    return get_events_with_nominations_by_judge_command(db, events_db, nomination_ids)
+    return await get_events_with_nominations_by_judge_command(db, events_db, nomination_ids)
 
 
-def get_events_with_nominations_by_judge_command(
-    db: Session, events_db: list[type(Event)], nomination_ids
+async def get_events_with_nominations_by_judge_command(
+    db: AsyncSession, events_db: list[type(Event)], nomination_ids
 ) -> list[EventWithNominationsSchema]:
     result = []
     events_ids = [event_db.id for event_db in events_db]
+    nomination_event = (await db.execute(select(NominationEvent)
+        .filter(NominationEvent.event_id.in_(events_ids)))).scalars().all()
     event_id_nomination_id_to_nomination_event_db = {
         (
             nomination_event_db.event_id,
             nomination_event_db.nomination_id,
         ): nomination_event_db
-        for nomination_event_db in db.query(NominationEvent)
-        .filter(NominationEvent.event_id.in_(events_ids))
-        .all()
+        for nomination_event_db in nomination_event
     }
     for event_db in events_db:
         educational_institution = event_db.owner.educational_institution
@@ -167,8 +156,8 @@ def get_events_with_nominations_by_judge_command(
     return result
 
 
-def get_events_with_nominations_by_owner_db(
-    db: Session,
+async def get_events_with_nominations_by_owner_db(
+    db: AsyncSession,
     is_owner: bool | None,
     user_id: int,
     published: bool | None,
@@ -177,7 +166,7 @@ def get_events_with_nominations_by_owner_db(
     offset: int,
     limit: int,
 ) -> list[EventWithNominationsSchema]:
-    events_db = db.query(Event)
+    events_db = select(Event)
 
     if is_owner is not None:
         events_db = events_db.filter(
@@ -192,12 +181,7 @@ def get_events_with_nominations_by_owner_db(
         )
 
     if published is not None:
-        events_db = events_db.filter(
-            cast(
-                "ColumnElement[bool]",
-                Event.published == (true() if published is True else false()),
-            )
-        )
+        events_db = events_db.filter(Event.published.is_(published))
 
     if event_name_chars is not None:
         events_db = events_db.filter(Event.name.ilike(f"%{event_name_chars}%"))
@@ -205,31 +189,31 @@ def get_events_with_nominations_by_owner_db(
     if len(levels) != 0:
         events_db = events_db.filter(Event.event_level.in_(levels))
 
-    events_db = (
+    events_db = (await db.execute(
         events_db.order_by(desc(cast("ColumnElement[int]", Event.id)))
         .offset(offset)
         .limit(limit)
-        .all()
-    )
+        )
+    ).scalars().all()
 
-    return get_events_with_nominations(db, events_db)
+    return await get_events_with_nominations(db, events_db)
 
 
-def get_events_with_nominations(
-    db: Session,
+async def get_events_with_nominations(
+    db: AsyncSession,
     events_db: list[type(Event)],
 ) -> list[EventWithNominationsSchema]:
-
+    
     result = []
     events_ids = [event_db.id for event_db in events_db]
+    nomination_event = (await db.execute(select(NominationEvent)
+        .filter(NominationEvent.event_id.in_(events_ids)))).scalars().all()
     event_id_nomination_id_to_nomination_event_db = {
         (
             nomination_event_db.event_id,
             nomination_event_db.nomination_id,
         ): nomination_event_db
-        for nomination_event_db in db.query(NominationEvent)
-        .filter(NominationEvent.event_id.in_(events_ids))
-        .all()
+        for nomination_event_db in nomination_event
     }
     for event_db in events_db:
         educational_institution = event_db.owner.educational_institution
@@ -264,49 +248,48 @@ def get_events_with_nominations(
     return result
 
 
-def get_events_judged_nominations_db(
-    db: Session, event_db: Event, user_id: int
+async def get_events_judged_nominations_db(
+    db: AsyncSession, event_db: Event, user_id: int
 ) -> list:
-    nominations_db = (
-        db.query(NominationEvent, Nomination)
+    nominations_db = (await db.execute(
+        select(NominationEvent, Nomination)
         .join(Nomination, Nomination.id == NominationEvent.nomination_id)
         .filter(
             NominationEvent.event_id == event_db.id,
             or_(
                 NominationEvent.judges.any(User.id == user_id),
                 event_db.owner_id == user_id
+                )
             )
         )
-        .all()
     )
 
-    return nominations_db
+    return nominations_db.scalars().all()
 
 
-def check_if_user_judge_in_event_db(db: Session, event_id: int, user_id: int):
-    return (
-        db.query(
-            exists().where(
-                NominationEvent.event_id == event_id,
-                NominationEvent.judges.any(User.id == user_id),
-            )
-        )
-    ).scalar()
+async def check_if_user_judge_in_event_db(db: AsyncSession, event_id: int, user_id: int):
+    result = await db.execute(
+        select(exists().where(
+            NominationEvent.event_id == event_id,
+            NominationEvent.judges.any(User.id == user_id)
+        ))
+    )
+    return result.scalar_one_or_none()
+  
 
-
-def get_nomination_events_db_where_user_is_in_judge_command(db: Session, user_id: int):
+async def get_nomination_events_db_where_user_is_in_judge_command(db: AsyncSession, user_id: int):
     nomination_events_judge_db = (
-        db.query(NominationEventJudge)
-        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
-        .all()
+        (await db.execute(select(NominationEventJudge)
+        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))))
+        .scalars().all()
     )
     nomination_events_ids = set()
     for nomination_event_judge_db in nomination_events_judge_db:
         nomination_events_ids.add(nomination_event_judge_db.nomination_event_id)
     nomination_events_db = (
-        db.query(NominationEvent)
-        .filter(NominationEvent.id.in_(nomination_events_ids))
-        .all()
+        (await db.execute(select(NominationEvent)
+        .filter(NominationEvent.id.in_(nomination_events_ids))))
+        .scalars().all()
     )
     return nomination_events_db
 
@@ -322,7 +305,7 @@ def get_nomination_ids_where_user_is_in_judge_command(
 
 
 def get_nomination_events_where_is_not_owner_and_in_judge_command(
-    db: Session,
+    db: AsyncSession,
     user_id: int,
     nomination_events_db: list[type(NominationEvent)],
     offset: int,
@@ -341,10 +324,8 @@ def get_nomination_events_where_is_not_owner_and_in_judge_command(
     return events_db
 
 
-def get_event_by_name_db(db: Session, name: str) -> type(Event) | None:
-    event_db = (
-        db.query(Event).filter(cast("ColumnElement[bool]", Event.name == name)).first()
-    )
+async def get_event_by_name_db(db: AsyncSession, name: str) -> type(Event) | None:
+    event_db = (await db.execute(select(Event).filter(cast("ColumnElement[bool]", Event.name == name)))).scalars().first()
     return event_db
 
 
@@ -354,23 +335,23 @@ async def get_event_by_id_db(db: AsyncSession, event_id: int) -> type(Event) | N
     return event_db.scalars().first()
 
 
-def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):
+async def get_event_by_id_with_nominations_db(db: AsyncSession, event_db: type(Event)):
     educational_institution = event_db.owner.educational_institution
     event_schema = EventGetSchema.from_orm(event_db)
     event_schema.educational_institution = educational_institution
 
     nominations_ids = [nomination_db.id for nomination_db in event_db.nominations]
 
-    nomination_events_db = (
-        db.query(NominationEvent)
+    nomination_events_db = (await db.execute(
+        select(NominationEvent)
         .filter(
             and_(
                 NominationEvent.event_id == event_db.id,
                 NominationEvent.nomination_id.in_(nominations_ids),
+                )
             )
         )
-        .all()
-    )
+    ).scalars().all()
     nomination_id_to_reglament_participant_count_type = {}
 
     for nomination_event_db in nomination_events_db:
@@ -402,7 +383,7 @@ def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):
     return result
 
 
-def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
+def get_all_events_by_owner_db(db: AsyncSession, owner_id: int) -> list[type(Event)]:
     events_db = (
         db.query(Event)
         .filter(cast("ColumnElement[bool]", Event.owner_id == owner_id))
@@ -412,7 +393,7 @@ def get_all_events_by_owner_db(db: Session, owner_id: int) -> list[type(Event)]:
 
 
 def create_event_db(
-    db: Session, event: EventCreateSchema, logo_path: str, rule_path: str, owner_id: int
+    db: AsyncSession, event: EventCreateSchema, logo_path: str, rule_path: str, owner_id: int
 ):
     organizer_objects = db.query(Organizer).filter(Organizer.name.in_(event.organizers)).all()
 
@@ -430,51 +411,50 @@ def create_event_db(
     return event_db.id
 
 
-def update_event_db(
-    db: Session, event_db: type(Event), event_data: EventUpdateSchema
+async def update_event_db(
+    db: AsyncSession, event_db: type(Event), event_data: EventUpdateSchema
 ) -> type(Event):
     for var, value in vars(event_data).items():
         setattr(event_db, var, value) if value is not None else getattr(event_db, var)
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
-def update_logo_db(db: Session, event_db: type(Event), logo_path: str):
+async def update_logo_db(db: AsyncSession, event_db: type(Event), logo_path: str):
     event_db.logo_path = logo_path
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
-def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
+async def update_rules_db(db: AsyncSession, event_db: type(Event), rules_path: str):
     event_db.event_rules = rules_path
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
-def get_event_with_nominations_and_team_participants_db(
-    db: Session, user_id: int, event_db: type(Event)
+async def get_event_with_nominations_and_team_participants_db(
+    db: AsyncSession, user_id: int, event_db: type(Event)
 ):
-
-    nomination_events_db = (
-        db.query(NominationEvent).filter(NominationEvent.event_id == event_db.id).all()
-    )
+    result = await db.execute(select(NominationEvent).filter(NominationEvent.event_id == event_db.id))
+    nomination_events_db = result.scalars().all()
 
     nomination_ids = {
         nomination_event_db.nomination_id
         for nomination_event_db in nomination_events_db
     }
-    nominations_db = (
-        db.query(Nomination).filter(Nomination.id.in_(nomination_ids)).all()
-    )
+
+    result = await db.execute(select(Nomination).filter(Nomination.id.in_(nomination_ids)))
+    nominations_db = result.scalars().all()
+
     nomination_id_to_nomination_db = {
         nomination_db.id: nomination_db for nomination_db in nominations_db
     }
 
+    result = await db.execute(select(NominationEventJudge.nomination_event_id)
+        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id)))
     nomination_event_ids_with_user_in_judge_command = set(
         x[0]
-        for x in db.query(NominationEventJudge.nomination_event_id)
-        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
-        .all()
+        for x in result.scalars().all()
     )
 
     result = []
@@ -499,17 +479,16 @@ def get_event_with_nominations_and_team_participants_db(
     return result
 
 
-def get_event_with_team_participants_db(
-    db: Session, user_id: int, event_db: type(Event)
+async def get_event_with_team_participants_db(
+    db: AsyncSession, user_id: int, event_db: type(Event)
 ):
-    nomination_events_db = (
-        db.query(NominationEvent)
+    result = await db.execute(select(NominationEvent)
         .filter(
             NominationEvent.event_id == event_db.id
             and cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id)
         )
-        .all()
     )
+    nomination_events_db = result.scalars().all()
 
     result = []
     for nomination_event_db in nomination_events_db:
@@ -521,25 +500,21 @@ def get_event_with_team_participants_db(
     return result
 
 
-def get_event_teams_not_related_db(
-        db: Session, event_db: Event, offset: int, limit: int, user_id: int
+async def get_event_teams_not_related_db(
+        db: AsyncSession, event_db: Event, offset: int, limit: int, user_id: int
 ):
-    related_teams_subquery = (
-        db.query(TeamParticipant.team_id, TeamParticipant.participant_id)
+    related_teams_subquery = (select(TeamParticipant.team_id, TeamParticipant.participant_id)
         .join(TeamParticipantNominationEvent, TeamParticipantNominationEvent.team_participant_id == TeamParticipant.id)
         .join(NominationEvent, NominationEvent.id == TeamParticipantNominationEvent.nomination_event_id)
         .where(NominationEvent.event_id == event_db.id)
-        .subquery()
-    )
+        .subquery())
 
-    user_teams_subquery = (
-        db.query(Team.id, Team.name)
+    user_teams_subquery = (select(Team.id, Team.name)
         .where(and_(Team.creator_id == user_id, not_(Team.name.like("%default_team%"))))
         .subquery()
     )
 
-    query = (
-        db.query(Team.id, Team.name, Participant)
+    result = (select(Team.id, Team.name, Participant)
         .join(user_teams_subquery, user_teams_subquery.c.id == Team.id)
         .join(TeamParticipant, TeamParticipant.team_id == Team.id)
         .join(Participant, Participant.id == TeamParticipant.participant_id)
@@ -548,12 +523,13 @@ def get_event_teams_not_related_db(
                         related_teams_subquery.c.participant_id == Participant.id))
         .where(related_teams_subquery.c.participant_id.is_(None))
         .order_by(Team.id.desc())
-        .offset(offset).limit(limit)
-    )
+        .offset(offset).limit(limit))
+    
+    query = (await db.execute(result))
 
     teams_dict = {}
 
-    for row in db.execute(query).all():
+    for row in query.scalars().all():
         team_id, team_name, participant = row
 
         if team_id not in teams_dict:
@@ -566,6 +542,6 @@ def get_event_teams_not_related_db(
     return list(teams_dict.values())
 
 
-def delete_event_db(db: Session, event_db: Event):
+async def delete_event_db(db: AsyncSession, event_db: Event):
     db.delete(event_db)
-    db.commit()
+    await db.commit()

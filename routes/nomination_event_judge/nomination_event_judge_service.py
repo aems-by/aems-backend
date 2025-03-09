@@ -54,7 +54,7 @@ class NominationEventJudgeService:
         self.__nomination_event_manager.raise_exception_if_registration_finished(
             nomination_event_db
         )
-        self.__nomination_event_judge_manager.create(nomination_event_db, judge_db)
+        await self.__nomination_event_judge_manager.create(nomination_event_db, judge_db)
         return {"message": self.__judge_appended_message}
 
     async def get_nomination_event_judges(
@@ -69,7 +69,7 @@ class NominationEventJudgeService:
             )
         )
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
-        return self.__nomination_event_judge_manager.list(nomination_event_db)
+        return await self.__nomination_event_judge_manager.list(nomination_event_db)
 
     async def delete_judge_from_nomination_event(
         self,
@@ -85,9 +85,6 @@ class NominationEventJudgeService:
         self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
-        # self.__nomination_event_judge_manager.raise_exception_if_user_is_owner(
-        #     decoded_token.user_id, nomination_event_judge.judge_id
-        # )
 
         self.__nomination_event_manager.raise_exception_if_registration_finished(
             nomination_event_db
@@ -95,7 +92,7 @@ class NominationEventJudgeService:
         judge_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             nomination_event_judge.judge_id
         )
-        self.__nomination_event_judge_manager.delete(nomination_event_db, judge_db)
+        await self.__nomination_event_judge_manager.delete(nomination_event_db, judge_db)
         return {"message": self.__judge_deleted_message}
 
     async def get_decoded_token_user_event_nomination_nomination_event(
@@ -121,6 +118,7 @@ class NominationEventJudgeService:
         )
         nomination_event_db = (
             await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+
                 nomination_db, event_db, nomination_event_judge.nomination_event_type
             )
         )
@@ -130,4 +128,5 @@ class NominationEventJudgeService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
         nomination_event_db = self.__nomination_event_manager.get_by_nomination_id_event_id_or_raise_if_not_found(event_id, nomination_id)
+        nomination_event_db = await self.__nomination_event_manager.get_by_nomination_id_event_id_or_raise_if_not_found(event_id, nomination_id)
         return user_in_judge_team_db(nomination_event_db, user_db)

@@ -1,10 +1,9 @@
 from starlette.responses import Response
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from managers.participant import ParticipantManager
 from managers.reset_token_manager import ResetTokenManager
 from managers.system_notice_manager import SystemNoticeManager
-from managers.user import UserManager
 
 from managers.verification_token_manager import VerificationTokenManager
 
@@ -13,7 +12,7 @@ import asyncio
 
 class SystemNoticeService:
 
-    def __init__(self, db: Session = None):
+    def __init__(self, db: AsyncSession = None):
         self.__db = db
         self.__system_notice_manager = SystemNoticeManager(db)
 
@@ -52,7 +51,7 @@ class SystemNoticeService:
 
     async def send_reset_password_link(self, user_email: str):
         reset_token_manager = ResetTokenManager(self.__db)
-        token = reset_token_manager.create_reset_token(user_email)
+        token = await reset_token_manager.create_reset_token(user_email)
 
         await self.__system_notice_manager.send_reset_password_link(user_email, token)
         return {"message": self.__confirmation_message}

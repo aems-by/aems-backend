@@ -44,6 +44,7 @@ class Retriever:
         )
         nomination_event_db = (
             await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+
                 nomination_db, event_db, nomination_event.type
             )
         )
@@ -63,6 +64,7 @@ class Retriever:
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             await self.get_decoded_token_user_nomination_event_nomination_event(
+
                 response, token, nomination_event.to_nomination_event_schema()
             )
         )
@@ -78,7 +80,7 @@ class Retriever:
 
         return (
             decoded_token,
-            *self.get_event_nomination_nomination_event(nomination_event),
+            *await self.get_event_nomination_nomination_event(nomination_event),
         )
 
     async def get_event_nomination_nomination_event(
@@ -89,10 +91,11 @@ class Retriever:
         )
         nomination_db = (
             await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+
                 nomination_event.nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get(
+        nomination_event_db = await self.__nomination_event_manager.get(
             nomination_db, event_db, nomination_event.type
         )
 
