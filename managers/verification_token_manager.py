@@ -5,7 +5,7 @@ import dateutil
 import jwt
 from fastapi import HTTPException
 from passlib.context import CryptContext
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from config import get_settings
@@ -24,7 +24,7 @@ settings = get_settings()
 
 
 class VerificationTokenManager:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
         self.__participant_manager = ParticipantManager(db)
         self.__pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -35,8 +35,8 @@ class VerificationTokenManager:
         self.__hash_wrong = "hash verification failed"
         self.__token_not_found = "token wasn't found"
 
-    def create_verification_token(self, participant_email: str):
-        participant = self.__participant_manager.get_by_email_or_raise_if_not_found(participant_email)
+    async def create_verification_token(self, participant_email: str):
+        participant = await self.__participant_manager.get_by_email_or_raise_if_not_found(participant_email)
 
         to_encode = {
             "participant_id": participant.id,
@@ -53,9 +53,9 @@ class VerificationTokenManager:
         create_verification_token_db(self.__db, hashed_token, participant.id)
         return token
 
-    def validate_verification_token(self, token: str):
+    async def validate_verification_token(self, token: str):
         participant_id = self.__decode_token(token)
-        token_db = get_verification_token_by_participant_id_db(self.__db, participant_id)
+        token_db = await get_verification_token_by_participant_id_db(self.__db, participant_id)
 
         self.__raise_exception_if_token_not_found(token_db)
         is_valid = self.__pwd_context.verify(token, token_db.verification_token)
@@ -68,14 +68,14 @@ class VerificationTokenManager:
 
         return participant_id, token_db.id
 
-    def decode_expired_token(self, token: str):
+    async def decode_expired_token(self, token: str):
         decoded = jwt.decode(
             token,
             key=settings.jwt_token_secret,
             algorithms=[settings.jwt_algorithm],
             options={"verify_signature": False},
         )
-        token_db = get_verification_token_by_participant_id_db(self.__db, decoded["participant_id"])
+        token_db = await get_verification_token_by_participant_id_db(self.__db, decoded["participant_id"])
         self.__raise_exception_if_token_not_found(token_db)
 
         return decoded["participant_id"]

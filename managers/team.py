@@ -53,10 +53,10 @@ class TeamManager:
         teams = [TeamParticipantsSchema.from_orm(team_db) for team_db in teams_db]
         return teams
 
-    def create(self, team: TeamCreateSchema, user_db: User):
+    async def create(self, team: TeamCreateSchema, user_db: User):
 
         participants_db = [
-            self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
+            await self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
             for participant_id in team.participants_ids
         ]
 
@@ -77,13 +77,13 @@ class TeamManager:
             emails.add(participant_db.email)
         return emails
 
-    def get_team_name_from_team_name_or_participant_email(
+    async def get_team_name_from_team_name_or_participant_email(
         self, team_name_or_participant_email
     ):
         team_db = get_team_by_name_db(self.__db, team_name_or_participant_email)
         if team_db:
             return team_db.name
-        participant_db = self.__participant_manager.get_by_email_or_raise_if_not_found(
+        participant_db = await self.__participant_manager.get_by_email_or_raise_if_not_found(
             team_name_or_participant_email
         )
         if participant_db:

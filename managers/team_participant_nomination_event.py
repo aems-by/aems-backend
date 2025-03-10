@@ -112,7 +112,7 @@ class TeamParticipantNominationEventManager:
     ):
         append_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
-    def validate_received_schema(  # todo extract to validator, (review task)
+    async def validate_received_schema(  # todo extract to validator, (review task)
         self,
         team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
         nomination_event_db: NominationEvent,
@@ -132,7 +132,7 @@ class TeamParticipantNominationEventManager:
         self.raise_exception_if_participant_present_more_then_one_time(participant_ids)
 
         for tp in team_participant_nomination_event.team_participants:
-            participant_db = self.__participant_manager.get_by_id(tp.participant_id)
+            participant_db = await self.__participant_manager.get_by_id(tp.participant_id)
             self.__participant_manager.raise_exception_if_not_found(participant_db)
             
             self.__team_participant_manager.raise_exception_if_participant_not_in_team(
