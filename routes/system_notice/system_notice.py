@@ -2,7 +2,6 @@ from typing import Annotated
 from managers.system_notice_manager import SystemNoticeManager
 from dependencies.dependencies import authorized_only, get_db
 from sqlalchemy.orm import Session
-import asyncio
 from routes.system_notice.system_notice_service import SystemNoticeService
 from managers.participant import ParticipantManager
 from urls import URLs
@@ -64,10 +63,10 @@ async def send_reset_password_link(user_email: str, db: Session = Depends(get_db
     return await service.send_reset_password_link(user_email)
 
 
-@system_notice.post(URLs.send_verification_link.value)
-async def send_verification_link(db: Session = Depends(get_db)):
+@system_notice.get(URLs.send_verification_link.value)
+async def send_verification_link(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
-    await service.send_verification_notice()
+    await service.send_verification_notice(background_tasks)
 
 
 @system_notice.post(URLs.send_certificates.value)
@@ -85,7 +84,6 @@ async def send_certificates(
     )
 
 @system_notice.post(URLs.send_general_mail.value)
-async def send_general_mail(message_text: str, db: Session = Depends(get_db),):
+async def send_general_mail(message_text: str, backgound_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
-    return await service.send_general_mail(message_text)
-
+    return await service.send_general_mail(message_text, backgound_tasks)

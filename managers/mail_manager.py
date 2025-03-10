@@ -6,7 +6,7 @@ from email.mime.multipart import MIMEMultipart
 from starlette import status
 
 from config import get_settings
-from fastapi import UploadFile, HTTPException
+from fastapi import UploadFile, HTTPException, BackgroundTasks
 from email import encoders
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
@@ -32,22 +32,21 @@ class MailManager:
         tasks = []
         for receiver in receivers:
             tasks.append(
-                self.send_mail(sender, receiver, subject, body[receiver], file)
+                await self.send_mail(sender, receiver, subject, body[receiver], file)
             )
         await asyncio.gather(*tasks)
 
-    async def send_general_message(
-        self,
-        sender: dict,
-        receivers: list[str],
-        subject: str,
-        body: str):
-        tasks = []
+        
+    async def send_general_msg(
+            self,
+            sender: dict,
+            receivers: list,
+            subject: str,
+            body: str,
+            background_tasks: BackgroundTasks
+    ):
         for receiver in receivers:
-            tasks.append(
-                self.send_mail(sender, receiver, subject, body)
-            )
-        await asyncio.gather(*tasks)
+            background_tasks.add_task(self.send_mail, sender, receiver, subject, body)
 
 
     async def send_mail(

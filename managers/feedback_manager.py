@@ -115,7 +115,7 @@ class FeedbackManager:
 
         return self.__render_template(settings.reset_password_notice_template, context)
     
-    async def form_general_message(self, message_text: str):
+    def form_general_message(self, message_text: str):
         self.subject = f"Оповещение от {settings.domain_url}"
         absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
