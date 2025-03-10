@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.software.software import get_software_by_id_db, update_software_db
@@ -8,18 +8,18 @@ from db.schemas.software.software_update import SoftwareUpdateSchema
 
 
 class SoftwareManager:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__software_not_found_error = "software not found"
 
-    def get_by_id_or_raise_exception_if_not_found(self, software_id: int):
-        software_db = get_software_by_id_db(self.__db, software_id)
+    async def get_by_id_or_raise_exception_if_not_found(self, software_id: int):
+        software_db = await get_software_by_id_db(self.__db, software_id)
         self.raise_exception_if_not_found(software_db)
         return software_db
 
-    def update(self, software_db: type(Software), software_data: SoftwareUpdateSchema):
-        update_software_db(self.__db, software_db, software_data)
+    async def update(self, software_db: type(Software), software_data: SoftwareUpdateSchema):
+        await update_software_db(self.__db, software_db, software_data)
 
     def raise_exception_if_not_found(self, software_db: type(Software) | None):
         if software_db is None:

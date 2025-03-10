@@ -46,9 +46,9 @@ async def get_users_db(db: AsyncSession, offset: int, limit: int, is_approved: b
     users_db = user.scalars().all()
     return users_db
 
-def get_emails_db(db: Session):
-    emails = db.query(User.email).all()
-    return [email[0] for email in emails]
+async def get_emails_db(db: AsyncSession):
+    emails = await db.execute(select(User.email))
+    return emails.scalars().all()
 
 
 async def get_judges_db(db: AsyncSession, offset: int, limit: int):
@@ -98,19 +98,19 @@ async def get_users_by_name_db(
     return users_db
 
 
-def get_judges_by_ids_db(db: Session, judges_ids: list[int]):
-    judges_db = (
-        db.query(User)
+async def get_judges_by_ids_db(db: AsyncSession, judges_ids: list[int]):
+    judges_db = (await 
+        db.execute(select(User)
         .filter(
             and_(
                 cast("ColumnElement[bool]", User.role == UserRole.judge),
                 User.is_approved,
                 User.id.in_(judges_ids),
+                )
             )
         )
-        .all()
     )
-    return judges_db
+    return judges_db.scalars().all()
 
 
 async def get_user_by_email_db(db: AsyncSession, email: str) -> type(User) | None:

@@ -30,7 +30,7 @@ class TeamsService:
             decoded_token.user_id
         )
 
-        self.__team_manager.create(team, user_db)
+        await self.__team_manager.create(team, user_db)
         return {"message": self.__team_created_message}
 
     async def get_by_id(

@@ -104,12 +104,12 @@ async def update_participant(
 
 
 @participants.post(URLs.email_verification.value)
-def email_verification(
+async def email_verification(
     verification_token: Annotated[str, Query()],
     db: AsyncSession = Depends(get_db),
 ):
     service = ParticipantsService(db)
-    return service.email_verification(verification_token)
+    return await service.email_verification(verification_token)
 
 @participants.get(URLs.get_is_verified.value)
 async def get_is_verified(

@@ -133,8 +133,8 @@ class UserManager:
 
         await edit_profile_db(self.__db, user_data, user_id, True)
 
-    def get_user_emails(self):
-        emails = get_emails_db(self.__db)
+    async def get_user_emails(self):
+        emails = await get_emails_db(self.__db)
         return emails
 
     async def get_judges(self, offset: int, limit: int):
@@ -147,8 +147,8 @@ class UserManager:
         users = [UserGetSchema.from_orm(user_db) for user_db in users_db]
         return users
 
-    def get_judges_by_ids(self, judges_ids):
-        judges_db = get_judges_by_ids_db(self.__db, judges_ids)
+    async def get_judges_by_ids(self, judges_ids):
+        judges_db = await get_judges_by_ids_db(self.__db, judges_ids)
         return judges_db
 
     async def get_judges_full_names_by_name_part(self, name: str, offset: int, limit: int):

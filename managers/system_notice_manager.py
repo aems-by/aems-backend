@@ -53,7 +53,7 @@ class SystemNoticeManager:
         self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, nomination_name: str
     ):
         user_manager = UserManager(self.__db)
-        judges = user_manager.get_judges_by_ids(judges_ids)
+        judges = await user_manager.get_judges_by_ids(judges_ids)
 
         if not judges:
             raise HTTPException(
@@ -106,9 +106,10 @@ class SystemNoticeManager:
         user_manager = UserManager(self.__db)
 
         body = await feedback_manager.form_general_message(message_text)
-        receivers = user_manager.get_user_emails()
-
-        await mail_manager.send_bulk_mail(
+        receivers = await user_manager.get_user_emails()
+        
+        
+        await mail_manager.send_general_msg(
             settings.mail_system_sender, receivers, feedback_manager.subject, body
         )
         

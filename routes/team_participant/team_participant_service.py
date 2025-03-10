@@ -44,7 +44,7 @@ class TeamParticipantService:
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_team_default(team_db.name)
-        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             participant_id
         )
 
@@ -127,7 +127,7 @@ class TeamParticipantService:
 
         participants_db = []
         for id in participants_ids:
-            participants_db.append(self.__participant_manager.get_by_id_or_raise_if_not_found(id))
+            participants_db.append(await self.__participant_manager.get_by_id_or_raise_if_not_found(id))
 
         self.__team_participant_manager.delete_team_participants(participants_db, team_db)
         return {"message": self.__participant_deleted_team}

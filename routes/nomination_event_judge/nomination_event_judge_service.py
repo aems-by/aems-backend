@@ -44,8 +44,6 @@ class NominationEventJudgeService:
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             await self.get_decoded_token_user_event_nomination_nomination_event(
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = await (
-            self.get_decoded_token_user_event_nomination_nomination_event(
                 response, token, nomination_event_judge
             )
         )
@@ -71,8 +69,6 @@ class NominationEventJudgeService:
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             await self.get_decoded_token_user_event_nomination_nomination_event(
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = await (
-            self.get_decoded_token_user_event_nomination_nomination_event(
                 response, token, nomination_event_judge
             )
         )
@@ -87,8 +83,6 @@ class NominationEventJudgeService:
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             await self.get_decoded_token_user_event_nomination_nomination_event(
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = await (
-            self.get_decoded_token_user_event_nomination_nomination_event(
                 response, token, nomination_event_judge
             )
         )
@@ -121,9 +115,8 @@ class NominationEventJudgeService:
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event_judge.event_id
         )
-
-        nomination_db = await (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+        nomination_db = (
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event_judge.nomination_id
             )
         )
