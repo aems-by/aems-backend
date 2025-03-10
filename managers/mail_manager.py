@@ -36,6 +36,7 @@ class MailManager:
             )
         await asyncio.gather(*tasks)
 
+        
     async def send_general_msg(
             self,
             sender: dict,
