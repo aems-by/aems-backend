@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from fastapi import Response as fastapiResponse
 from starlette import status
 from starlette.staticfiles import StaticFiles
+from starlette.responses import FileResponse, StreamingResponse
 
 from alembic import command
 from alembic.config import Config
@@ -118,70 +119,74 @@ async def main():
     return {"message": "hello world test"}
 
 
-# @app.middleware("http")
-# async def logging_middleware(request: Request, call_next):
-#     if "no_logging" in request.headers or settings.debug == "True":
-#         response = await call_next(request)
-#         return response
-#     with SessionLocal() as db:
-#         request_log: Request = Request(
-#             timestamp=str(time.time()),
-#             url=str(request.url),
-#             method=request.method,
-#             headers=str(request.headers.raw),
-#             query_params=str(request.query_params),
-#             path_params=str(Request.path_params),
-#             body=str(await request.body()),
-#         )
-#         db.add(request_log)
-#         db.commit()
+@app.middleware("http")
+async def logging_middleware(request: Request, call_next):
+    if "no_logging" in request.headers or settings.debug == "True":
+        response = await call_next(request)
+        return response
+    with SessionLocal() as db:
+        request_log: Request = Request(
+            timestamp=str(time.time()),
+            url=str(request.url),
+            method=request.method,
+            headers=str(request.headers.raw),
+            query_params=str(request.query_params),
+            path_params=str(Request.path_params),
+            body=str(await request.body()),
+        )
+        db.add(request_log)
+        db.commit()
 
-#         traceback_: str = ""
-#         try:
-#             response = await call_next(request)
-#         except Exception as exc:
-#             traceback_: str = "".join(
-#                 traceback.format_exception(type(exc), exc, exc.__traceback__)
-#             )
-#         finally:
-#             response_body = ""
-#             status_code = ""
-#             try:
-#                 response_body = [chunk async for chunk in response.body_iterator]
-#                 response.body_iterator = iterate_in_threadpool(iter(response_body))
-#                 response_body = response_body[0].decode()
-#                 status_code = str(response.status_code)
+        traceback_: str = ""
+        exception_message = ""
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            traceback_: str = "".join(
+                traceback.format_exception(type(exc), exc, exc.__traceback__)
+            )
+            exception_message = exc
+        finally:
+            response_body = ""
+            status_code = ""
+            try:
+                if not isinstance(response, StreamingResponse):
+                    response_body = [chunk async for chunk in response.body_iterator]
+                    response.body_iterator = iterate_in_threadpool(iter(response_body))
+                    response_body = response_body[0].decode()
+                    status_code = str(response.status_code)
 
-#             except Exception as e:
-#                 response_body = "no body (INTERNAL SERVER ERROR)"
-#                 status_code = "500"
-#             response_log: Response = Response(
-#                 timestamp=str(time.time()),
-#                 status=status_code,
-#                 body=response_body,
-#                 traceback=traceback_,
-#             )
-#             db.add(response_log)
-#             db.commit()
+            except Exception as e:
+                response_body = "no body (INTERNAL SERVER ERROR)"
+                status_code = "500"
+            response_log: Response = Response(
+                timestamp=str(time.time()),
+                status=status_code,
+                body=response_body,
+                traceback=traceback_,
+            )
+            db.add(response_log)
+            db.commit()
 
-#             request_log.response = response_log
-#             request_log.response_id = response_log.id
-#             request_log.filename = generate_request(request_log)
-#             db.add(request_log)
-#             db.commit()
+            request_log.response = response_log
+            request_log.response_id = response_log.id
+            request_log.filename = generate_request(request_log, exception_message)
+            db.add(request_log)
+            db.commit()
 
-#             if status_code == "500":
-#                 title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
-#                 request_id = f"request_id :: {str(request_log.id)}\n"
-#                 url = f"url :: {str(request_log.url)}\n"
-#                 method = f"method :: {str(request_log.method)}\n"
-#                 filename = f"filename :: {str(request_log.filename)}\n"
+            if status_code == "500":
+                title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
+                request_id = f"request_id :: {str(request_log.id)}\n"
+                url = f"url :: {str(request_log.url)}\n"
+                method = f"method :: {str(request_log.method)}\n"
+                filename = f"filename :: {str(request_log.filename)}\n"
 
-#                 with open(request_log.filename, "rb") as file:
-#                     await send_file_to_telegram(file, f"{title}{request_id}{url}{method}")
+                with open(request_log.filename, "rb") as file:
+                    await send_file_to_telegram(file, f"{title}{request_id}{url}{method}")
 
-#                 return fastapiResponse(content=json.dumps({"message": "error is logged"}))
-#             return response
+                return fastapiResponse(content=json.dumps({"message": "error is logged"}))
+
+            return response
 
 
 app.include_router(auth)
