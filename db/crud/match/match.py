@@ -301,13 +301,13 @@ async def __set_static_standings(db, match, start_standing, nomination_event_db)
     return result
 
 
-def __set_static_group_standings(db, match, start_standing, nomination_event_db):
+async def __set_static_group_standings(db, match, start_standing, nomination_event_db):
     winner, loser = __get_winner_loser(match)
     result = {}
     if winner:
         score = match.team1_score if winner.id == match.team1_id else match.team2_score
         result.update({
-            winner.id: team_mapper.to_get_team_with_score_and_points(
+            winner.id: await team_mapper.to_get_team_with_score_and_points(
                 db, winner, nomination_event_db, score, start_standing
             )
         })
@@ -315,7 +315,7 @@ def __set_static_group_standings(db, match, start_standing, nomination_event_db)
     if loser:
         score = match.team1_score if winner.id != match.team1_id else match.team2_score
         result.update({
-            loser.id: team_mapper.to_get_team_with_score_and_points(
+            loser.id: await team_mapper.to_get_team_with_score_and_points(
                 db, loser, nomination_event_db, score, start_standing + 1
             )
         })
@@ -502,11 +502,9 @@ async def get_group_results_db(db: AsyncSession, nomination_event_db: type(Nomin
                     standings[match.team1_id].points += 1
             elif match.team1:
                 if match.team2_id in standings:
-                    standings.update({
-                        match.team1_id: await team_mapper.to_get_team_with_score_and_points(
-                            db, match.team1, nomination_event_db, match.team1_score, current_place
-                        )
-                    })
+                    standings[match.team1_id] = await team_mapper.to_get_team_with_score_and_points(
+                        db, match.team1, nomination_event_db, match.team1_score, current_place
+                    )
                     standings[match.team1_id].points = 0
                     if match.team1_score > match.team2_score:
                         standings[match.team1_id].points += 3
@@ -515,7 +513,8 @@ async def get_group_results_db(db: AsyncSession, nomination_event_db: type(Nomin
                     standings[match.team1_id].standing = current_place
                     current_place += 1
                 else:
-                    standings.update(__set_static_group_standings(db, match, current_place, nomination_event_db))
+                    static_standings = await __set_static_group_standings(db, match, current_place, nomination_event_db)
+                    standings.update(static_standings)
                     standings[match.team1_id].points = 0
                     standings[match.team1_id].standing = current_place
                     current_place += 2
@@ -530,11 +529,9 @@ async def get_group_results_db(db: AsyncSession, nomination_event_db: type(Nomin
                 elif match.team2_score == match.team1_score:
                     standings[match.team2_id].points += 1
             elif match.team2:
-                standings.update({
-                    match.team2_id: await team_mapper.to_get_team_with_score_and_points(
-                        db, match.team2, nomination_event_db, match.team2_score, current_place
-                    )
-                })
+                standings[match.team2_id] = await team_mapper.to_get_team_with_score_and_points(
+                    db, match.team2, nomination_event_db, match.team2_score, current_place
+                )
                 standings[match.team2_id].points = 0
                 standings[match.team2_id].standing = current_place
                 if match.team2_score > match.team1_score:
@@ -549,4 +546,3 @@ async def get_group_results_db(db: AsyncSession, nomination_event_db: type(Nomin
         team.standing = index + 1
 
     return sorted_standings
-
