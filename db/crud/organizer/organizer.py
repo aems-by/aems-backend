@@ -20,6 +20,14 @@ def link_organizer_to_event_db(db: Session, event_id: int, organizer_id: int):
     link = EventOrganizer(event_id=event_id, organizer_id=organizer_id)
     db.add(link)
     db.commit()
+    db.refresh(link)
+
+
+def check_existing_entry(db: Session, event_id: int, organizer_id: int) -> bool:
+    existing_entry = db.query(EventOrganizer).filter_by(
+        event_id=event_id, organizer_id=organizer_id
+    ).first()
+    return existing_entry is not None
 
 
 def get_all_organizers_db(db: Session):
@@ -137,6 +145,8 @@ def get_organizer_by_name_db(
         .filter(Organizer.name == name)
         .first()
     )
+    if organizer_db:
+        db.refresh(organizer_db)
     return organizer_db
 
 
