@@ -1,4 +1,7 @@
 from typing import Annotated
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 
 from fastapi import APIRouter, Depends, Query, BackgroundTasks
