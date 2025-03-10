@@ -12,6 +12,8 @@ from managers.user import UserManager
 class EventsService:
 
     def __init__(self, db: AsyncSession):
+        self.__db = db
+
         self.__token_manager = TokenManager(db)
         self.__user_manager = UserManager(db)
         self.__event_manager = EventManager(db)
@@ -157,9 +159,10 @@ class EventsService:
         background_tasks: BackgroundTasks,
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
-        event_id = self.__event_manager.parse_event_id(event_id)
+
+        event_id = await self.__event_manager.parse_event_id(event_id)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        self.__event_manager.raise_exception_if_owner_wrong(
+        await self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
         await self.__event_manager.update_logo(event_db, logo, background_tasks)
@@ -174,9 +177,10 @@ class EventsService:
         background_tasks: BackgroundTasks,
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
-        event_id = self.__event_manager.parse_event_id(event_id)
+
+        event_id = await self.__event_manager.parse_event_id(event_id)
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        self.__event_manager.raise_exception_if_owner_wrong(
+        await self.__event_manager.raise_exception_if_owner_wrong(
             event_db, decoded_token.user_id
         )
         await self.__event_manager.update_rules(event_db, rules, background_tasks)
