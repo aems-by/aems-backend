@@ -36,6 +36,20 @@ class MailManager:
             )
         await asyncio.gather(*tasks)
 
+    async def send_general_message(
+        self,
+        sender: dict,
+        receivers: list[str],
+        subject: str,
+        body: str):
+        tasks = []
+        for receiver in receivers:
+            tasks.append(
+                self.send_mail(sender, receiver, subject, body)
+            )
+        await asyncio.gather(*tasks)
+
+
     async def send_mail(
         self,
         sender: dict,
