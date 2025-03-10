@@ -35,7 +35,7 @@ class ParticipantsService:
         self, response: Response, token: str, offset: int, limit: int
     ) -> list[ParticipantGetSchema]:
         decoded_token = await self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.list_by_owner(
+        return await self.__participant_manager.list_by_owner(
             offset, limit, decoded_token.user_id
         )
 
@@ -43,7 +43,7 @@ class ParticipantsService:
         self, response: Response, token: str, participant_id: int
     ) -> dict[str, str]:
         await self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.get_participant_stats(
+        return await self.__participant_manager.get_participant_stats(
             participant_id
         )
 
@@ -51,7 +51,7 @@ class ParticipantsService:
         self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> list[ParticipantGetSchema]:
         decoded_token = await self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.get_participant_by_name(
+        return await self.__participant_manager.get_participant_by_name(
             decoded_token.user_id, name, offset, limit
         )
     
@@ -62,7 +62,7 @@ class ParticipantsService:
             return []
 
         await self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.get_participants_in_system(
+        return await self.__participant_manager.get_participants_in_system(
             name, offset, limit
         )
 
@@ -73,7 +73,7 @@ class ParticipantsService:
             return []
 
         await self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.get_participants_in_team(
+        return await self.__participant_manager.get_participants_in_team(
             team_id, name, offset, limit
         )
 
@@ -105,11 +105,11 @@ class ParticipantsService:
         )
         participant_schema = participant_mapper.str_to_schema(participant_data, ParticipantUpdateSchema)
 
-        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             participant_schema.id
         )
 
-        existing_participant_db = get_participant_by_email_db(
+        existing_participant_db = await get_participant_by_email_db(
             self.__db, participant_schema.email
         )
         self.__participant_manager.raise_exception_if_email_taken(
@@ -124,11 +124,11 @@ class ParticipantsService:
         )
         return {"message": self.__participant_updated_message}
 
-    def email_verification(self, verification_token: str):
+    async def email_verification(self, verification_token: str):
         
-        participant_id, token_id = self.__verification_token_manager.validate_verification_token(verification_token)
+        participant_id, token_id = await self.__verification_token_manager.validate_verification_token(verification_token)
 
-        self.__participant_manager.verify_email(
+        await self.__participant_manager.verify_email(
             participant_id
         )
 
@@ -137,7 +137,7 @@ class ParticipantsService:
     
     async def get_is_verified(self, response: Response, token: str, participant_id: int):
         await self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.get_is_verified(participant_id)
+        return await self.__participant_manager.get_is_verified(participant_id)
     
     async def check_email(self, email: str):
         return await self.__participant_manager.check_email(email)

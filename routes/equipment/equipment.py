@@ -1,5 +1,5 @@
 from fastapi import Depends, APIRouter
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.schemas.equipment.equipment_update import EquipmentUpdateSchema
 from dependencies.dependencies import get_db
@@ -14,7 +14,7 @@ equipment = APIRouter(
 @equipment.patch(URLs.equipment_update.value)
 async def update_equipment(
     equipment_data: EquipmentUpdateSchema,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = EquipmentService(db)
-    return service.update(equipment_data)
+    return await service.update(equipment_data)

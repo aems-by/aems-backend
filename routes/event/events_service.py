@@ -12,8 +12,6 @@ from managers.user import UserManager
 class EventsService:
 
     def __init__(self, db: AsyncSession):
-        self.__db = db
-
         self.__token_manager = TokenManager(db)
         self.__user_manager = UserManager(db)
         self.__event_manager = EventManager(db)

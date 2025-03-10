@@ -19,9 +19,6 @@ from utils.validation_util import Validator
 
 class NominationEventJudgeService:
     __db: AsyncSession
-      
-    def __init__(self, db: AsyncSession):
-        self.__db = db
 
     def __init__(self, db: AsyncSession):
         self.__token_manager = TokenManager(db)
@@ -31,7 +28,6 @@ class NominationEventJudgeService:
         self.__nomination_event_manager = NominationEventManager(db)
         self.__user_manager = UserManager(db)
         self.__nomination_event_judge_manager = NominationEventJudgeManager(db)
-        self.__validator = Validator(db)
 
         self.__judge_appended_message = "judge appended"
         self.__judge_deleted_message = "judge deleted"
@@ -115,14 +111,14 @@ class NominationEventJudgeService:
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             nomination_event_judge.event_id
         )
-        
         nomination_db = (
             await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event_judge.nomination_id
             )
         )
-        nomination_event_db = await (
-            self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+        nomination_event_db = (
+            await self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
+
                 nomination_db, event_db, nomination_event_judge.nomination_event_type
             )
         )

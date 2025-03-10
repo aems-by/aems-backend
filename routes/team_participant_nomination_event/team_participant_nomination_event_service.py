@@ -107,7 +107,7 @@ class TeamParticipantNominationEventService:
             decoded_token.user_id
         )
 
-        self.__team_participant_nomination_event_manager.validate_received_schema(
+        await self.__team_participant_nomination_event_manager.validate_received_schema(
             team_participant_nomination_event, nomination_event_db, user_db
         )
 
@@ -141,7 +141,7 @@ class TeamParticipantNominationEventService:
             nomination_event_db
         )
 
-        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.participant_id
         )
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
@@ -198,7 +198,7 @@ class TeamParticipantNominationEventService:
             )
         )
 
-        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant.participant_id
         )
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
