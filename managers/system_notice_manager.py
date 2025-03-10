@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, BackgroundTasks
 from managers.reset_token_manager import ResetTokenManager
 from starlette import status
 from starlette.responses import Response
@@ -100,7 +100,7 @@ class SystemNoticeManager:
             settings.mail_system_sender, user_email, feedback_manager.subject, body
         )
     
-    async def send_general_message(self,  message_text: str):
+    async def send_general_message(self,  message_text: str, background_tasks: BackgroundTasks):
         feedback_manager = FeedbackManager()
         mail_manager = MailManager()
         user_manager = UserManager(self.__db)
@@ -110,7 +110,7 @@ class SystemNoticeManager:
         
         
         await mail_manager.send_general_msg(
-            settings.mail_system_sender, receivers, feedback_manager.subject, body
+            settings.mail_system_sender, receivers, feedback_manager.subject, body, background_tasks
         )
         
     async def __send_token(self, user_email: str, token: str):
