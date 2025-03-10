@@ -1,4 +1,13 @@
-from fastapi import HTTPException
+import datetime
+from multiprocessing import Event
+from db.models.certifiacte import Certificate
+from db.models.nomination import Nomination
+from db.models.participant import Participant
+from db.schemas.certificate.get_certificate_info import GetCertificateInfoSchema
+from fastapi import HTTPException, BackgroundTasks
+from managers.certificate_manager import CertificateManager
+from managers.file_manager import FileManager
+from managers.participant import ParticipantManager
 from managers.reset_token_manager import ResetTokenManager
 from starlette import status
 from starlette.responses import Response
@@ -20,6 +29,7 @@ class SystemNoticeManager:
         self.__db = db
 
         self.__judges_not_found = "judges not found"
+        self.__certificates_sent = "started certificate sending proccess"
 
     async def send_user_registration_notice(self, user_email: str):
         user_manager = UserManager(self.__db)
@@ -106,13 +116,29 @@ class SystemNoticeManager:
         user_manager = UserManager(self.__db)
 
         body = await feedback_manager.form_general_message(message_text)
-        receivers = await user_manager.get_user_emails()
-        
-        
-        await mail_manager.send_general_msg(
+        receivers = user_manager.get_user_emails()
+
+        await mail_manager.send_general_message(
             settings.mail_system_sender, receivers, feedback_manager.subject, body
         )
         
+    async def send_certificates(self, event_db: type(Event), nomination_db: type(Nomination), background_tasks: BackgroundTasks):
+        certificate_manager = CertificateManager(self.__db)
+        participant_manager = ParticipantManager(self.__db)
+        file_manager = FileManager()
+        
+        certificates_info = certificate_manager.get_all_certificates_from_event_nomination(event_db.name, nomination_db.name)
+        for certificate in certificates_info:
+            participant_db = participant_manager.get_by_id_or_raise_if_not_found(certificate.participant_id)
+            if not participant_db.is_verified:
+                continue
+
+            file_path = f"certificate_{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S.%f')}.pdf"
+            background_tasks.add_task(self.__process_certificate_pdf, file_path, certificate, participant_db.email)
+            file_manager.delete_file(file_path, background_tasks)
+        
+        return {"message": self.__certificates_sent}
+      
     async def __send_token(self, user_email: str, token: str):
         feedback_manager = FeedbackManager()
         body = feedback_manager.form_user_registration_notice(user_email, token)
@@ -123,7 +149,7 @@ class SystemNoticeManager:
         await self.__send_mail(user_email, feedback_manager.subject, body, guide_file)
 
     async def __send_mail(
-        self, user_email: str, subject: str, body: str, file: LocalFile = None
+        self, user_email: str, subject: str, body: str, file: LocalFile | bytes = None
     ):
         mail_manager = MailManager()
         await mail_manager.send_mail(
@@ -133,3 +159,14 @@ class SystemNoticeManager:
     async def __generate_token(self, user_email: str) -> str:
         token_manager = ResetTokenManager(self.__db)
         return await token_manager.create_reset_token(user_email)
+
+    async def __process_certificate_pdf(self, file_path: str, certificate: GetCertificateInfoSchema, participant_email: str):
+        feedback_manager = FeedbackManager()
+        feedback_manager.create_certificate_pdf(file_path, certificate)
+
+        certificate = LocalFile(file_path)
+        await certificate.open()
+
+        await self.__send_mail(
+            participant_email, feedback_manager.subject, "", certificate
+        )

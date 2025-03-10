@@ -14,11 +14,13 @@ from db.models.criteria_judge import CriteriaJudge
 from db.models.criteria_team import CriteriaTeam
 from db.models.criteria import Criteria
 from db.models.equipment import Equipment
+from db.models.organizer import Organizer
 from db.models.event import Event
 from db.models.group_team import GroupTeam
 from db.models.group import Group
 from db.models.match import Match
 from db.models.nomination_event import NominationEvent
+from db.models.event_organizer import EventOrganizer
 from db.models.nomination import Nomination
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.participant import Participant
@@ -37,7 +39,8 @@ from db.models.token import Token
 from db.models.user import User
 from db.models.requests import Request
 from db.models.responses import Response
-
+from db.models.certifiacte import Certificate
+from db.models.certificate_organizers import CertificateOrganizer
 
 from db.models.reset_token import ResetToken
 from db.models.verification_token import VerificationToken

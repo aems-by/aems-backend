@@ -1,5 +1,13 @@
+from tokenize import Token
+from db.models.event import Event
+from db.models.nomination import Nomination
+from managers.event import EventManager
+from managers.nomination import NominationManager
+from managers.token import TokenManager
 from starlette.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from fastapi import BackgroundTasks
 
 from managers.participant import ParticipantManager
 from managers.reset_token_manager import ResetTokenManager
@@ -62,6 +70,23 @@ class SystemNoticeService:
         tasks = [self.send_participant_registration_notice(email, full_name) for email, full_name in data]
         asyncio.gather(*tasks)
 
+    async def send_certificates(
+        self, token: str, response: Response, event_id: int, nomination_id: int, background_tasks: BackgroundTasks
+    ):
+        token_manager = TokenManager(self.__db)
+        event_manager = EventManager(self.__db)
+        nomination_manager = NominationManager(self.__db)
+
+        decoded_token = token_manager.decode_token(token, response)
+        event_db = event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        nomination_db = nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+
+        return await self.__system_notice_manager.send_certificates(
+            event_db, nomination_db, background_tasks
+        )
+
     async def send_general_mail(self, message_text: str):
         await self.__system_notice_manager.send_general_message(message_text)
         return {"message": self.__confirmation_message}
+
