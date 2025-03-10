@@ -1,7 +1,8 @@
 from typing import cast
 
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
-from sqlalchemy import ColumnElement, and_
+from sqlalchemy import and_, select
 from db.models.match import Match
 from db.models.nomination_event import NominationEvent
 from db.models.team import Team
@@ -17,16 +18,15 @@ from db.schemas.team.team_get import TeamGetSchema
 from utils.mappers import team_mapper
 
 
-def get_match_by_id(db: Session, match_id: int):
-    match_db = (
-        db.query(Match)
+async def get_match_by_id(db: AsyncSession, match_id: int):
+    match_db = await db.execute(
+        select(Match)
         .filter(cast("ColumnElement[bool]", Match.id == match_id))
-        .first()
     )
-    return match_db
+    return match_db.scalars().first()
 
 
-def get_group_matches_db(nomination_event_db: type(NominationEvent)):
+async def get_group_matches_db(nomination_event_db: type(NominationEvent)):
     groups = [
         GroupMatchesSchema(
             group_id=group_db.id,
@@ -106,8 +106,8 @@ def set_swiss_match_result_db(
     db.commit()
 
 
-def set_group_match_result_db(
-    db: Session,
+async def set_group_match_result_db(
+    db: AsyncSession,
     judge_db: type(User),
     match_db: type(Match),
     data: SetGroupMatchResultSchema,
@@ -126,11 +126,11 @@ def set_group_match_result_db(
             match_db.winner = None
 
     db.add(match_db)
-    db.commit()
+    await db.commit()
 
 
 # покинь надежду всяк судя входящий ибо я писала это в 2 ночи
-def get_playoff_results_db(db: Session, nomination_event_db: type(NominationEvent)):
+async def get_playoff_results_db(db: AsyncSession, nomination_event_db: NominationEvent):
     standings = {}
     current_place = 1
 
@@ -139,29 +139,26 @@ def get_playoff_results_db(db: Session, nomination_event_db: type(NominationEven
             standings[match.team1_id].score += match.team1_score
         elif match.team1:
             if match.team2_id in standings:
-                standings.update({
-                    match.team1_id: team_mapper.to_get_team_with_score(
-                        db, match.team1, nomination_event_db, match.team1_score, current_place
-                    )
-                })
+                standings[match.team1_id] = await team_mapper.to_get_team_with_score(
+                    db, match.team1, nomination_event_db, match.team1_score, current_place
+                )
                 current_place += 1
             else:
-                standings.update(__set_static_standings(db, match, current_place, nomination_event_db))
+                standings.update(await __set_static_standings(db, match, current_place, nomination_event_db))
                 current_place += 2
                 continue
 
         if match.team2_id in standings:
             standings[match.team2_id].score += match.team2_score
         elif match.team2:
-            standings.update({
-                match.team2_id: team_mapper.to_get_team_with_score(
-                    db, match.team2, nomination_event_db, match.team2_score, current_place
-                )
-            })
+            standings[match.team2_id] = await team_mapper.to_get_team_with_score(
+                db, match.team2, nomination_event_db, match.team2_score, current_place
+            )
             current_place += 1
 
     sorted_standings = list(standings.values())
     sorted_standings[5:] = sorted(sorted_standings[5:], key=lambda x: x.score, reverse=True)
+
     return sorted_standings
 
 
@@ -271,13 +268,14 @@ def __get_winner_loser(match):
     return match.winner, match.team1 if match.winner_id != match.team1_id else match.team2
 
 
-def __set_static_standings(db, match, start_standing, nomination_event_db):
+async def __set_static_standings(db, match, start_standing, nomination_event_db):
     winner, loser = __get_winner_loser(match)
+
     result = {}
     if winner:
         score = match.team1_score if winner.id == match.team1_id else match.team2_score
         result.update({
-            winner.id: team_mapper.to_get_team_with_score(
+            winner.id: await team_mapper.to_get_team_with_score(
                 db, winner, nomination_event_db, score, start_standing
             )
         })
@@ -285,7 +283,7 @@ def __set_static_standings(db, match, start_standing, nomination_event_db):
     if loser:
         score = match.team1_score if winner.id != match.team1_id else match.team2_score
         result.update({
-            loser.id: team_mapper.to_get_team_with_score(
+            loser.id: await team_mapper.to_get_team_with_score(
                 db, loser, nomination_event_db, score, start_standing + 1
             )
         })
@@ -314,56 +312,50 @@ def __set_static_group_standings(db, match, start_standing, nomination_event_db)
 
     return result
 
-def get_third_place_match(db: Session, bracket_id: int):
-    match1_db, match2_db = (
-        db.query(Match)
-        .filter(
-            and_(Match.next_bracket_match_id == None, Match.bracket_id == bracket_id)
-        )
-        .all()
-    )
 
-    next_matches_ids = set(
-        x[0]
-        for x in list(
-            filter(
-                lambda x: x[0] is not None,
-                db.query(Match)
-                .filter(Match.bracket_id == bracket_id)
-                .with_entities(Match.next_bracket_match_id)
-                .all(),
-            )
-        )
+async def get_third_place_match(db: AsyncSession, bracket_id: int):
+    result = await db.execute(
+        select(Match)
+        .filter(and_(Match.next_bracket_match_id == None, Match.bracket_id == bracket_id))
     )
+    matches = result.scalars().all()
+    match1_db, match2_db = matches
+
+    result = await db.execute(
+        select(Match.next_bracket_match_id)
+        .filter(Match.bracket_id == bracket_id)
+        .filter(Match.next_bracket_match_id.isnot(None))
+    )
+    next_matches_ids = {x[0] for x in result.all()}
+
     third_place_match = match1_db if match1_db.id not in next_matches_ids else match2_db
     final_match = match1_db if match1_db.id in next_matches_ids else match2_db
 
     return third_place_match, final_match
 
 
-def get_semifinal_matches(db: Session, final_match_id: int, bracket_id: int):
-    semifinal_matches = (
-        db.query(Match)
+async def get_semifinal_matches(db: AsyncSession, final_match_id: int, bracket_id: int):
+    semifinal_matches = await db.execute(
+        select(Match)
         .filter(
             and_(
                 Match.bracket_id == bracket_id,
                 Match.next_bracket_match_id == final_match_id,
             )
         )
-        .all()
     )
-    return semifinal_matches
+    return semifinal_matches.scalars().all()
 
 
-def set_bracket_match_result_db(
-    db: Session, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
+async def set_bracket_match_result_db(
+    db: AsyncSession, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
 ):
     if match_db.winner == winner_team_db:
         return
 
     bracket_id = match_db.bracket_id
-    third_place_match_db, final_match_db = get_third_place_match(db, bracket_id)
-    semifinal_matches = get_semifinal_matches(db, final_match_db.id, bracket_id)
+    third_place_match_db, final_match_db = await get_third_place_match(db, bracket_id)
+    semifinal_matches = await get_semifinal_matches(db, final_match_db.id, bracket_id)
 
     judgeed_match_db = match_db
 
@@ -383,7 +375,7 @@ def set_bracket_match_result_db(
 
     match_db = match_db.next_bracket_match
     if match_db is None:
-        db.commit()
+        await db.commit()
         return
 
     if match_db.team1 == defeated_team or match_db.team1 is None:
@@ -433,7 +425,7 @@ def set_bracket_match_result_db(
             )
 
     db.add(third_place_match_db)
-    db.commit()
+    await db.commit()
 
 
 def is_match_related_to_nomination_event_db(
@@ -465,7 +457,7 @@ def is_prev_match_was_judged_db(
     return True
 
 
-def set_zero_score_db(db: Session, matches_db: list[type(Match)]):
+async def set_zero_score_db(db: AsyncSession, matches_db: list[type(Match)]):
     for match_db in matches_db:
         match_db.team1_score = 0
         match_db.team2_score = 0
@@ -481,7 +473,7 @@ def set_zero_score_db(db: Session, matches_db: list[type(Match)]):
 
         db.add(match_db)
 
-    db.commit()
+    await db.commit()
 
 
 def get_group_results_db(db: Session, nomination_event_db: type(NominationEvent)):

@@ -122,7 +122,7 @@ async def finish_group_stage_db(db: AsyncSession, nomination_event_db: type(Nomi
     nomination_event_db.tournament_started = True
     nomination_event_db.group_stage_finished = True
 
-    nomination_event_db.group_stage_finished_datetime = datetime.now(timezone.utc)
+    nomination_event_db.group_stage_finished_datetime = datetime.now(timezone.utc).replace(tzinfo=None)
 
     db.add(nomination_event_db)
     await db.commit()
@@ -235,9 +235,13 @@ async def start_play_off_tournament_db(
     db.add(match_db)
     db.add(bracket_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
-    set_zero_score_db(db, empty_matches)
+    await db.refresh(nomination_event_db)
+    await db.refresh(bracket_db)
+    await db.refresh(match_db)
+
+    await set_zero_score_db(db, empty_matches)
 
 
 def start_swiss_stage_db(

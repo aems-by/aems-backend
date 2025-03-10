@@ -232,8 +232,7 @@ async def get_nomination_event_db(
     type_: NominationEventType,
 ) -> type(NominationEvent) | None:
     result = (select(NominationEvent)
-              .options(joinedload(NominationEvent.judges))
-              .filter(
+                .filter(
                   and_(
                       NominationEvent.event_id == event_db.id,
                       NominationEvent.nomination_id == nomination_db.id,

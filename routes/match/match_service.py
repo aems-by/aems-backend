@@ -82,7 +82,7 @@ class MatchService:
                 response, token, specific_nomination_event.to_nomination_event_schema()
             )
         )
-        self.__set_group_match_result(data, nomination_event_db, user_db)
+        await self.__set_group_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
     async def set_group_match_result_in_bulk(
@@ -90,14 +90,14 @@ class MatchService:
     ):
         specific_nomination_event = self.__tournament_manger.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(data[0].nomination_event)
 
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response, token, specific_nomination_event.to_nomination_event_schema()
-            )
-        )
-
         for group_match in data:
-            self.__set_group_match_result(group_match, nomination_event_db, user_db)
+            decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
+                await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+                    response, token, specific_nomination_event.to_nomination_event_schema()
+                )
+            )
+
+            await self.__set_group_match_result(group_match, nomination_event_db, user_db)
 
         return {"message": self.__match_result_set_message}
 
@@ -109,20 +109,20 @@ class MatchService:
                 response, token, data.nomination_event.to_nomination_event_schema()
             )
         )
-        self.__set_bracket_match_result(data, nomination_event_db, user_db)
+        await self.__set_bracket_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
     async def set_bracket_match_result_in_bulk(
         self, response: Response, token: str, data: list[SetBracketMatchResultSchema]
     ):
-        decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
-                response, token, data[0].nomination_event.to_nomination_event_schema()
-            )
-        )
-
         for bracket_match in data:
-            self.__set_bracket_match_result(bracket_match, nomination_event_db, user_db)
+            decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
+                await self.__retriever.get_decoded_token_user_nomination_event_nomination_event(
+                    response, token, data[0].nomination_event.to_nomination_event_schema()
+                )
+            )
+
+            await self.__set_bracket_match_result(bracket_match, nomination_event_db, user_db)
 
         return {"message": self.__match_result_set_message}
 
@@ -143,7 +143,7 @@ class MatchService:
                 nomination_db, event_db, nomination_event.type
             )
         )
-        return self.__match_manager.get_group_matches(nomination_event_db)
+        return await self.__match_manager.get_group_matches(nomination_event_db)
 
     async def get_bracket_matches(
         self,
@@ -200,9 +200,10 @@ class MatchService:
     async def get_playoff_results(self, nomination_event: OlympicNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
         retriever = Retriever(self.__db)
-        nomination_event_db = await retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+        nomination_event_data = await retriever.get_event_nomination_nomination_event(nomination_event_schema)
+        nomination_event_db = nomination_event_data[2]
 
-        return self.__match_manager.get_playoff_results(nomination_event_db)
+        return await self.__match_manager.get_playoff_results(nomination_event_db)
 
     async def get_swiss_results(self, nomination_event: SwissNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
@@ -218,13 +219,13 @@ class MatchService:
 
         return self.__match_manager.get_group_results(nomination_event_db)
 
-    def __set_swiss_match_result(
+    async def __set_swiss_match_result(
         self,
         data: SetSwissMatchResultSchema,
         nomination_event_db: NominationEvent,
         user_db: User,
     ):
-        match_db = self.__match_manager.get_group_match_or_raise_if_not_found(
+        match_db = await self.__match_manager.get_group_match_or_raise_if_not_found(
             data.match_id
         )
         self.__match_manager.raise_exception_if_match_not_related_to_nomination_event(
@@ -401,13 +402,13 @@ class MatchService:
                 return True
         return False
 
-    def __set_group_match_result(
+    async def __set_group_match_result(
         self,
         data: SetGroupMatchResultSchema,
         nomination_event_db: NominationEvent,
         user_db: User,
     ):
-        match_db = self.__match_manager.get_group_match_or_raise_if_not_found(
+        match_db = await self.__match_manager.get_group_match_or_raise_if_not_found(
             data.match_id
         )
         self.__match_manager.raise_exception_if_match_not_related_to_nomination_event(
@@ -419,20 +420,20 @@ class MatchService:
             nomination_event_db, time_since_finish
         )
 
-        self.__match_manager.set_group_match_result(user_db, match_db, data, nomination_event_db.type)
+        await self.__match_manager.set_group_match_result(user_db, match_db, data, nomination_event_db.type)
 
-    def __set_bracket_match_result(
+    async def __set_bracket_match_result(
         self,
         data: SetBracketMatchResultSchema,
         nomination_event_db: NominationEvent,
         user_db: User,
     ):
-        match_db = self.__match_manager.get_group_match_or_raise_if_not_found(
+        match_db = await self.__match_manager.get_group_match_or_raise_if_not_found(
             data.match_id
         )
 
         winner_id = match_db.team1_id if data.team1_score >= data.team2_score else match_db.team2_id
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(winner_id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(winner_id)
 
         self.__match_manager.raise_exception_if_match_not_related_to_nomination_event(
             nomination_event_db, match_db
@@ -450,4 +451,4 @@ class MatchService:
         self.__match_manager.raise_exception_if_prev_match_was_not_judged(
             nomination_event_db, match_db
         )
-        self.__match_manager.set_bracket_match_result(user_db, match_db, team_db, data.team1_score, data.team2_score)
+        await self.__match_manager.set_bracket_match_result(user_db, match_db, team_db, data.team1_score, data.team2_score)

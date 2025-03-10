@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.match.match import (
@@ -26,9 +26,9 @@ from db.schemas.nomination_event.nomination_event_type import NominationEventTyp
 
 
 class MatchManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__match_not_related_to_group_error = "match not related to group"
@@ -38,8 +38,8 @@ class MatchManager:
         self.__play_off_matches_cannot_result_draw = "play off match cannot be draw"
         self.__prev_matches_not_finished = "prev matches not finished"
 
-    def get_group_match_or_raise_if_not_found(self, match_id: int) -> type(Match):
-        match_db = get_match_by_id(self.__db, match_id)
+    async def get_group_match_or_raise_if_not_found(self, match_id: int) -> type(Match):
+        match_db = await get_match_by_id(self.__db, match_id)
         if not match_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -47,8 +47,8 @@ class MatchManager:
             )
         return match_db
 
-    def get_group_matches(self, nomination_event_db: type(NominationEvent)):
-        data = get_group_matches_db(nomination_event_db)
+    async def get_group_matches(self, nomination_event_db: type(NominationEvent)):
+        data = await get_group_matches_db(nomination_event_db)
         return data
 
     def get_bracket_matches(self, nomination_event_db: type(NominationEvent)):
@@ -66,22 +66,22 @@ class MatchManager:
     def save_swiss_round(self, next_round_matches, valid_pairs, bye_team_id, has_bye):
         save_swiss_round_to_db(self.__db, next_round_matches, valid_pairs, bye_team_id, has_bye)
 
-    def set_group_match_result(
+    async def set_group_match_result(
         self,
         judge_db: type(User),
         match_db: type(Match),
         data: SetGroupMatchResultSchema,
         type: NominationEventType,
     ):
-        set_group_match_result_db(self.__db, judge_db, match_db, data, type)
+        await set_group_match_result_db(self.__db, judge_db, match_db, data, type)
 
-    def set_bracket_match_result(
+    async def set_bracket_match_result(
         self, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
     ):
-        set_bracket_match_result_db(self.__db, judge_db, match_db, winner_team_db, team1_score, team2_score)
+        await set_bracket_match_result_db(self.__db, judge_db, match_db, winner_team_db, team1_score, team2_score)
 
-    def get_playoff_results(self, nomination_event_db: type(NominationEvent)):
-        return get_playoff_results_db(self.__db, nomination_event_db)
+    async def get_playoff_results(self, nomination_event_db: type(NominationEvent)):
+        return await get_playoff_results_db(self.__db, nomination_event_db)
 
     def get_swiss_results(self, nomination_event_db: type(NominationEvent)):
         return get_swiss_results_db(self.__db, nomination_event_db)
