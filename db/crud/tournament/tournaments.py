@@ -138,14 +138,14 @@ async def finish_play_off_stage_db(db: AsyncSession, nomination_event_db: type(N
     await db.commit()
 
 
-def finish_swiss_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
+async def finish_swiss_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
     nomination_event_db.tournament_started = True
     nomination_event_db.group_stage_finished = True
 
-    nomination_event_db.group_stage_finished_datetime = datetime.now(timezone.utc)
+    nomination_event_db.group_stage_finished_datetime = datetime.now(timezone.utc).replace(tzinfo=None)
 
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 async def start_play_off_tournament_db(
@@ -244,7 +244,7 @@ async def start_play_off_tournament_db(
     await set_zero_score_db(db, empty_matches)
 
 
-def start_swiss_stage_db(
+async def start_swiss_stage_db(
     db: AsyncSession, nomination_event_db: type(NominationEvent), rounds_count: int
 ):
     nomination_event_db.tournament_started = True
@@ -252,7 +252,8 @@ def start_swiss_stage_db(
         team_participant_db.team_id
         for team_participant_db in nomination_event_db.team_participants
     )
-    teams_db = db.query(Team).filter(Team.id.in_(team_ids)).all()
+    result = await db.execute(select(Team).filter(Team.id.in_(team_ids)))
+    teams_db: list[Team] = list(result.scalars().all())
 
     swiss_group = Group()
     swiss_group.teams.extend(teams_db)
@@ -299,4 +300,4 @@ def start_swiss_stage_db(
     nomination_event_db.groups.append(swiss_group)
     db.add(swiss_group)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()

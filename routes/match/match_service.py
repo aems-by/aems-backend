@@ -56,7 +56,7 @@ class MatchService:
                 response, token, data.nomination_event.to_nomination_event_schema()
             )
         )
-        self.__set_swiss_match_result(data, nomination_event_db, user_db)
+        await self.__set_swiss_match_result(data, nomination_event_db, user_db)
         return {"message": self.__match_result_set_message}
 
     async def set_swiss_match_result_in_bulk(
@@ -69,7 +69,8 @@ class MatchService:
         )
 
         for group_match in data:
-            self.__set_swiss_match_result(group_match, nomination_event_db, user_db)
+            await self.__db.refresh(nomination_event_db)
+            await self.__set_swiss_match_result(group_match, nomination_event_db, user_db)
 
         return {"message": self.__match_result_set_message}
 
@@ -186,7 +187,7 @@ class MatchService:
                 nomination_db, event_db, NominationEventType.swiss
             )
         )
-        return self.__match_manager.get_group_matches(nomination_event_db)
+        return await self.__match_manager.get_group_matches(nomination_event_db)
 
     async def get_tournament_status(self, nomination_event: OlympicNominationEventSchema):
         nomination_db = await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_event.nomination_id)
@@ -208,16 +209,18 @@ class MatchService:
     async def get_swiss_results(self, nomination_event: SwissNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
         retriever = Retriever(self.__db)
-        nomination_event_db = await retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+        nomination_event_data = await retriever.get_event_nomination_nomination_event(nomination_event_schema)
+        nomination_event_db = nomination_event_data[2]
 
-        return self.__match_manager.get_swiss_results(nomination_event_db)
+        return await self.__match_manager.get_swiss_results(nomination_event_db)
 
     async def get_group_results(self, nomination_event: GroupNominationEventSchema):
         nomination_event_schema = nomination_event.to_nomination_event_schema()
         retriever = Retriever(self.__db)
-        nomination_event_db = await retriever.get_event_nomination_nomination_event(nomination_event_schema)[2]
+        nomination_event_data = await retriever.get_event_nomination_nomination_event(nomination_event_schema)
+        nomination_event_db = nomination_event_data[2]
 
-        return self.__match_manager.get_group_results(nomination_event_db)
+        return await self.__match_manager.get_group_results(nomination_event_db)
 
     async def __set_swiss_match_result(
         self,
@@ -237,11 +240,11 @@ class MatchService:
             nomination_event_db, time_since_finish
         )
 
-        self.__match_manager.set_swiss_match_result(user_db, match_db, data)
+        await self.__match_manager.set_swiss_match_result(user_db, match_db, data)
+        await self.__db.refresh(nomination_event_db)
+        await self.__check_and_update_round(nomination_event_db)
 
-        self.__check_and_update_round(nomination_event_db)
-
-    def __check_and_update_round(self, nomination_event_db: NominationEvent):
+    async def __check_and_update_round(self, nomination_event_db: NominationEvent):
         swiss_group = nomination_event_db.groups[0]
         swiss_group.matches = sorted(swiss_group.matches, key=lambda match: match.id)
 
@@ -258,11 +261,11 @@ class MatchService:
         current_round = (completed_matches - 1) // matches_per_round + 1 if completed_matches > 0 else 0
 
         if completed_matches > 0 and completed_matches % matches_per_round == 0 and current_round < total_rounds:
-            self.__update_next_round(swiss_group, current_round, matches_per_round)
+            await self.__update_next_round(swiss_group, current_round, matches_per_round)
         if completed_matches == len(all_matches) and completed_matches > 0:
             pass
 
-    def __update_next_round(self, swiss_group, current_round: int, matches_per_round: int):
+    async def __update_next_round(self, swiss_group, current_round: int, matches_per_round: int):
         standings = self.__calculate_standings(swiss_group, current_round, matches_per_round)
 
         next_round_start = current_round * matches_per_round
@@ -287,7 +290,7 @@ class MatchService:
         if len(next_round_matches) < expected_pairs + (1 if has_bye else 0):
             return
 
-        self.__match_manager.save_swiss_round(next_round_matches, valid_pairs, bye_team_id, has_bye)
+        await self.__match_manager.save_swiss_round(next_round_matches, valid_pairs, bye_team_id, has_bye)
 
     def __select_bye_team(self, swiss_group, standings: dict, current_round: int, matches_per_round: int) -> int:
         sorted_teams = sorted(standings.items(), key=lambda x: x[1])

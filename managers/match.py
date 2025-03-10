@@ -55,16 +55,16 @@ class MatchManager:
         data = get_bracket_matches_db(nomination_event_db)
         return data
 
-    def set_swiss_match_result(
+    async def set_swiss_match_result(
         self,
         judge_db: type(User),
         match_db: type(Match),
         data: SetSwissMatchResultSchema,
     ):
-        set_swiss_match_result_db(self.__db, judge_db, match_db, data)
+        await set_swiss_match_result_db(self.__db, judge_db, match_db, data)
 
-    def save_swiss_round(self, next_round_matches, valid_pairs, bye_team_id, has_bye):
-        save_swiss_round_to_db(self.__db, next_round_matches, valid_pairs, bye_team_id, has_bye)
+    async def save_swiss_round(self, next_round_matches, valid_pairs, bye_team_id, has_bye):
+        await save_swiss_round_to_db(self.__db, next_round_matches, valid_pairs, bye_team_id, has_bye)
 
     async def set_group_match_result(
         self,
@@ -83,11 +83,11 @@ class MatchManager:
     async def get_playoff_results(self, nomination_event_db: type(NominationEvent)):
         return await get_playoff_results_db(self.__db, nomination_event_db)
 
-    def get_swiss_results(self, nomination_event_db: type(NominationEvent)):
-        return get_swiss_results_db(self.__db, nomination_event_db)
+    async def get_swiss_results(self, nomination_event_db: type(NominationEvent)):
+        return await get_swiss_results_db(self.__db, nomination_event_db)
 
-    def get_group_results(self, nomination_event_db: type(NominationEvent)):
-        return get_group_results_db(self.__db, nomination_event_db)
+    async def get_group_results(self, nomination_event_db: type(NominationEvent)):
+        return await get_group_results_db(self.__db, nomination_event_db)
 
     def raise_exception_if_match_not_related_to_nomination_event(
         self, nomination_event_db: type(NominationEvent), match_db: type(Match)

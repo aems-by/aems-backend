@@ -286,7 +286,7 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__tournament_manager.start_swiss_stage(nomination_event_db, rounds_count)
+        await self.__tournament_manager.start_swiss_stage(nomination_event_db, rounds_count)
         return {"message": self.__swiss_tournament_started}
 
     async def finish_swiss_stage(
@@ -309,5 +309,5 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_group_stage_finished(
             nomination_event_db
         )
-        self.__tournament_manager.finish_swiss_stage(nomination_event_db)
+        await self.__tournament_manager.finish_swiss_stage(nomination_event_db)
         return {"message": self.__swiss_stage_finished_message}

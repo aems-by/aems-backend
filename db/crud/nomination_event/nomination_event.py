@@ -443,6 +443,7 @@ async def close_registration_nomination_event_db(
     nomination_event_db.registration_finished = True
     db.add(nomination_event_db)
     await db.commit()
+    await db.refresh(nomination_event_db)
 
 
 def open_registration_nomination_event_db(
