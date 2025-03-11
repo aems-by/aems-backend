@@ -86,7 +86,7 @@ async def create_nomination(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     service = NominationsService(db)
-    return service.create(response, token, nomination_data)
+    return await service.create(response, token, nomination_data)
 
 
 @nominations.put(URLs.nomination.value)

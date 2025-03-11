@@ -110,16 +110,17 @@ class SystemNoticeManager:
             settings.mail_system_sender, user_email, feedback_manager.subject, body
         )
     
-    async def send_general_message(self,  message_text: str):
+    async def send_general_message(self,  message_text: str, background_tasks: BackgroundTasks):
         feedback_manager = FeedbackManager()
         mail_manager = MailManager()
         user_manager = UserManager(self.__db)
 
         body = await feedback_manager.form_general_message(message_text)
-        receivers = user_manager.get_user_emails()
-
-        await mail_manager.send_general_message(
-            settings.mail_system_sender, receivers, feedback_manager.subject, body
+        receivers = await user_manager.get_user_emails()
+        
+        
+        await mail_manager.send_general_msg(
+            settings.mail_system_sender, receivers, feedback_manager.subject, body, background_tasks
         )
         
     async def send_certificates(self, event_db: type(Event), nomination_db: type(Nomination), background_tasks: BackgroundTasks):

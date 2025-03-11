@@ -96,7 +96,7 @@ class TeamParticipantService:
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(

@@ -18,11 +18,11 @@ class CriteriaNominationEventAppender:
 
         self.__criteria_manager = CriteriaManager(db)
 
-    def append(self, nomination_event: AppendNominationEventCriteriaSchema):
+    async def append(self, nomination_event: AppendNominationEventCriteriaSchema):
         self.__criteria_manager.raise_exception_if_criteria_names_not_unique(
             nomination_event.criterias
         )
-        append_nomination_for_event_criteria_db(
+        await append_nomination_for_event_criteria_db(
             self.__db,
             self.__appender.nomination_db,
             self.__appender.event_db,

@@ -38,8 +38,8 @@ class Team(Base):
     )
 
     race_rounds: Mapped[list["RaceRound"]] = relationship(
-        "RaceRound", back_populates="team"
+        "RaceRound", back_populates="team", lazy="selectin"
     )
     criterias: Mapped[list["Criteria"]] = relationship(
-        "Criteria", back_populates="teams", secondary="criteria_team"
+        "Criteria", back_populates="teams", secondary="criteria_team", lazy="selectin"
     )

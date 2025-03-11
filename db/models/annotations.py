@@ -18,4 +18,4 @@ class Annotation(Base):
     text = Column(String, unique=True, nullable=False)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-    owner: Mapped["User"] = relationship("User", back_populates="annotations")
+    owner: Mapped["User"] = relationship("User", back_populates="annotations", lazy="selectin")
