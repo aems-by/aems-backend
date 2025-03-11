@@ -1,4 +1,4 @@
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker, AsyncAttrs
 from sqlalchemy.orm import declarative_base
 from config import get_settings
 
@@ -15,4 +15,5 @@ AsyncSessionLocal = async_sessionmaker(
     autocommit=False
 )
 
-Base = declarative_base()
+
+Base = declarative_base(cls=AsyncAttrs)

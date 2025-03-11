@@ -26,7 +26,7 @@ class Team(Base):
     creator: Mapped["User"] = relationship("User", back_populates="created_teams")
 
     participants: Mapped[list["Participant"]] = relationship(
-        "Participant", back_populates="teams", secondary="team_participant"
+        "Participant", back_populates="teams", secondary="team_participant", lazy="selectin"
     )
 
     groups: Mapped[list["Group"]] = relationship(
