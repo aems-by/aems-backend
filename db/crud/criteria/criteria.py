@@ -26,7 +26,7 @@ async def start_criteria_stage_db(db: AsyncSession, nomination_event_db: type(No
     nomination_event_db.tournament_started = True
     db.add(nomination_event_db)
 
-    teams_db = get_nomination_event_teams_db(db, nomination_event_db)
+    teams_db = await get_nomination_event_teams_db(db, nomination_event_db)
     for criteria in nomination_event_db.criterias:
         for team_db in teams_db:
             criteria.teams.append(team_db)
@@ -54,55 +54,68 @@ async def finish_criteria_stage_db(db: AsyncSession, nomination_event_db: type(N
     await db.commit()
 
 
-def get_team_criteria_db(db: AsyncSession, team_db: type(Team), criteria_db: type(Criteria)):
-    return (
-        db.query(CriteriaTeam)
-        .filter(
+async def get_team_criteria_db(db: AsyncSession, team_db: type(Team), criteria_db: type(Criteria)):
+    result = await db.execute(
+        select(CriteriaTeam).filter(
             and_(
                 CriteriaTeam.team_id == team_db.id,
                 CriteriaTeam.criteria_id == criteria_db.id,
             )
         )
-        .first()
     )
+    return result.scalars().first()
 
 
-def set_criteria_result_db(
-    db: AsyncSession, team_criteria_db: type(CriteriaTeam), judge_id: int, score: int, criteria_stage_finished: bool
+async def set_criteria_result_db(
+        db: AsyncSession, team_criteria_db: CriteriaTeam, judge_id: int, score: int, criteria_stage_finished: bool
 ):
     if criteria_stage_finished:
         team_criteria_db.score = score
         db.add(team_criteria_db)
-        db.commit()
+        await db.commit()
+        await db.refresh(team_criteria_db)
     else:
-        judge_note = db.query(CriteriaJudge).filter_by(judge_id=judge_id,
-            team_id=team_criteria_db.team_id,
-            criteria_id=team_criteria_db.criteria_id).first()
+        result = await db.execute(
+            select(CriteriaJudge).filter_by(
+                judge_id=judge_id,
+                team_id=team_criteria_db.team_id,
+                criteria_id=team_criteria_db.criteria_id
+            )
+        )
+        judge_note = result.scalars().first()
+
         if judge_note is None:
             criteria_judge_db = CriteriaJudge(
-            judge_id=judge_id,
-            team_id=team_criteria_db.team_id,
-            criteria_id=team_criteria_db.criteria_id,
-            score=score
-        )
+                judge_id=judge_id,
+                team_id=team_criteria_db.team_id,
+                criteria_id=team_criteria_db.criteria_id,
+                score=score
+            )
             db.add(criteria_judge_db)
         else:
             judge_note.score = score
 
-        db.commit()
-        update_or_create_average_score(db, team_criteria_db.team_id, team_criteria_db.criteria_id)
-    
+        await db.commit()
+        await db.refresh(team_criteria_db)
 
-def update_or_create_average_score(db: AsyncSession, team_id: int, criteria_id: int):
-    scores = (db.query(CriteriaJudge.score)
-              .filter(CriteriaJudge.team_id == team_id, CriteriaJudge.criteria_id == criteria_id)
-              .all()
-              )
-    average = sum(score[0] if not None else 0 for score in scores ) / len(scores) if scores else 0
+        await update_or_create_average_score(db, team_criteria_db.team_id, team_criteria_db.criteria_id)
 
-    criteria_team_db = db.query(CriteriaTeam).filter_by(
-        team_id=team_id, criteria_id=criteria_id
-    ).first()
+
+async def update_or_create_average_score(db: AsyncSession, team_id: int, criteria_id: int):
+    result = await db.execute(
+        select(CriteriaJudge.score).filter(
+            CriteriaJudge.team_id == team_id,
+            CriteriaJudge.criteria_id == criteria_id
+        )
+    )
+    scores = [row[0] for row in result.all()]
+
+    average = sum(scores) / len(scores) if scores else 0
+
+    result = await db.execute(
+        select(CriteriaTeam).filter_by(team_id=team_id, criteria_id=criteria_id)
+    )
+    criteria_team_db = result.scalars().first()
 
     if criteria_team_db:
         criteria_team_db.score = average
@@ -113,15 +126,13 @@ def update_or_create_average_score(db: AsyncSession, team_id: int, criteria_id: 
             score=average
         )
         db.add(criteria_team_db)
-    db.commit()
+
+    await db.commit()
 
 
-def get_criteria_by_id_db(db: AsyncSession, criteria_id: int):
-    return (
-        db.query(Criteria)
-        .filter(cast("ColumnElement[bool]", Criteria.id == criteria_id))
-        .first()
-    )
+async def get_criteria_by_id_db(db: AsyncSession, criteria_id: int):
+    result = await db.execute(select(Criteria).where(Criteria.id == criteria_id))
+    return result.scalars().first()
 
 
 def get_nomination_event_criterias_ids_db(nomination_event_db: type(NominationEvent)):
@@ -132,48 +143,43 @@ def get_nomination_event_criterias_db(nomination_event_db: type(NominationEvent)
     return nomination_event_db.criterias
 
 
-def get_nomination_event_criteria_results(
-    db: AsyncSession, nomination_event_db: type(NominationEvent)
+async def get_nomination_event_criteria_results(
+        db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
-    teams = {
-        team.id: team for team in get_nomination_event_teams_db(db, nomination_event_db)
-    }
+    teams_list = await get_nomination_event_teams_db(db, nomination_event_db)
+    teams = {team.id: team for team in teams_list}
 
     criteria = {criterion.id: criterion for criterion in nomination_event_db.criterias}
 
-    criteria_and_team_relationships = (
-        db.query(CriteriaTeam)
+    result = await db.execute(
+        select(CriteriaTeam)
         .filter(
             and_(
-                CriteriaTeam.team_id.in_(teams),
-                CriteriaTeam.criteria_id.in_(criteria),
+                CriteriaTeam.team_id.in_(teams.keys()),
+                CriteriaTeam.criteria_id.in_(criteria.keys()),
             )
         )
-        .all()
     )
+    criteria_and_team_relationships = result.scalars().all()
 
     participants_of_teams = {team_id: [] for team_id in teams.keys()}
-    for team_id, team in teams.items():
-        for _ in nomination_event_db.team_participants:
-            if _.team_id == team_id:
-                participants_of_teams[team_id].append(
-                    db.query(Participant)
-                    .filter(Participant.id == _.participant_id)
-                    .first()
+    for team_id in teams.keys():
+        participants_result = await db.execute(
+            select(Participant).where(
+                Participant.id.in_(
+                    {p.participant_id for p in nomination_event_db.team_participants if p.team_id == team_id}
                 )
+            )
+        )
+        participants_of_teams[team_id] = participants_result.scalars().all()
 
     teams_criteria_scores = {
         team_id: {criterion_id: None for criterion_id in criteria.keys()}
         for team_id in teams.keys()
     }
-    for team_id in teams:
-        for criterion_id in criteria:
-            for relationship in criteria_and_team_relationships:
-                if (
-                    relationship.team_id == team_id
-                    and relationship.criteria_id == criterion_id
-                ):
-                    teams_criteria_scores[team_id][criterion_id] = relationship.score
+
+    for relationship in criteria_and_team_relationships:
+        teams_criteria_scores[relationship.team_id][relationship.criteria_id] = relationship.score
 
     response_data = []
     for team in teams.values():
@@ -201,12 +207,8 @@ def get_nomination_event_criteria_results(
                     for criterion in criteria.values()
                 ],
                 "total_score": sum(
-                    (
-                        teams_criteria_scores[team.id][criterion.id]
-                        if teams_criteria_scores[team.id][criterion.id] is not None
-                        else 0
-                    )
-                    for criterion in criteria.values()
+                    score if score is not None else 0
+                    for score in teams_criteria_scores[team.id].values()
                 ),
             }
         )

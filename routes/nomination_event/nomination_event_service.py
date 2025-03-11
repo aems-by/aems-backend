@@ -330,7 +330,7 @@ class NominationEventService:
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
         nomination_event_criterias = self.__criteria_manager.get_nomination_event_criterias(nomination_event_db)
-        nomination_event_criteria_results = self.__criteria_manager.get_nomination_event_criteria_results(nomination_event_db)
+        nomination_event_criteria_results = await self.__criteria_manager.get_nomination_event_criteria_results(nomination_event_db)
 
         judges = self.__nomination_event_judge_manager.list(nomination_event_db)
 
