@@ -18,8 +18,8 @@ class RaceRoundManager:
 
         self.__race_round_not_found_error = "race round not found"
 
-    def get_race_rounds(self, nomination_event_db: type(NominationEvent)):
-        return get_race_rounds_full_info_db(self.__db, nomination_event_db)
+    async def get_race_rounds(self, nomination_event_db: type(NominationEvent)):
+        return await get_race_rounds_full_info_db(self.__db, nomination_event_db)
 
     def set_race_round(
         self, race_round_db: type(RaceRound), race_round: RaceRoundSetSchema

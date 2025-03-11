@@ -39,7 +39,7 @@ class RaceRoundService:
                 nomination_db, event_db, NominationEventType.time
             )
         )
-        return self.__race_round_manager.get_race_rounds(nomination_event_db)
+        return await self.__race_round_manager.get_race_rounds(nomination_event_db)
 
     async def set_race_rounds(
         self, response: Response, token: str, race_round: RaceRoundSetSchema
