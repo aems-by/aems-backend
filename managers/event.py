@@ -25,6 +25,7 @@ from db.crud.event.event import (
     get_event_with_nominations_and_team_participants_db,
     get_event_with_team_participants_db,
     get_event_teams_not_related_db,
+    update_event_organizers,
 )
 from db.models.event import Event
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -173,6 +174,9 @@ class EventManager:
         event_db = await self.get_by_id_or_raise_if_not_found(event_data.id)
         await update_event_db(self.__db, event_db, event_data)
 
+    def update_event_organizers(self, event_db: Event, event_data: EventUpdateSchema):
+        update_event_organizers(self.__db, event_db, event_data)
+
     async def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
         event_db = await get_event_by_id_db(self.__db, event_id)
         self.raise_exception_if_event_not_found(event_db)
@@ -187,9 +191,8 @@ class EventManager:
     async def update_logo(
         self, event_db: type(Event), logo: UploadFile, background_tasks: BackgroundTasks
     ):
-
         logo_file_manager = FileManager()
-        logo_file_manager.delete_file(event_db.logo_path, background_tasks)
+        await logo_file_manager.delete_file(event_db.logo_path, background_tasks)
 
         await logo_file_manager.get_file_info(logo)
 
@@ -197,11 +200,11 @@ class EventManager:
             logo.filename, FileExtensions.IMG.value
         )
         logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
-        logo_path = logo_file_manager.save_file(
+        logo_path = await logo_file_manager.save_file(
             FileSavePath.IMG.value, background_tasks
         )
 
-        update_logo_db(self.__db, event_db, logo_path)
+        await update_logo_db(self.__db, event_db, logo_path)
 
     async def update_rules(
         self,
@@ -210,7 +213,7 @@ class EventManager:
         background_tasks: BackgroundTasks,
     ):
         rules_file_manager = FileManager()
-        rules_file_manager.delete_file(event_db.event_rules, background_tasks)
+        await rules_file_manager.delete_file(event_db.event_rules, background_tasks)
 
         await rules_file_manager.get_file_info(rules)
 
@@ -218,11 +221,11 @@ class EventManager:
             rules.filename, FileExtensions.DOC.value
         )
         rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
-        logo_path = rules_file_manager.save_file(
+        logo_path = await rules_file_manager.save_file(
             FileSavePath.DOC.value, background_tasks
         )
 
-        update_rules_db(self.__db, event_db, logo_path)
+        await update_rules_db(self.__db, event_db, logo_path)
 
     async def upload_event_photos(
         self, event_id: int, photos: list[UploadFile]
@@ -276,7 +279,7 @@ class EventManager:
             )
         return event
 
-    def parse_event_id(self, event_id: str):
+    async def parse_event_id(self, event_id: str):
         try:
             event_id = int(event_id)
         except ValueError:
@@ -292,7 +295,7 @@ class EventManager:
                 detail={"error": self.__event_does_not_exist_error},
             )
 
-    def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
+    async def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
         if event_db.owner_id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

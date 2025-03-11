@@ -7,6 +7,7 @@ from db.crud.nomination_event.nomination_event import (
     teams_participants_by_nomination_event_id_db,
 )
 from db.models.event import Event
+from db.models.event_organizer import EventOrganizer
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
 from db.models.nominatuin_event_judge import NominationEventJudge
@@ -268,14 +269,14 @@ async def get_events_judged_nominations_db(
 
 
 async def check_if_user_judge_in_event_db(db: AsyncSession, event_id: int, user_id: int):
-    return (await db.execute(select(exists().where(
-                NominationEvent.event_id == event_id,
-                NominationEvent.judges.any(User.id == user_id),
-                )
-            )
-        )
-    ).scalars().all()
-
+    result = await db.execute(
+        select(exists().where(
+            NominationEvent.event_id == event_id,
+            NominationEvent.judges.any(User.id == user_id)
+        ))
+    )
+    return result.scalar_one_or_none()
+  
 
 async def get_nomination_events_db_where_user_is_in_judge_command(db: AsyncSession, user_id: int):
     nomination_events_judge_db = (
@@ -415,21 +416,52 @@ async def update_event_db(
     db: AsyncSession, event_db: type(Event), event_data: EventUpdateSchema
 ) -> type(Event):
     for var, value in vars(event_data).items():
+        if var == "organizers":
+            continue
         setattr(event_db, var, value) if value is not None else getattr(event_db, var)
     db.add(event_db)
     await db.commit()
 
 
-def update_logo_db(db: AsyncSession, event_db: type(Event), logo_path: str):
+def update_event_organizers(db: Session, event_db: Event, event_data: EventUpdateSchema):
+    if event_data.organizers is None:
+        return
+
+    organizers_db_ids = {org.id for org in event_db.organizers}
+    organizers_request_ids = {org.id for org in event_data.organizers}
+
+    added_organizers = organizers_request_ids - organizers_db_ids
+    removed_organizers = organizers_db_ids - organizers_request_ids
+
+    existing_organizers_ids = {
+        org.id for org in db.query(Organizer).filter(Organizer.id.in_(added_organizers)).all()
+    }
+
+    valid_organizers_to_add = added_organizers & existing_organizers_ids
+
+    if removed_organizers:
+        db.query(EventOrganizer).filter(
+            EventOrganizer.event_id == event_db.id,
+            EventOrganizer.organizer_id.in_(removed_organizers)
+        ).delete(synchronize_session=False)
+
+    for organizer_id in valid_organizers_to_add:
+        link = EventOrganizer(event_id=event_db.id, organizer_id=organizer_id)
+        db.add(link)
+
+    db.commit()
+
+
+async def update_logo_db(db: AsyncSession, event_db: type(Event), logo_path: str):
     event_db.logo_path = logo_path
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
-def update_rules_db(db: AsyncSession, event_db: type(Event), rules_path: str):
+async def update_rules_db(db: AsyncSession, event_db: type(Event), rules_path: str):
     event_db.event_rules = rules_path
     db.add(event_db)
-    db.commit()
+    await db.commit()
 
 
 async def get_event_with_nominations_and_team_participants_db(

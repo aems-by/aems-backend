@@ -16,6 +16,7 @@ from db.crud.organizer.organizer import (
     get_organizer_by_name_db,
     get_organizers_starts_with,
     link_organizer_to_event_db,
+    check_existing_entry,
 )
 from db.models.organizer import Organizer
 from db.schemas.organizer.organizer_create import OrganizerCreateSchema
@@ -99,7 +100,8 @@ class OrganizerManager:
                 organizer_schema = OrganizerCreateSchema(name=org_name)
                 organizer_db = create_organizer_db(self.__db, organizer_schema)
 
-            link_organizer_to_event_db(self.__db, event_id, organizer_db.id)
+            if not check_existing_entry(self.__db, event_id, organizer_db.id):
+                link_organizer_to_event_db(self.__db, event_id, organizer_db.id)
 
     def raise_exception_if_name_taken(self, organizer_db: Organizer | None):
         if organizer_db:

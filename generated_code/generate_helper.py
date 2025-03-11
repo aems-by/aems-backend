@@ -3,7 +3,7 @@ import requests
 import ast
 
 
-def generate_request(request_log: Request) -> str:
+def generate_request(request_log: Request, exception_message) -> str:
     headers_list = ast.literal_eval(request_log.headers)
     headers_list = [(x[0].decode(), x[1].decode()) for x in headers_list]
     headers_dict = {key: value for key, value in headers_list}
@@ -25,7 +25,14 @@ def generate_request(request_log: Request) -> str:
 import requests
 import ast
 
-requests.request(url="{url}", method="{request_log.method}", headers={headers_dict}, params="{query_params}", json={data})
+requests.request(
+    url="{url}", 
+    method="{request_log.method}", 
+    headers={headers_dict}, 
+    params="{query_params}", 
+    json={data}
+)
+exception_message = "{exception_message}"
 
     """
     with open(

@@ -11,7 +11,7 @@ from managers.team_participant import TeamParticipantManager
 from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
-from utils.mappers import participant_mapper
+from utils.mappers import base_mapper
 from managers.verification_token_manager import VerificationTokenManager
 class ParticipantsService:
 
@@ -103,7 +103,7 @@ class ParticipantsService:
         user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        participant_schema = participant_mapper.str_to_schema(participant_data, ParticipantUpdateSchema)
+        participant_schema = base_mapper.str_to_schema(participant_data, ParticipantUpdateSchema)
 
         participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             participant_schema.id
