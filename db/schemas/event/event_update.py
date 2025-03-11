@@ -2,6 +2,8 @@ import re
 
 from pydantic import BaseModel, field_validator, EmailStr
 
+from db.schemas.organizer.organizer import OrganizerSchema
+
 
 class EventUpdateSchema(BaseModel):
     id: int
@@ -23,6 +25,8 @@ class EventUpdateSchema(BaseModel):
 
     description: str | None = None
     participation_needs: str | None = None
+
+    organizers: list[OrganizerSchema] | None = None
 
     class Config:
         from_attributes = True
