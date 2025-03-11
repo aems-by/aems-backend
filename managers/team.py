@@ -1,4 +1,7 @@
 from email.utils import parseaddr
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.crud.nomination_event.nomination_event import get_judge_command_ids_db
 
 from db.models.nomination_event import NominationEvent
@@ -23,9 +26,9 @@ from managers.participant import ParticipantManager
 
 
 class TeamManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
         self.__participant_manager = ParticipantManager(db)  # todo extract
 
@@ -107,8 +110,8 @@ class TeamManager:
 
         return [TeamParticipantsSchema.from_orm(team_db)]
 
-    def get_by_id_or_raise_if_not_found(self, team_id: int) -> type(Team):
-        team_db = get_team_by_id_db(self.__db, team_id)
+    async def get_by_id_or_raise_if_not_found(self, team_id: int) -> type(Team):
+        team_db = await get_team_by_id_db(self.__db, team_id)
         self.raise_exception_if_not_found(team_db)
         return team_db
 

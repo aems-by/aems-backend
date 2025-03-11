@@ -1,7 +1,8 @@
 from typing import cast
-from sqlalchemy import ColumnElement, desc
+from sqlalchemy import desc, select
 from pydantic import EmailStr
 from sqlalchemy import and_, not_
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from db.models.nomination_event import NominationEvent
@@ -37,11 +38,11 @@ def get_team_by_name_db(db: Session, team_name: str) -> type(Team) | None:
     return team_db
 
 
-def get_team_by_id_db(db: Session, team_id: int) -> type(Team) | None:
-    team_db = (
-        db.query(Team).filter(cast("ColumnElement[bool]", Team.id == team_id)).first()
+async def get_team_by_id_db(db: AsyncSession, team_id: int) -> type(Team) | None:
+    team_db = await db.execute(
+        select(Team).filter(cast("ColumnElement[bool]", Team.id == team_id))
     )
-    return team_db
+    return team_db.scalars().first()
 
 
 def get_team_participants_emails_db(db: Session, team_name: str) -> list[EmailStr]:
