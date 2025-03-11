@@ -62,6 +62,7 @@ class NominationEvent(Base):
         secondary="nomination_event_judge",
         cascade="all, delete",
         passive_deletes=True,
+        lazy="selectin",
     )
 
     team_participants: Mapped[list["TeamParticipant"]] = relationship(
@@ -70,6 +71,7 @@ class NominationEvent(Base):
         secondary="team_participant_nomination_event",
         cascade="all, delete",
         passive_deletes=True,
+        lazy="selectin",
     )
 
     criterias: Mapped[list["Criteria"]] = relationship(

@@ -42,7 +42,7 @@ class TeamParticipantService:
             decoded_token.user_id
         )
 
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_team_default(team_db.name)
         participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             participant_id
@@ -56,7 +56,7 @@ class TeamParticipantService:
             participant_db, team_db
         )
         self.__team_manager.raise_exception_if_team_default(team_db.name)
-        self.__team_participant_manager.append_participant_to_team(
+        await self.__team_participant_manager.append_participant_to_team(
             participant_db, team_db
         )
         return {"message": self.__participant_appended_to_team_message}
@@ -96,17 +96,17 @@ class TeamParticipantService:
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
         )
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
             nomination_event_db, user_db
         )
-        return self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+        return await self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
             nomination_event_db, team_db, related
         )
 
@@ -120,7 +120,7 @@ class TeamParticipantService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         await self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
 
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_owner_wrong(
             team_db, decoded_token.user_id
         )
@@ -129,5 +129,5 @@ class TeamParticipantService:
         for id in participants_ids:
             participants_db.append(await self.__participant_manager.get_by_id_or_raise_if_not_found(id))
 
-        self.__team_participant_manager.delete_team_participants(participants_db, team_db)
+        await self.__team_participant_manager.delete_team_participants(participants_db, team_db)
         return {"message": self.__participant_deleted_team}
