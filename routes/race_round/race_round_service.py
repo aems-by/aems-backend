@@ -64,7 +64,7 @@ class RaceRoundService:
         race_round_db = self.__race_round_manager.get_race_round_by_id_or_raise_exception_if_not_found(
             nomination_event_db, race_round.race_round_id
         )
-        self.__race_round_manager.set_race_round(race_round_db, race_round)
+        await self.__race_round_manager.set_race_round(race_round_db, race_round)
         return {"message": self.__race_round_result_set_message}
 
     async def set_race_rounds_in_bulk(

@@ -11,15 +11,15 @@ from db.models.participant import Participant
 from db.models.race_round import RaceRound
 from db.models.team import Team
 from db.schemas.race_round.race_round_create import RaceRoundSetSchema
-from db.schemas.race_round.race_round_result import RaceRoundResultSchema
 
 
-def set_race_round_result_db(
+async def set_race_round_result_db(
     db: AsyncSession, race_round_db: type(RaceRound), race_round: RaceRoundSetSchema
 ):
     race_round_db.result = race_round.result
     db.add(race_round_db)
-    db.commit()
+    await db.commit()
+    await db.refresh(race_round_db)
 
 
 async def start_time_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
