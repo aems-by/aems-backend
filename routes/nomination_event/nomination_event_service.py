@@ -204,7 +204,7 @@ class NominationEventService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__nomination_event_manager.open_registration(nomination_event_db)
+        await self.__nomination_event_manager.open_registration(nomination_event_db)
         return {"message": self.__registration_opened_message}
 
     async def teams_participants_by_nomination_event_id(
@@ -229,7 +229,7 @@ class NominationEventService:
             nomination_event_db
         )
         return (
-            self.__nomination_event_manager.teams_participants_by_nomination_event_id(
+            await self.__nomination_event_manager.teams_participants_by_nomination_event_id(
                 related, nomination_event_db, decoded_token.user_id, team_id
             )
         )
@@ -291,7 +291,7 @@ class NominationEventService:
             decoded_token.user_id, nomination_event_db, event_db
         )
 
-        self.__nomination_event_manager.update_nomination_event_info(
+        await self.__nomination_event_manager.update_nomination_event_info(
             nomination_event_db, nomination_event_update_data
         )
         return {"message": self.__nomination_event_updated_message}

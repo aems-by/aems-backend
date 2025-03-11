@@ -504,7 +504,7 @@ async def get_event_with_nominations_and_team_participants_db(
                     in nomination_event_ids_with_user_in_judge_command
                     else False
                 ),
-                "team_participants": teams_participants_by_nomination_event_id_db(
+                "team_participants": await teams_participants_by_nomination_event_id_db(
                     db, True, nomination_event_db, user_id
                 ),
             }
@@ -525,7 +525,7 @@ async def get_event_with_team_participants_db(
 
     result = []
     for nomination_event_db in nomination_events_db:
-        team_data = teams_participants_by_nomination_event_id_db(
+        team_data = await teams_participants_by_nomination_event_id_db(
             db, True, nomination_event_db, user_id
         )
         if team_data:

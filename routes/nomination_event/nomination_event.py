@@ -228,7 +228,7 @@ async def open_registration(
     db: AsyncSession = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.open_registration(response, token, nomination_event_data)
+    return await service.open_registration(response, token, nomination_event_data)
 
 
 @nomination_event.get(URLs.get_nomination_event_protocol.value)

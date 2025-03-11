@@ -461,19 +461,19 @@ async def close_registration_nomination_event_db(
     await db.commit()
 
 
-def open_registration_nomination_event_db(
+async def open_registration_nomination_event_db(
     db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
     nomination_event_db.registration_finished = False
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 def get_judge_command_ids_db(nomination_event_db: type(NominationEvent)):
     return set(judge_db.id for judge_db in nomination_event_db.judges)
 
 
-def teams_participants_by_nomination_event_id_db(
+async def teams_participants_by_nomination_event_id_db(
     db: AsyncSession,
     related: bool,
     nomination_event_db: type(NominationEvent),
@@ -488,11 +488,10 @@ def teams_participants_by_nomination_event_id_db(
             team_participant_db.id
             for team_participant_db in nomination_event_db.team_participants
         ]
-        team_participants = (
-            db.query(TeamParticipant)
-            .filter(not_(TeamParticipant.id.in_(related_team_participants_ids)))
-            .all()
-        )
+        team_participants = (await (
+            db.execute(select(TeamParticipant)
+            .filter(not_(TeamParticipant.id.in_(related_team_participants_ids)))))
+        ).scalars().all()
 
     if team_id:
         team_participants = list(
@@ -502,11 +501,12 @@ def teams_participants_by_nomination_event_id_db(
             )
         )
     team_id_to_participant_ids = defaultdict(list)
-
-    teams_db = {team_db.id: team_db for team_db in db.query(Team).all()}
+    teams = (await db.execute(select(Team))).scalars().all()
+    teams_db = {team_db.id: team_db for team_db in teams}
+    participants = (await db.execute(select(Participant))).scalars().all()
     participants_db = {
         participant_db.id: participant_db
-        for participant_db in db.query(Participant).all()
+        for participant_db in participants
     }
 
     for team_participant_db in team_participants:
@@ -522,13 +522,11 @@ def teams_participants_by_nomination_event_id_db(
         for team_participant_db in nomination_event_db.team_participants
     }
 
-    team_participants_nomination_event_db = (
-        db.query(TeamParticipantNominationEvent)
+    team_participants_nomination_event_db = ( await db.execute(select(TeamParticipantNominationEvent)
         .filter(
             TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
-        )
-        .all()
-    )
+        ))
+    ).scalars().all()
 
     participant_id_to_data = {
         team_participant_id_to_participant_id[tpne.team_participant_id]: {
@@ -625,7 +623,7 @@ def teams_participants_by_nomination_event_id_db(
     return result
 
 
-def update_nomination_event_db(
+async def update_nomination_event_db(
     db: AsyncSession,
     nomination_event_db: type(NominationEvent),
     nomination_event_update_data: NominationEventByIdUpdateSchema,
@@ -637,11 +635,9 @@ def update_nomination_event_db(
         nomination_event_db.reglament = nomination_event_update_data.reglament
 
     if nomination_event_update_data.nomination_name is not None:
-        nomination_db = (
-            db.query(Nomination)
-            .filter(Nomination.id == nomination_event_db.nomination_id)
-            .first()
-        )
+        nomination_db = (await db.execute(select((Nomination)
+            .filter(Nomination.id == nomination_event_db.nomination_id)))
+        ).scalars().first()
         nomination_db.name = (
             nomination_event_update_data.nomination_name
             if nomination_event_update_data.nomination_name is not None
@@ -651,21 +647,20 @@ def update_nomination_event_db(
         db.add(nomination_db)
 
     if nomination_event_update_data.judges_ids is not None:
-        judges = (
-            db.query(User)
+        judges = (await db.execute(select(User)
             .filter(
                 and_(
                     User.id.in_(nomination_event_update_data.judges_ids),
                     User.role == UserRole.judge,
+                    )
                 )
             )
-            .all()
-        )
+        ).scalars().all()
         nomination_event_db.judges.clear()
         nomination_event_db.judges.extend(judges)
 
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 async def save_update_nomination_event_db(db: AsyncSession, nomination_event: NominationEvent, rounds_num: int):

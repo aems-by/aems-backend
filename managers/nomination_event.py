@@ -139,8 +139,8 @@ class NominationEventManager:
     async def close_registration(self, nomination_event_db: type(NominationEvent)):
         await close_registration_nomination_event_db(self.__db, nomination_event_db)
 
-    def open_registration(self, nomination_event_db: type(NominationEvent)):
-        open_registration_nomination_event_db(self.__db, nomination_event_db)
+    async def open_registration(self, nomination_event_db: type(NominationEvent)):
+        await open_registration_nomination_event_db(self.__db, nomination_event_db)
 
     def get_nomination_event_participant_emails(
         self, nomination_event_db: type(NominationEvent)
@@ -152,23 +152,23 @@ class NominationEventManager:
             )
         )
 
-    def teams_participants_by_nomination_event_id(
+    async def teams_participants_by_nomination_event_id(
         self,
         related: bool,
         nomination_event_db: type(NominationEvent),
         user_id: int,
         team_id: int = None,
     ):
-        return teams_participants_by_nomination_event_id_db(
+        return await teams_participants_by_nomination_event_id_db(
             self.__db, related, nomination_event_db, user_id, team_id
         )
 
-    def update_nomination_event_info(
+    async def update_nomination_event_info(
         self,
         nomination_event_db: type(NominationEvent),
         nomination_event_update_data: NominationEventByIdUpdateSchema,
     ):
-        update_nomination_event_db(
+        await update_nomination_event_db(
             self.__db, nomination_event_db, nomination_event_update_data
         )
 
