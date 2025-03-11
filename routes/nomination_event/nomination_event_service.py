@@ -129,7 +129,7 @@ class NominationEventService:
             nomination_event.append_nomination_event_data.event_id
         )
 
-        appender = NominationEventAppender(
+        appender = await NominationEventAppender.create(
             self.__db, response, token, nomination_event
         )
         appenders = {
@@ -149,7 +149,7 @@ class NominationEventService:
                 self.__db, appender
             ),
         }
-        appenders[type_].append(nomination_event)
+        await appenders[type_].append(nomination_event)
         return {"message": self.__nominations_appended_message}
 
     def delete_nomination_from_event(

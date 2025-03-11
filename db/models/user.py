@@ -37,22 +37,23 @@ class User(Base):
     condemned_matches: Mapped[list["Match"]] = relationship(
         "Match", back_populates="last_result_creator"
     )
-    tokens: Mapped[list["Token"]] = relationship("Token", back_populates="owner")
+    tokens: Mapped[list["Token"]] = relationship("Token", back_populates="owner", lazy="selectin")
     events: Mapped[list["Event"]] = relationship(
-        "Event", back_populates="owner", cascade="all, delete", passive_deletes=True
+        "Event", back_populates="owner", cascade="all, delete", passive_deletes=True, lazy="selectin"
     )
     nominations: Mapped[list["Nomination"]] = relationship(
         "Nomination",
         back_populates="owner",
         cascade="all, delete",
         passive_deletes=True,
+        lazy="selectin"
     )
     annotations: Mapped[list["Annotation"]] = relationship(
-        "Annotation", back_populates="owner"
+        "Annotation", back_populates="owner", lazy="selectin"
     )
     created_teams: Mapped[list["Team"]] = relationship("Team", back_populates="creator")
     participants: Mapped[list["Participant"]] = relationship(
-        "Participant", back_populates="creator"
+        "Participant", back_populates="creator", lazy="selectin"
     )
     judged_events: Mapped[list["NominationEvent"]] = relationship(
         "NominationEvent",
@@ -60,7 +61,8 @@ class User(Base):
         secondary="nomination_event_judge",
         cascade="all, delete",
         passive_deletes=True,
+        lazy="selectin"
     )
     reset_tokens: Mapped[list["ResetToken"]] = relationship(
-        "ResetToken", back_populates="user"
+        "ResetToken", back_populates="user", lazy="selectin"
     )

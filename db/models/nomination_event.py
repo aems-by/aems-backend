@@ -47,13 +47,13 @@ class NominationEvent(Base):
         "Group",
         back_populates="nomination_event",
         cascade="all, delete",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin"
     )
     bracket: Mapped["Bracket"] = relationship(
         "Bracket",
         back_populates="nomination_event",
         cascade="all, delete",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin"
     )
 
     judges: Mapped[list["User"]] = relationship(
@@ -61,7 +61,7 @@ class NominationEvent(Base):
         back_populates="judged_events",
         secondary="nomination_event_judge",
         cascade="all, delete",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin"
     )
 
     team_participants: Mapped[list["TeamParticipant"]] = relationship(
@@ -69,14 +69,14 @@ class NominationEvent(Base):
         back_populates="nomination_events",
         secondary="team_participant_nomination_event",
         cascade="all, delete",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin"
     )
 
     criterias: Mapped[list["Criteria"]] = relationship(
         "Criteria",
         back_populates="nomination_event",
         cascade="all, delete-orphan",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin"
     )
 
     race_round_amount: int = Column(Integer, nullable=True)
@@ -84,7 +84,7 @@ class NominationEvent(Base):
         "RaceRound",
         back_populates="nomination_event",
         cascade="all, delete-orphan",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin"
     )
 
     __table_args__ = (

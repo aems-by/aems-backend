@@ -121,12 +121,14 @@ async def get_user_by_email_db(db: AsyncSession, email: str) -> type(User) | Non
 
 
 async def get_user_by_id_db(db: AsyncSession, user_id: int) -> type(User) | None:
-    user_db = await db.execute(
+    result = await db.execute(
         select(User).filter(cast("ColumnElement[bool]", User.id == user_id))
     )
+    user_db = result.scalar_one_or_none()
 
     if user_db:
-        return user_db.scalars().first()
+        await db.refresh(user_db)
+        return user_db
 
 
 async def edit_profile_db(

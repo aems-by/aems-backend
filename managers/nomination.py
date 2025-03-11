@@ -29,8 +29,8 @@ class NominationManager:
         self.__nomination_does_not_exist_error = "nomination not found"
         self.__nomination_name_taken_error = "nomination name taken"
 
-    def create(self, user_id: int, nomination: NominationCreateSchema):
-        nomination_db = create_nomination_db(self.__db, user_id, nomination)
+    async def create(self, user_id: int, nomination: NominationCreateSchema):
+        nomination_db = await create_nomination_db(self.__db, user_id, nomination)
         return nomination_db
 
     def list(self, user_id: int, offset: int, limit: int) -> list[NominationGetSchema]:

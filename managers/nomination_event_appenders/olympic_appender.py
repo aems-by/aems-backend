@@ -15,11 +15,11 @@ class OlympicNominationEventAppender:
         self.__db = db
         self.__appender = appender
 
-    def append(
+    async def append(
         self,
         nomination_event: AppendNominationEventOlympicSchema,
     ):
-        append_nomination_for_event_olympic_db(
+        await append_nomination_for_event_olympic_db(
             self.__db,
             self.__appender.nomination_db,
             self.__appender.event_db,

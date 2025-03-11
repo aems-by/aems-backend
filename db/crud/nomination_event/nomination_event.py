@@ -107,7 +107,7 @@ def set_nomination_event_criterias(
         db.add(criteria_db)
 
 
-def append_nomination_for_event_time_db(
+async def append_nomination_for_event_time_db(
     db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
@@ -126,10 +126,11 @@ def append_nomination_for_event_time_db(
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
+    await db.refresh(nomination_event_db)
 
 
-def append_nomination_for_event_criteria_db(
+async def append_nomination_for_event_criteria_db(
     db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
@@ -147,15 +148,15 @@ def append_nomination_for_event_criteria_db(
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
-    db.commit()
-    db.refresh(nomination_event_db)
+    await db.commit()
+    await db.refresh(nomination_event_db)
     set_nomination_event_criterias(
         db, nomination_event.criterias, nomination_event_db.id
     )
-    db.commit()
+    await db.commit()
 
 
-def append_nomination_for_event_group_db(
+async def append_nomination_for_event_group_db(
     db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
@@ -173,10 +174,10 @@ def append_nomination_for_event_group_db(
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
-def append_nomination_for_event_olympic_db(
+async def append_nomination_for_event_olympic_db(
     db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
@@ -194,10 +195,10 @@ def append_nomination_for_event_olympic_db(
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
-def append_nomination_for_event_swiss_db(
+async def append_nomination_for_event_swiss_db(
     db: AsyncSession,
     nomination_db: type(Nomination),
     event_db: type(Event),
@@ -215,7 +216,7 @@ def append_nomination_for_event_swiss_db(
     nomination_event_db.judges.append(user_db)
     nomination_event_db.judges.extend(judges_db)
     db.add(nomination_event_db)
-    db.commit()
+    await db.commit()
 
 
 def add_criteria_to_existing_nomination_db(
