@@ -234,8 +234,7 @@ async def get_nomination_event_db(
     type_: NominationEventType,
 ) -> type(NominationEvent) | None:
     result = (select(NominationEvent)
-              .options(joinedload(NominationEvent.judges))
-              .filter(
+                .filter(
                   and_(
                       NominationEvent.event_id == event_db.id,
                       NominationEvent.nomination_id == nomination_db.id,
@@ -459,6 +458,7 @@ async def close_registration_nomination_event_db(
     nomination_event_db.registration_finished = True
     db.add(nomination_event_db)
     await db.commit()
+    await db.refresh(nomination_event_db)
 
 
 async def open_registration_nomination_event_db(

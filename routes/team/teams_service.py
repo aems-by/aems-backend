@@ -39,7 +39,7 @@ class TeamsService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         if decoded_token.role == UserRole.admin:
             decoded_token.user_id = None
-        return self.__team_manager.get_by_id_and_owner_id(
+        return await self.__team_manager.get_by_id_and_owner_id(
             team_id, decoded_token.user_id
         )
 
@@ -48,22 +48,22 @@ class TeamsService:
     ) -> list[TeamParticipantsSchema]:
         decoded_token = await self.__token_manager.decode_token(token, response)
         if decoded_token.role == UserRole.admin:
-            return self.__team_manager.list(offset, limit)
-        return self.__team_manager.list_by_owner(offset, limit, decoded_token.user_id)
+            return await self.__team_manager.list(offset, limit)
+        return await self.__team_manager.list_by_owner(offset, limit, decoded_token.user_id)
 
     async def update(self, response: Response, token: str, team_data: TeamUpdateSchema):
         decoded_token = await self.__token_manager.decode_token(token, response)
         self.__team_manager.raise_exception_if_name_invalid(team_data.new_name)
 
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_data.id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_data.id)
         self.__team_manager.raise_exception_if_owner_wrong(
             team_db, decoded_token.user_id
         )
         self.__team_manager.raise_exception_if_team_default(team_db.name)
 
-        existing_team_db = get_team_by_name_db(self.__db, team_data.new_name)
+        existing_team_db = await get_team_by_name_db(self.__db, team_data.new_name)
         self.__team_manager.raise_exception_if_name_taken(existing_team_db)
-        self.__team_manager.update(team_db, team_data)
+        await self.__team_manager.update(team_db, team_data)
         return {"message": self.__team_updated_message}
 
     async def delete_event_team_not_related(
@@ -71,12 +71,12 @@ class TeamsService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
 
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
 
         self.__team_manager.raise_exception_if_not_owner_or_admin(team_db, decoded_token.user_id, decoded_token.role)
 
-        self.__team_manager.raise_exception_if_team_participants_in_nomination_event(team_db)
+        await self.__team_manager.raise_exception_if_team_participants_in_nomination_event(team_db)
 
-        self.__team_manager.delete_event_team_not_related(team_db)
+        await self.__team_manager.delete_event_team_not_related(team_db)
 
         return {"message": self.__team_deleted_message}
