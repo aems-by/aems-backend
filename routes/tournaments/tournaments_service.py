@@ -66,7 +66,7 @@ class TournamentService:
                 response, token, specific_nomination_event
             )
         )
-        teams = self.__team_manager.get_teams_ids_of_nomination_event(
+        teams = await self.__team_manager.get_teams_ids_of_nomination_event(
             nomination_event_db
         )
         self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))
@@ -279,7 +279,7 @@ class TournamentService:
                 response, token, nomination_event
             )
         )
-        teams = self.__team_manager.get_teams_ids_of_nomination_event(
+        teams = await self.__team_manager.get_teams_ids_of_nomination_event(
             nomination_event_db
         )
         self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))

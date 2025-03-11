@@ -423,7 +423,7 @@ async def update_event_db(
     await db.commit()
 
 
-def update_event_organizers(db: Session, event_db: Event, event_data: EventUpdateSchema):
+def update_event_organizers(db: AsyncSession, event_db: Event, event_data: EventUpdateSchema):
     if event_data.organizers is None:
         return
 
