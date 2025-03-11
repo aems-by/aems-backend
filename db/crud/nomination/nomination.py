@@ -145,6 +145,6 @@ async def get_nomination_by_id(db: AsyncSession, nomination_id: int) -> Nominati
     nomination_db = await db.execute(result)
     return nomination_db.scalars().first()
 
-def delete_nomination_db(db: AsyncSession, nomination_db: type(Nomination)):
-    db.delete(nomination_db)
-    db.commit()
+async def delete_nomination_db(db: AsyncSession, nomination_db: type(Nomination)):
+    await db.delete(nomination_db)
+    await db.commit()

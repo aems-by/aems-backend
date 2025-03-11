@@ -93,12 +93,12 @@ class OrganizerManager:
         self.raise_exception_if_not_found(organizer_db)
         return organizer_db
 
-    def process_organizers(self, organizers: List[str], event_id: int):
+    async def process_organizers(self, organizers: List[str], event_id: int):
         for org_name in organizers:
-            organizer_db = get_organizer_by_name_db(self.__db, org_name)
+            organizer_db = await get_organizer_by_name_db(self.__db, org_name)
             if not organizer_db:
                 organizer_schema = OrganizerCreateSchema(name=org_name)
-                organizer_db = create_organizer_db(self.__db, organizer_schema)
+                organizer_db = await create_organizer_db(self.__db, organizer_schema)
 
             if not check_existing_entry(self.__db, event_id, organizer_db.id):
                 link_organizer_to_event_db(self.__db, event_id, organizer_db.id)

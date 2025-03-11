@@ -35,7 +35,7 @@ class User(Base):
     is_approved: bool = Column(Boolean, default=False, nullable=False)
 
     condemned_matches: Mapped[list["Match"]] = relationship(
-        "Match", back_populates="last_result_creator"
+        "Match", back_populates="last_result_creator", lazy="selectin"
     )
     tokens: Mapped[list["Token"]] = relationship("Token", back_populates="owner", lazy="selectin")
     events: Mapped[list["Event"]] = relationship(

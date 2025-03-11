@@ -165,7 +165,7 @@ class EventManager:
             FileSavePath.DOC.value, background_tasks
         )
 
-        return create_event_db(self.__db, event, logo_path, rule_path, owner_id)
+        return await create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 
     async def update(self, event_data: EventUpdateSchema):
         if event_data.name:

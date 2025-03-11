@@ -146,7 +146,7 @@ async def get_organizer_by_name_db(
         .filter(Organizer.name == name)
     )
     if organizer_db:
-        db.refresh(organizer_db)
+        await db.refresh(organizer_db)
     return organizer_db.scalars().first()
 
 
