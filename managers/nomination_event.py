@@ -112,35 +112,35 @@ class NominationEventManager:
         self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
-    def get_nominations_event_participant_count(
+    async def get_nominations_event_participant_count(
         self, event_db: type(Event)
     ) -> list[NominationEventParticipantCountSchema]:
-        return get_nominations_event_participant_count_db(self.__db, event_db)
+        return await get_nominations_event_participant_count_db(self.__db, event_db)
 
-    def get_all_nominations_events_teams_participants(
+    async def get_all_nominations_events_teams_participants(
         self, offset: int, limit: int
     ) -> list:
-        nominations_events = get_all_nominations_events_teams_participants_db(
+        nominations_events = await get_all_nominations_events_teams_participants_db(
             self.__db, offset, limit
         )
         return nominations_events
 
-    def get_nominations_events_teams_participants_by_owner(
+    async def get_nominations_events_teams_participants_by_owner(
         self, offset: int, limit: int, owner_id: int
     ) -> list:
-        nominations_events = get_nominations_events_teams_participants_by_owner_db(
+        nominations_events = await get_nominations_events_teams_participants_by_owner_db(
             self.__db, offset, limit, owner_id
         )
         return nominations_events
 
-    def delete(self, nomination_event_db: type(NominationEvent)):
-        delete_nomination_event_db(self.__db, nomination_event_db)
+    async def delete(self, nomination_event_db: type(NominationEvent)):
+        await delete_nomination_event_db(self.__db, nomination_event_db)
 
     async def close_registration(self, nomination_event_db: type(NominationEvent)):
         await close_registration_nomination_event_db(self.__db, nomination_event_db)
 
-    def open_registration(self, nomination_event_db: type(NominationEvent)):
-        open_registration_nomination_event_db(self.__db, nomination_event_db)
+    async def open_registration(self, nomination_event_db: type(NominationEvent)):
+        await open_registration_nomination_event_db(self.__db, nomination_event_db)
 
     def get_nomination_event_participant_emails(
         self, nomination_event_db: type(NominationEvent)
@@ -152,23 +152,23 @@ class NominationEventManager:
             )
         )
 
-    def teams_participants_by_nomination_event_id(
+    async def teams_participants_by_nomination_event_id(
         self,
         related: bool,
         nomination_event_db: type(NominationEvent),
         user_id: int,
         team_id: int = None,
     ):
-        return teams_participants_by_nomination_event_id_db(
+        return await teams_participants_by_nomination_event_id_db(
             self.__db, related, nomination_event_db, user_id, team_id
         )
 
-    def update_nomination_event_info(
+    async def update_nomination_event_info(
         self,
         nomination_event_db: type(NominationEvent),
         nomination_event_update_data: NominationEventByIdUpdateSchema,
     ):
-        update_nomination_event_db(
+        await update_nomination_event_db(
             self.__db, nomination_event_db, nomination_event_update_data
         )
 
@@ -243,15 +243,14 @@ class NominationEventManager:
         new_criteria = Criteria(**criteria.model_dump())
         add_criteria_to_existing_nomination_db(self.__db, nomination_event_db, new_criteria)
 
-    def edit_number_of_race_rounds(
+    async def edit_number_of_race_rounds(
         self, nomination_event_db: NominationEvent, rounds_num: int
     ):
         self.raise_exception_if_nomination_event_time_race_round_amount_invalid(
             rounds_num
         )
 
-        nomination_event_db.race_round_amount = rounds_num
-        save_update_nomination_event_db(self.__db, nomination_event_db)
+        await save_update_nomination_event_db(self.__db, nomination_event_db, rounds_num)
 
     def get_adjusted_time_difference(self, stage_finished: datetime) -> timedelta:
         now = datetime.now(timezone.utc)

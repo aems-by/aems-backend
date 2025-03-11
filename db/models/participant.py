@@ -28,9 +28,9 @@ class Participant(Base):
 
     creator_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 
-    creator: Mapped["User"] = relationship("User", back_populates="participants")
+    creator: Mapped["User"] = relationship("User", back_populates="participants", lazy="selectin")
     
     teams: Mapped[list["Team"]] = relationship(
-        "Team", back_populates="participants", secondary="team_participant"
+        "Team", back_populates="participants", secondary="team_participant", lazy="selectin"
     )
-    verification_tokens = relationship("VerificationToken", back_populates="participant")
+    verification_tokens = relationship("VerificationToken", back_populates="participant", lazy="selectin")

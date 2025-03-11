@@ -65,7 +65,7 @@ class TeamParticipantNominationEventService:
             )
         )
 
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
@@ -134,7 +134,7 @@ class TeamParticipantNominationEventService:
                 team_participant_nomination_event.nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
@@ -169,7 +169,7 @@ class TeamParticipantNominationEventService:
                 )
             )
             new_nomination_event_db = (
-                self.__nomination_event_manager.get_by_event_nomination(
+                await self.__nomination_event_manager.get_by_event_nomination(
                     event_db, new_nomination_db
                 )
             )

@@ -50,7 +50,7 @@ class FileManager:
         self.__file_bytes = await file.read()
         self.__file_extension = file.filename.split(".")[-1]
 
-    async def save_file(self, save_path: str, background_tasks: BackgroundTasks):
+    def save_file(self, save_path: str, background_tasks: BackgroundTasks):
         file_name = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         file_path_name = f"{save_path}/{file_name}.{self.__file_extension}"
         background_tasks.add_task(self.__save_file, file_path_name)

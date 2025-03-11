@@ -24,6 +24,7 @@ class Bracket(Base):
         "NominationEvent",
         back_populates="bracket",
         foreign_keys="[Bracket.nomination_event_id]",
+        lazy="selectin"
     )
 
     teams: Mapped[list["Team"]] = relationship(

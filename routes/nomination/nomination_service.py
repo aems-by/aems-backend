@@ -30,7 +30,7 @@ class NominationsService:
         self, response: Response, token: str, offset: int, limit: int
     ) -> list[NominationGetSchema]:
         decoded_token = await self.__token_manager.decode_token(token, response)
-        nominations = self.__nomination_manager.list(
+        nominations = await self.__nomination_manager.list(
             decoded_token.user_id, offset, limit
         )
         return nominations
@@ -40,11 +40,11 @@ class NominationsService:
     ) -> dict[str, str]:
         decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
-        nomination_db = get_nomination_by_name_and_user_id_db(
+        nomination_db = await get_nomination_by_name_and_user_id_db(
             self.__db, decoded_token.user_id, nomination_data.name
         )
         self.__nomination_manager.raise_exception_if_name_taken(nomination_db)
-        self.__nomination_manager.create(decoded_token.user_id, nomination_data)
+        await self.__nomination_manager.create(decoded_token.user_id, nomination_data)
         return {"message": self.__nomination_created_message}
 
     async def update(
@@ -58,12 +58,12 @@ class NominationsService:
         )
         self.__nomination_manager.raise_exception_if_not_found(nomination_db)
 
-        new_nomination_db = get_nomination_by_name_and_user_id_db(
+        new_nomination_db = await get_nomination_by_name_and_user_id_db(
             self.__db, decoded_token.user_id, nomination_data.new_name
         )
         self.__nomination_manager.raise_exception_if_name_taken(new_nomination_db)
 
-        self.__nomination_manager.update(nomination_db, nomination_data)
+        await self.__nomination_manager.update(nomination_db, nomination_data)
         return {"message": self.__nomination_updated_message}
 
     async def get_nominations_related_to_event(
@@ -71,11 +71,12 @@ class NominationsService:
     ) -> list:
         event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
-        return [
-            NominationGetSchema.from_orm(nomination_db)
-            for nomination_db in self.__nomination_manager.get_event_related_nominations(
+        nominations = await self.__nomination_manager.get_event_related_nominations(
                 event_db, offset, limit
             )
+        return [
+            NominationGetSchema.from_orm(nomination_db)
+            for nomination_db in nominations
         ]
 
     async def get_nominations_not_related_to_event(
@@ -83,11 +84,12 @@ class NominationsService:
     ):
         event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
-        return [
-            NominationGetSchema.from_orm(nomination_db)
-            for nomination_db in self.__nomination_manager.get_event_not_related_nominations(
+        nominations = await self.__nomination_manager.get_event_not_related_nominations(
                 event_db, offset, limit
             )
+        return [
+            NominationGetSchema.from_orm(nomination_db)
+            for nomination_db in nominations
         ]
 
     async def get_nominations_related_to_event_starts_with(
@@ -95,21 +97,24 @@ class NominationsService:
     ):
         event_db = await self.__event_manager.get_by_id(event_id)
         self.__event_manager.raise_exception_if_event_not_found(event_db)
-        return [
-            NominationGetSchema.from_orm(nomination_db)
-            for nomination_db in self.__nomination_manager.get_event_related_nominations_starts_with(
+        nominations = await self.__nomination_manager.get_event_related_nominations_starts_with(
                 event_db, title, offset, limit
             )
+        return [
+            NominationGetSchema.from_orm(nomination_db)
+            for nomination_db in nominations
         ]
 
     async def get_nominations_not_related_to_event_starts_with(
         self, event_id: int, title: str, offset: int, limit: int
     ):
         event_db = await self.__event_manager.get_by_id(event_id)
+
         self.__event_manager.raise_exception_if_event_not_found(event_db)
-        return [
-            NominationGetSchema.from_orm(nomination_db)
-            for nomination_db in self.__nomination_manager.get_event_not_related_nominations_starts_with(
+        nominations = await self.__nomination_manager.get_event_not_related_nominations_starts_with(
                 event_db, title, offset, limit
             )
+        return [
+            NominationGetSchema.from_orm(nomination_db)
+            for nomination_db in nominations
         ]

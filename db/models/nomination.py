@@ -17,13 +17,13 @@ class Nomination(Base):
     name: str = Column(String, unique=False)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-    owner: Mapped["User"] = relationship("User", back_populates="nominations")
+    owner: Mapped["User"] = relationship("User", back_populates="nominations", lazy="selectin")
     events: Mapped[list["Event"]] = relationship(
         "Event",
         secondary="nomination_event",
         back_populates="nominations",
         cascade="all, delete",
-        passive_deletes=True,
+        passive_deletes=True, lazy="selectin",
     )
 
     __table_args__ = (UniqueConstraint("id", name="_id"),)

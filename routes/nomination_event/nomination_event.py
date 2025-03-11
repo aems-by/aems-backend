@@ -73,7 +73,7 @@ async def get_teams_participants_by_nomination_event_id(
     db: AsyncSession = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.teams_participants_by_nomination_event_id(
+    return await service.teams_participants_by_nomination_event_id(
         response, token, related, event_id, nomination_id, team_id, kind
     )
 
@@ -206,7 +206,7 @@ async def delete_nomination_from_event(
     db: AsyncSession = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.delete_nomination_from_event(response, token, nomination_event_data)
+    return await service.delete_nomination_from_event(response, token, nomination_event_data)
 
 
 @nomination_event.post(URLs.close_registration.value)
@@ -228,7 +228,7 @@ async def open_registration(
     db: AsyncSession = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return service.open_registration(response, token, nomination_event_data)
+    return await service.open_registration(response, token, nomination_event_data)
 
 
 @nomination_event.get(URLs.get_nomination_event_protocol.value)

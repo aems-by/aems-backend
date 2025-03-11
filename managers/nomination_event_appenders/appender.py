@@ -15,7 +15,7 @@ from managers.user import UserManager
 
 
 class NominationEventAppender:
-    async def __init__(
+    def __init__(
             self,
             db: AsyncSession,
             response: Response,
@@ -26,8 +26,18 @@ class NominationEventAppender:
         self.__event_manager = EventManager(db)
         self.__nomination_manager = NominationManager(db)
         self.__user_manager = UserManager(db)
+    
+        self.init_validated_entities(response, token, nomination_event)
 
-        await self.init_validated_entities(response, token, nomination_event)
+    @classmethod
+    async def create(cls, db: AsyncSession,
+            response: Response,
+            token: str,
+            nomination_event: AppendNominationEvent,):
+        instance = cls(db, response, token, nomination_event)
+        await instance.init_validated_entities(response, token, nomination_event)
+        return instance
+
 
     async def __validate_user(
             self,
@@ -96,7 +106,7 @@ class NominationEventAppender:
             nomination_event,
         )
 
-        nomination_db = self.__nomination_manager.create(
+        nomination_db = await self.__nomination_manager.create(
             decoded_token.user_id,
             NominationCreateSchema(
                 name=nomination_event.append_nomination_event_data.nomination_name
