@@ -1,9 +1,14 @@
+from typing import Annotated
+from managers.system_notice_manager import SystemNoticeManager
+from dependencies.dependencies import authorized_only, get_db
+from sqlalchemy.orm import Session
+import asyncio
 
 from dependencies.dependencies import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
 from routes.system_notice.system_notice_service import SystemNoticeService
 from urls import URLs
-from fastapi import APIRouter, Depends, Response, BackgroundTasks
+from fastapi import APIRouter, Depends, Response, Query, BackgroundTasks
 
 system_notice = APIRouter(
     prefix=URLs.system_notice_prefix.value, tags=URLs.system_notice_tag.value
@@ -64,6 +69,21 @@ async def send_reset_password_link(user_email: str, db: AsyncSession = Depends(g
 async def send_verification_link(background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     service = SystemNoticeService(db)
     await service.send_verification_notice(background_tasks)
+
+
+@system_notice.post(URLs.send_certificates.value)
+async def send_certificates(
+    response: Response,
+    background_tasks: BackgroundTasks,
+    event_id: Annotated[int, Query()],
+    nomination_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = SystemNoticeService(db)
+    return await service.send_certificates(
+        token, response, event_id, nomination_id, background_tasks
+    )
 
 @system_notice.post(URLs.send_general_mail.value)
 async def send_general_mail(message_text: str, backgound_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):

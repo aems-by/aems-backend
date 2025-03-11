@@ -1,6 +1,6 @@
 from typing import cast, List
 
-from sqlalchemy import and_, delete
+from sqlalchemy import and_, delete, select
 from sqlalchemy.orm import Session
 from sqlalchemy import ColumnElement
 from db.crud.event.event import get_event_by_id_db
@@ -70,6 +70,48 @@ def get_team_participant_nomination_event_db(
             results[event.id].equipments.append(row.equipment_label)
 
     return list(results.values())
+
+
+def get_team_participant_by_id_and_nomination_event_db(
+    db: Session,
+    nomination_event_db: type(NominationEvent),
+    participant_db: type(Participant)
+):
+    participant_filter = (
+        select(TeamParticipant.id)
+        .filter(TeamParticipant.participant_id == participant_db.id)
+    )
+
+    return (
+        db.query(TeamParticipantNominationEvent)
+        .filter(
+            and_(
+                TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id.in_(participant_filter)
+            )
+        )
+        .first()
+    )
+
+
+def get_participants_in_nomination_event(
+    db: Session,
+    nomination_event_db: type(NominationEvent)
+):
+    team_participants = (
+        db.query(Participant.id, TeamParticipantNominationEvent.educational_institution)
+        .join(
+            TeamParticipant,
+            TeamParticipant.participant_id == Participant.id
+        )
+        .join(
+            TeamParticipantNominationEvent,
+            TeamParticipantNominationEvent.team_participant_id == TeamParticipant.id
+        )
+        .filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id)
+        .all()
+    )
+    return team_participants
 
 
 def append_team_participant_nomination_event_db(
