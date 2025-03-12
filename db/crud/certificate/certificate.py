@@ -1,34 +1,35 @@
 import datetime
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.certifiacte import Certificate
 
 
-def get_certificate_by_filter_db(
-    db: Session, first: bool = False, **filters
+async def get_certificate_by_filter_db(
+    db: AsyncSession, first: bool = False, **filters
 ):
-    query = db.query(Certificate)
+    query = select(Certificate)
     
     # чтобы не было 100500 ифов и повторений делаем фильтры через словарь
     for key, value in filters.items():
         if value is not None:
             if isinstance(value, str):
-                query = query.filter(getattr(Certificate, key).ilike(f"%{value}%"))
+                query = await db.execute(query.filter(getattr(Certificate, key).ilike(f"%{value}%")))
             else:
-                query = query.filter(getattr(Certificate, key) == value)
+                query = await db.execute(query.filter(getattr(Certificate, key) == value))
 
-    return query.first() if first else query.all()    
+    return query.scalars().first() if first else query.scalars().all()    
 
 
-def create_certificate_db(
-    db: Session, certificate_model: type(Certificate)
+async def create_certificate_db(
+    db: AsyncSession, certificate_model: type(Certificate)
 ):
     db.add(certificate_model)
-    db.commit()
+    await db.commit()
 
 
-def create_certificate_batch_db(
-    db: Session, certificates: list[type(Certificate)]
+async def create_certificate_batch_db(
+    db: AsyncSession, certificates: list[type(Certificate)]
 ):
     db.add_all(certificates)
-    db.commit()
+    await db.commit()

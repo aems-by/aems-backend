@@ -248,14 +248,14 @@ class EventManager:
 
         return photos
 
-    def delete_event_photos(
+    async def delete_event_photos(
         self, event_id: int, photos_names: list[UploadFile], background_tasks: BackgroundTasks
     ):
         folder_path = os.path.join(self.__event_photo_folder, str(event_id))
         file_manager = FileManager()
 
         for photo in photos_names:
-            file_manager.delete_file(
+            await file_manager.delete_file(
                 os.path.join(folder_path, photo), background_tasks
             )
         
