@@ -255,9 +255,9 @@ class NominationEventService:
         nomination_event_db = await self.__get_nomination_event_db(event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
-        judges = self.__nomination_event_judge_manager.list(nomination_event_db)
+        judges = await self.__nomination_event_judge_manager.list(nomination_event_db)
 
-        return self.__nomination_event_manager.teams_participants_excel_by_nomination_event_id(
+        return await self.__nomination_event_manager.teams_participants_excel_by_nomination_event_id(
             background_tasks, nomination_db, event_db, team_participants_data, judges
         )
 
@@ -326,15 +326,15 @@ class NominationEventService:
         nomination_db = (
             await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
         )
-        nomination_event_db = await (event_id, nomination_id)
+        nomination_event_db = await self.__get_nomination_event_db(event_id, nomination_id)
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
         nomination_event_criterias = self.__criteria_manager.get_nomination_event_criterias(nomination_event_db)
-        nomination_event_criteria_results = self.__criteria_manager.get_nomination_event_criteria_results(nomination_event_db)
+        nomination_event_criteria_results = await self.__criteria_manager.get_nomination_event_criteria_results(nomination_event_db)
 
-        judges = self.__nomination_event_judge_manager.list(nomination_event_db)
+        judges = await self.__nomination_event_judge_manager.list(nomination_event_db)
 
-        return self.__nomination_event_manager.get_nomination_event_excel_protocol(
+        return await self.__nomination_event_manager.get_nomination_event_excel_protocol(
             background_tasks, nomination_db, event_db, nomination_event_criterias, nomination_event_criteria_results, judges
         )
 

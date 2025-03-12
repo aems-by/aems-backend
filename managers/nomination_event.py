@@ -181,7 +181,7 @@ class NominationEventManager:
         protocol = Protocol(self.__db, nomination_db, event_db)
         return await protocol.get_protocol(background_tasks)
 
-    def get_nomination_event_excel_protocol(
+    async def get_nomination_event_excel_protocol(
         self,
         background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
@@ -197,9 +197,9 @@ class NominationEventManager:
             event_db,
             nomination_event_criterias
         )
-        return excel_manager.generate_excel(background_tasks)
+        return await excel_manager.generate_excel(background_tasks)
 
-    def teams_participants_excel_by_nomination_event_id(
+    async def teams_participants_excel_by_nomination_event_id(
         self,
         background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
@@ -208,7 +208,7 @@ class NominationEventManager:
         judges
     ):
         excel_manager = ExcelParticipantsManager(team_participants_data, judges, nomination_db, event_db)
-        return excel_manager.generate_excel(background_tasks)
+        return await excel_manager.generate_excel(background_tasks)
 
     def delete_criteria_from_nomination(
         self, criteria_id: int
