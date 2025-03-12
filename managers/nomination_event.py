@@ -214,9 +214,9 @@ class NominationEventManager:
         self, criteria_id: int
     ):
         criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
-        delete_criteria_from_nomination_db(self.__db, criteria_db)
+        await delete_criteria_from_nomination_db(self.__db, criteria_db)
 
-    def update_criteria_in_nomination(
+    async def update_criteria_in_nomination(
             self, nomination_event_db: NominationEvent, criteria_list: list[CriteriaCreateSchema]
     ):
         existing_criteria_ids = {criteria.id for criteria in nomination_event_db.criterias}
@@ -225,23 +225,23 @@ class NominationEventManager:
             criteria for criteria in nomination_event_db.criterias if criteria.id not in {c.id for c in criteria_list}
         ]
         for criteria in criteria_to_delete:
-            delete_criteria_from_nomination_db(self.__db, criteria)
+            await delete_criteria_from_nomination_db(self.__db, criteria)
 
         for criteria in criteria_list:
             if criteria.id and criteria.id in existing_criteria_ids:
-                self.update_criteria(criteria)
+                await self.update_criteria(criteria)
             elif criteria.id is None:
-                self.add_criteria_to_existing_nomination(nomination_event_db, criteria)
+                await self.add_criteria_to_existing_nomination(nomination_event_db, criteria)
 
     async def update_criteria(self, criteria: CriteriaCreateSchema):
         criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria.id)
-        update_criteria_in_db(self.__db, criteria_db, criteria)
+        await update_criteria_in_db(self.__db, criteria_db, criteria)
 
-    def add_criteria_to_existing_nomination(
+    async def add_criteria_to_existing_nomination(
             self, nomination_event_db: NominationEvent, criteria: CriteriaCreateSchema
     ):
         new_criteria = Criteria(**criteria.model_dump())
-        add_criteria_to_existing_nomination_db(self.__db, nomination_event_db, new_criteria)
+        await add_criteria_to_existing_nomination_db(self.__db, nomination_event_db, new_criteria)
 
     async def edit_number_of_race_rounds(
         self, nomination_event_db: NominationEvent, rounds_num: int

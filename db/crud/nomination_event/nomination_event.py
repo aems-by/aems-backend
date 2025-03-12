@@ -220,11 +220,12 @@ async def append_nomination_for_event_swiss_db(
     await db.commit()
 
 
-def add_criteria_to_existing_nomination_db(
+async def add_criteria_to_existing_nomination_db(
     db: AsyncSession, nomination_event: NominationEvent, criteria: list[Criteria]
 ):
     nomination_event.criterias.append(criteria)
-    db.commit()
+    await db.commit()
+    await db.refresh(nomination_event)
 
 
 async def get_nomination_event_db(

@@ -92,7 +92,7 @@ class NominationEventService:
             event_id, nomination_id, decoded_token.user_id
         )
 
-        self.__nomination_event_manager.update_criteria_in_nomination(
+        await self.__nomination_event_manager.update_criteria_in_nomination(
             nomination_event_db, criteria
         )
 

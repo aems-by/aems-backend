@@ -218,14 +218,16 @@ async def get_nomination_event_criteria_results(
     }
 
 
-def delete_criteria_from_nomination_db(db: AsyncSession, criteria_db: Criteria):
-    db.delete(criteria_db)
-    db.commit()
+async def delete_criteria_from_nomination_db(db: AsyncSession, criteria_db: Criteria):
+    await db.delete(criteria_db)
+    await db.commit()
+    await db.refresh(criteria_db)
 
 
-def update_criteria_in_db(
+async def update_criteria_in_db(
     db: AsyncSession, criteria_db: Criteria, criteria: CriteriaCreateSchema
 ):
     criteria_db.name = criteria.name
     criteria_db.max_score = criteria.max_score
-    db.commit()
+    await db.commit()
+    await db.refresh(criteria_db)
