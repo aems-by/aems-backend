@@ -55,6 +55,7 @@ class Event(Base):
         "Organizer",
         back_populates="events",
         secondary=EventOrganizer.__tablename__,
+        lazy="selectin"
     )
     nominations: Mapped[list["Nomination"]] = relationship(
         "Nomination",

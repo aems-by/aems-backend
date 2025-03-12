@@ -28,4 +28,5 @@ class Certificate(Base):
         "Organizer",
         secondary=CertificateOrganizer.__tablename__,
         back_populates="certificates",
+        lazy="selectin"
     )

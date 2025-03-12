@@ -88,4 +88,4 @@ async def send_certificates(
 @system_notice.post(URLs.send_general_mail.value)
 async def send_general_mail(message_text: str, backgound_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     service = SystemNoticeService(db)
-    return await service.send_general_mail(message_text)
+    return await service.send_general_mail(message_text, backgound_tasks)

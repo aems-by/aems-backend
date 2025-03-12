@@ -393,10 +393,11 @@ def get_all_events_by_owner_db(db: AsyncSession, owner_id: int) -> list[type(Eve
     return events_db
 
 
-def create_event_db(
+async def create_event_db(
     db: AsyncSession, event: EventCreateSchema, logo_path: str, rule_path: str, owner_id: int
 ):
-    organizer_objects = db.query(Organizer).filter(Organizer.name.in_(event.organizers)).all()
+    result = await db.execute(select(Organizer).filter(Organizer.name.in_(event.organizers)))
+    organizer_objects = result.scalars().all()
 
     event_db = Event(
         **event.model_dump(exclude={"organizers"}),
@@ -407,8 +408,8 @@ def create_event_db(
     )
 
     db.add(event_db)
-    db.commit()
-    db.refresh(event_db)
+    await db.commit()
+    await db.refresh(event_db)
     return event_db.id
 
 
@@ -423,7 +424,7 @@ async def update_event_db(
     await db.commit()
 
 
-def update_event_organizers(db: Session, event_db: Event, event_data: EventUpdateSchema):
+def update_event_organizers(db: AsyncSession, event_db: Event, event_data: EventUpdateSchema):
     if event_data.organizers is None:
         return
 
@@ -503,7 +504,7 @@ async def get_event_with_nominations_and_team_participants_db(
                     in nomination_event_ids_with_user_in_judge_command
                     else False
                 ),
-                "team_participants": teams_participants_by_nomination_event_id_db(
+                "team_participants": await teams_participants_by_nomination_event_id_db(
                     db, True, nomination_event_db, user_id
                 ),
             }
@@ -524,7 +525,7 @@ async def get_event_with_team_participants_db(
 
     result = []
     for nomination_event_db in nomination_events_db:
-        team_data = teams_participants_by_nomination_event_id_db(
+        team_data = await teams_participants_by_nomination_event_id_db(
             db, True, nomination_event_db, user_id
         )
         if team_data:

@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.team_nomination_event.team_nomination_event import (
@@ -14,7 +14,7 @@ from db.schemas.team.team_get import TeamGetSchema
 
 
 class TeamNominationEventManager:
-    __db: Session
+    __db: AsyncSession
 
     def __init__(self, db):
         self.__db = db
@@ -29,10 +29,10 @@ class TeamNominationEventManager:
         teams = [TeamGetSchema.from_orm(team_db) for team_db in teams_db]
         return teams
 
-    def raise_exception_if_team_not_in_event_nomination(
+    async def raise_exception_if_team_not_in_event_nomination(
         self, team_db: type(Team), nomination_event_db: type(NominationEvent)
     ):
-        teams_db = get_nomination_event_teams_db(self.__db, nomination_event_db)
+        teams_db = await get_nomination_event_teams_db(self.__db, nomination_event_db)
 
         if team_db not in teams_db:
             raise HTTPException(

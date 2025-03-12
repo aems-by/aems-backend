@@ -74,7 +74,7 @@ class TeamNominationEventService:
             nomination_event.type,
         )
 
-        self.__team_nomination_event_manager.raise_exception_if_team_not_in_event_nomination(
+        await self.__team_nomination_event_manager.raise_exception_if_team_not_in_event_nomination(
             team_db, nomination_event_db
         )
 

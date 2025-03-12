@@ -19,4 +19,4 @@ class VerificationToken(Base):
    expiration_date: date = Column(Date, nullable=False)
 
    participant_id: int = Column(Integer, ForeignKey("participant.id"), nullable=False)
-   participant: Mapped["Participant"] = relationship("Participant", back_populates="verification_tokens")
+   participant: Mapped["Participant"] = relationship("Participant", back_populates="verification_tokens", lazy="selectin")

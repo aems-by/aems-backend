@@ -27,4 +27,5 @@ class Equipment(Base):
         secondary="team_participants_nomination_event_equipment",
         cascade="all, delete-orphan",
         single_parent=True,
+        lazy="selectin"
     )

@@ -129,7 +129,7 @@ class EventsService:
         event_id = await self.__event_manager.create(
             event, logo, rules, background_tasks, decoded_token.user_id
         )
-        self.__organizer_manager.process_organizers(event.organizers, event_id)
+        await self.__organizer_manager.process_organizers(event.organizers, event_id)
 
         return {"message": self.__event_created_message}
 

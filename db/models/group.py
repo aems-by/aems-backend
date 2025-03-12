@@ -23,12 +23,13 @@ class Group(Base):
         "NominationEvent",
         back_populates="groups",
         foreign_keys="[Group.nomination_event_id]",
+        lazy="selectin"
     )
 
     teams: Mapped[list["Team"]] = relationship(
-        "Team", back_populates="groups", secondary="group_team"
+        "Team", back_populates="groups", secondary="group_team", lazy="selectin"
     )
 
     matches: Mapped[list["Match"]] = relationship(
-        "Match", back_populates="group", cascade="all, delete", passive_deletes=True
+        "Match", back_populates="group", cascade="all, delete", passive_deletes=True, lazy="selectin"
     )

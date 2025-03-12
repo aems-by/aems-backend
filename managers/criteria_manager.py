@@ -51,21 +51,21 @@ class CriteriaManager:
                 detail={"error": self.__criterias_names_not_unique_error},
             )
 
-    def get_nomination_event_criteria_results(
+    async def get_nomination_event_criteria_results(
         self, nomination_event_db: CriteriaNominationEventSchema
     ):
-        return get_nomination_event_criteria_results(self.__db, nomination_event_db)
+        return await get_nomination_event_criteria_results(self.__db, nomination_event_db)
 
-    def get_by_id_or_raise_exception_if_not_found(self, criteria_id: int):
-        criteria_db = get_criteria_by_id_db(self.__db, criteria_id)
+    async def get_by_id_or_raise_exception_if_not_found(self, criteria_id: int):
+        criteria_db = await get_criteria_by_id_db(self.__db, criteria_id)
         self.raise_exception_if_criteria_not_found(criteria_db)
         return criteria_db
 
-    def set_criteria_result(self, team_criteria_db: type(CriteriaTeam), judge_id: int, score: int, criteria_stage_finished: bool):
-        set_criteria_result_db(self.__db, team_criteria_db, judge_id, score, criteria_stage_finished)
+    async def set_criteria_result(self, team_criteria_db: type(CriteriaTeam), judge_id: int, score: int, criteria_stage_finished: bool):
+        await set_criteria_result_db(self.__db, team_criteria_db, judge_id, score, criteria_stage_finished)
 
-    def get_team_criteria(self, team_db: type(Team), criteria_db: type(Criteria)):
-        return get_team_criteria_db(self.__db, team_db, criteria_db)
+    async def get_team_criteria(self, team_db: type(Team), criteria_db: type(Criteria)):
+        return await get_team_criteria_db(self.__db, team_db, criteria_db)
 
     def get_max_place(self, data):
         team_data = data["team_data"]

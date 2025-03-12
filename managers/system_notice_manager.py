@@ -121,7 +121,6 @@ class SystemNoticeManager:
         
         await mail_manager.send_general_msg(
             settings.mail_system_sender, receivers, feedback_manager.subject, body, background_tasks
-
         )
         
     async def send_certificates(self, event_db: type(Event), nomination_db: type(Nomination), background_tasks: BackgroundTasks):

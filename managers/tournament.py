@@ -66,11 +66,11 @@ class TournamentManager:
     ):
         self.validate_rounds_count(rounds_count, nomination_event_db)
         await close_registration_nomination_event_db(self.__db, nomination_event_db)
-        start_swiss_stage_db(self.__db, nomination_event_db, rounds_count)
+        await start_swiss_stage_db(self.__db, nomination_event_db, rounds_count)
 
-    def finish_swiss_stage(self, nomination_event_db):
+    async def finish_swiss_stage(self, nomination_event_db):
         # self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
-        finish_swiss_stage_db(self.__db, nomination_event_db)
+        await finish_swiss_stage_db(self.__db, nomination_event_db)
 
     async def start_time_stage(self, nomination_event_db):
         await close_registration_nomination_event_db(self.__db, nomination_event_db)

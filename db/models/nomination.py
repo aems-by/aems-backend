@@ -23,7 +23,7 @@ class Nomination(Base):
         secondary="nomination_event",
         back_populates="nominations",
         cascade="all, delete",
-        passive_deletes=True, lazy="selectin"
+        passive_deletes=True, lazy="selectin",
     )
 
     __table_args__ = (UniqueConstraint("id", name="_id"),)
