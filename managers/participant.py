@@ -197,8 +197,8 @@ class ParticipantManager:
         full_names = [f"{get.first_name} {get.second_name} {get.third_name}" for get in get_full_names]
         return list(zip(emails, full_names))
 
-    def raise_exception_if_not_verified(self, participant_id: int):
-        is_verified = get_is_verified(self.__db, participant_id)
+    async def raise_exception_if_not_verified(self, participant_id: int):
+        is_verified = await get_is_verified(self.__db, participant_id)
 
         if not is_verified:
             raise HTTPException(

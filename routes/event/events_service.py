@@ -204,7 +204,7 @@ class EventsService:
         event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         await self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
 
-        return self.__event_manager.delete_event_photos(event_id, photos, background_tasks)
+        return await self.__event_manager.delete_event_photos(event_id, photos, background_tasks)
 
     async def get_event_with_nominations_and_team_participants(
         self, response: Response, token: str, event_id: int
