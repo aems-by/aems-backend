@@ -59,7 +59,7 @@ class Protocol:
 
         columns_num, html_data = await self.__map_data()
 
-        await self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
+        self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
         await self.__file_manager.delete_file(file_path, background_tasks)
 
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
@@ -125,7 +125,7 @@ class Protocol:
             matches = data_bracket_matches.matches
 
             tournament_graph = TournamentGraph(data_bracket_matches.matches)
-            img_stream_tournament_graph = await tournament_graph.get_graph_base64()
+            img_stream_tournament_graph = tournament_graph.get_graph_base64()
 
             for match in matches:
                 if match.team1:
