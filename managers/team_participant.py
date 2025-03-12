@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.team_participant.team_participant import (
@@ -17,9 +17,9 @@ from db.models.team import Team
 
 
 class TeamParticipantManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__participant_already_in_team_error = "participant already in team"
@@ -43,13 +43,13 @@ class TeamParticipantManager:
     ):
         append_participant_to_team_db(self.__db, participant_db, team_db)
 
-    def get_participants_by_relation_to_nomination_event_team(
+    async def get_participants_by_relation_to_nomination_event_team(
         self,
         nomination_event_db: type(NominationEvent),
         team_db: type(Team),
         related: bool,
     ):
-        return get_participants_by_relation_to_nomination_event_team_db(
+        return await get_participants_by_relation_to_nomination_event_team_db(
             self.__db, nomination_event_db, team_db, related
         )
 
