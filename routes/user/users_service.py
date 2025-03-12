@@ -34,8 +34,6 @@ class UsersService:
         self, response: Response, user: UserCreateSchema, token: str
     ) -> dict[str, str]:
         decoded_token = await self.__token_manager.decode_token(token, response)
-        self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
-        self.__user_manager.create_user(user)
         await self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         await self.__user_manager.create_user(user)
         
