@@ -80,6 +80,7 @@ class TeamNominationEventService:
         user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
+        await self.__db.refresh(nomination_event_db)
         self.__team_nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
             user_db, team_db, nomination_event_db, event_db
         )

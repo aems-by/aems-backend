@@ -41,7 +41,6 @@ async def get_team_by_id_db(db: AsyncSession, team_id: int) -> type(Team) | None
     team_db = (await db.execute(
         select(Team).filter(cast("ColumnElement[bool]", Team.id == team_id))
     )).scalars().first()
-    await db.refresh(team_db)
     return team_db
 
 

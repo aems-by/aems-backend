@@ -47,8 +47,8 @@ def get_nomination_event_team_by_name_db(
 
 async def delete_team_from_nomination_event_db(
     db: AsyncSession,
-    nomination_event_db: type(NominationEvent),
-    participants_db: list[type(Participant)],
+    nomination_event_db: NominationEvent,
+    participants_db: list[Participant],
 ):
     team_participant_ids = [
         team_participant_db.id
@@ -57,44 +57,36 @@ async def delete_team_from_nomination_event_db(
         in {participant.id for participant in participants_db}
     ]
 
-    # Удаление связанных записей в TeamParticipantNominationEventSoftware
-    tpnes = (await db.execute(select((TeamParticipantNominationEventSoftware).filter(
-        TeamParticipantNominationEventSoftware.team_participant_nomination_event_id.in_(
-            db.query(TeamParticipantNominationEvent.id).filter(
-                TeamParticipantNominationEvent.nomination_event_id
-                == nomination_event_db.id,
-                TeamParticipantNominationEvent.team_participant_id.in_(
-                    team_participant_ids
-                ),
-            )
-        ))))).scalars().all()
-    for tpne in tpnes:
-        await db.delete(tpne)
-
-
-
-    # Удаление связанных записей в TeamParticipantNominationEventEquipment
-    tpnees = (await db.execute(select(TeamParticipantNominationEventEquipment).filter(
-        TeamParticipantNominationEventEquipment.team_participant_nomination_event_id.in_(
-            db.query(TeamParticipantNominationEvent.id).filter(
-                TeamParticipantNominationEvent.nomination_event_id
-                == nomination_event_db.id,
-                TeamParticipantNominationEvent.team_participant_id.in_(
-                    team_participant_ids
-                ),
+    query_software = (
+        select(TeamParticipantNominationEvent.id)
+        .filter(
+            and_(
+                TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id.in_(team_participant_ids),
             )
         )
-    ))).scalars().all()
-    for tpne in tpnees:
-        await db.delete(tpne)
+    )
+    result_software = await db.execute(query_software)
+    nomination_event_ids = result_software.scalars().all()
 
-    # Удаление записей в TeamParticipantNominationEvent
-    tpne = (await db.execute(select(TeamParticipantNominationEvent).filter(
-        TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
-        TeamParticipantNominationEvent.team_participant_id.in_(team_participant_ids),
-    ))).scalars().all()
-    for tpn in tpne:
-        await db.delete(tpn)
+    await db.execute(
+        TeamParticipantNominationEventSoftware.__table__.delete()
+        .where(TeamParticipantNominationEventSoftware.team_participant_nomination_event_id.in_(nomination_event_ids))
+    )
+
+    await db.execute(
+        TeamParticipantNominationEventEquipment.__table__.delete()
+        .where(TeamParticipantNominationEventEquipment.team_participant_nomination_event_id.in_(nomination_event_ids))
+    )
+
+    await db.execute(
+        TeamParticipantNominationEvent.__table__.delete()
+        .where(
+            and_(
+                TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id.in_(team_participant_ids),
+            )
+        )
+    )
 
     await db.commit()
-
