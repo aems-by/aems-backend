@@ -132,48 +132,43 @@ def get_nomination_event_criterias_db(nomination_event_db: type(NominationEvent)
     return nomination_event_db.criterias
 
 
-def get_nomination_event_criteria_results(
-    db: AsyncSession, nomination_event_db: type(NominationEvent)
+async def get_nomination_event_criteria_results(
+        db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
-    teams = {
-        team.id: team for team in get_nomination_event_teams_db(db, nomination_event_db)
-    }
+    teams_list = await get_nomination_event_teams_db(db, nomination_event_db)
+    teams = {team.id: team for team in teams_list}
 
     criteria = {criterion.id: criterion for criterion in nomination_event_db.criterias}
 
-    criteria_and_team_relationships = (
-        db.query(CriteriaTeam)
+    result = await db.execute(
+        select(CriteriaTeam)
         .filter(
             and_(
-                CriteriaTeam.team_id.in_(teams),
-                CriteriaTeam.criteria_id.in_(criteria),
+                CriteriaTeam.team_id.in_(teams.keys()),
+                CriteriaTeam.criteria_id.in_(criteria.keys()),
             )
         )
-        .all()
     )
+    criteria_and_team_relationships = result.scalars().all()
 
     participants_of_teams = {team_id: [] for team_id in teams.keys()}
-    for team_id, team in teams.items():
-        for _ in nomination_event_db.team_participants:
-            if _.team_id == team_id:
-                participants_of_teams[team_id].append(
-                    db.query(Participant)
-                    .filter(Participant.id == _.participant_id)
-                    .first()
+    for team_id in teams.keys():
+        participants_result = await db.execute(
+            select(Participant).where(
+                Participant.id.in_(
+                    {p.participant_id for p in nomination_event_db.team_participants if p.team_id == team_id}
                 )
+            )
+        )
+        participants_of_teams[team_id] = participants_result.scalars().all()
 
     teams_criteria_scores = {
         team_id: {criterion_id: None for criterion_id in criteria.keys()}
         for team_id in teams.keys()
     }
-    for team_id in teams:
-        for criterion_id in criteria:
-            for relationship in criteria_and_team_relationships:
-                if (
-                    relationship.team_id == team_id
-                    and relationship.criteria_id == criterion_id
-                ):
-                    teams_criteria_scores[team_id][criterion_id] = relationship.score
+
+    for relationship in criteria_and_team_relationships:
+        teams_criteria_scores[relationship.team_id][relationship.criteria_id] = relationship.score
 
     response_data = []
     for team in teams.values():
@@ -201,12 +196,8 @@ def get_nomination_event_criteria_results(
                     for criterion in criteria.values()
                 ],
                 "total_score": sum(
-                    (
-                        teams_criteria_scores[team.id][criterion.id]
-                        if teams_criteria_scores[team.id][criterion.id] is not None
-                        else 0
-                    )
-                    for criterion in criteria.values()
+                    score if score is not None else 0
+                    for score in teams_criteria_scores[team.id].values()
                 ),
             }
         )

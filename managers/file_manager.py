@@ -1,7 +1,6 @@
+import asyncio
 import os
-import re
 from datetime import datetime
-from time import time
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from starlette import status
@@ -91,7 +90,10 @@ class FileManager:
         )
 
     async def __protect_pdf(self, pdf_path):
-        async with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+        await asyncio.to_thread(self._sync_protect_pdf, pdf_path)
+
+    def _sync_protect_pdf(self, pdf_path):
+        with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
             pdf.save(
                 pdf_path,
                 encryption=pikepdf.Encryption(

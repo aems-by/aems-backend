@@ -314,7 +314,7 @@ class NominationEventService:
             nomination_event_db
         )
 
-        return self.__nomination_event_manager.get_nomination_event_protocol(background_tasks, nomination_db, event_db)
+        return await self.__nomination_event_manager.get_nomination_event_protocol(background_tasks, nomination_db, event_db)
 
     async def get_nomination_event_excel_protocol(
         self,

@@ -172,14 +172,14 @@ class NominationEventManager:
             self.__db, nomination_event_db, nomination_event_update_data
         )
 
-    def get_nomination_event_protocol(
+    async def get_nomination_event_protocol(
         self,
         background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
         event_db: type(Event)
     ):
         protocol = Protocol(self.__db, nomination_db, event_db)
-        return protocol.get_protocol(background_tasks)
+        return await protocol.get_protocol(background_tasks)
 
     def get_nomination_event_excel_protocol(
         self,

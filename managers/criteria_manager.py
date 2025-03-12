@@ -51,10 +51,10 @@ class CriteriaManager:
                 detail={"error": self.__criterias_names_not_unique_error},
             )
 
-    def get_nomination_event_criteria_results(
+    async def get_nomination_event_criteria_results(
         self, nomination_event_db: CriteriaNominationEventSchema
     ):
-        return get_nomination_event_criteria_results(self.__db, nomination_event_db)
+        return await get_nomination_event_criteria_results(self.__db, nomination_event_db)
 
     def get_by_id_or_raise_exception_if_not_found(self, criteria_id: int):
         criteria_db = get_criteria_by_id_db(self.__db, criteria_id)

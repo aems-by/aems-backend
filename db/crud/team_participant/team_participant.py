@@ -1,4 +1,5 @@
 from sqlalchemy import and_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, load_only
 from db.models.equipment import Equipment
 
@@ -125,39 +126,29 @@ def delete_team_participants_list_db(
     db.commit()
 
 
-def get_participants_by_relation_to_nomination_event_team_db(
-    db: Session, nomination_event_db, team_db, related
+async def get_participants_by_relation_to_nomination_event_team_db(
+    db: AsyncSession, nomination_event_db, team_db, related
 ):
+    related_participant_ids = {
+        team_participant_db.participant_id
+        for team_participant_db in nomination_event_db.team_participants
+        if team_participant_db.team_id == team_db.id
+    }
 
-    related_participant_ids = set(
-        [
-            team_participant_db.participant_id
-            for team_participant_db in nomination_event_db.team_participants
-            if team_participant_db.team_id == team_db.id
-        ]
+    result = await db.execute(
+        select(TeamParticipant.participant_id).where(TeamParticipant.team_id == team_db.id)
     )
+    all_participants_ids = set(result.scalars().all())
 
-    all_participants_ids = set(
-        [
-            team_participant_db.participant_id
-            for team_participant_db in db.query(TeamParticipant)
-            .filter(TeamParticipant.team_id == team_db.id)
-            .all()
-        ]
-    )
+    participant_ids = related_participant_ids if related else all_participants_ids - related_participant_ids
 
-    if related:
-        participant_ids = related_participant_ids
-    else:
-        participant_ids = all_participants_ids - related_participant_ids
+    if not participant_ids:
+        return []
 
-    participants_db = (
-        db.query(Participant).filter(Participant.id.in_(participant_ids)).all()
-    )
-    return [
-        ParticipantGetSchema.from_orm(participant_db)
-        for participant_db in participants_db
-    ]
+    result = await db.execute(select(Participant).where(Participant.id.in_(participant_ids)))
+    participants_db = result.scalars().all()
+
+    return [ParticipantGetSchema.from_orm(participant_db) for participant_db in participants_db]
 
 
 def delete_team_participants_software(

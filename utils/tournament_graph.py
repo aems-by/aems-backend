@@ -1,5 +1,9 @@
+import asyncio
 import base64
 import networkx as nx
+import matplotlib
+matplotlib.use('Agg')
+
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from io import BytesIO
@@ -8,7 +12,7 @@ from io import BytesIO
 class TournamentGraph:
     def __init__(self, matches):
         self.matches = matches
-        self.graph = self.create_tournament_graph()
+        self.graph = None
 
     def get_playoff_levels(self):
         node_map = {match.match_id: {**match.__dict__, "children": []} for match in self.matches}
@@ -69,7 +73,10 @@ class TournamentGraph:
 
         return nodes, edges
 
-    def create_tournament_graph(self):
+    async def create_tournament_graph(self):
+        self.graph = await asyncio.to_thread(self._build_graph)
+
+    def _build_graph(self):
         leveled_matches = self.get_playoff_levels()
         nodes, edges = self.get_tree_data(leveled_matches)
         G = nx.DiGraph()
@@ -83,7 +90,14 @@ class TournamentGraph:
 
         return G
 
-    def draw_graph(self):
+    async def draw_graph(self):
+        if self.graph is None:
+            await self.create_tournament_graph()
+
+        img_stream = await asyncio.to_thread(self._render_graph)
+        return img_stream
+
+    def _render_graph(self):
         G = self.graph
         pos = nx.get_node_attributes(G, "pos")
         labels = nx.get_node_attributes(G, "label")
@@ -115,6 +129,6 @@ class TournamentGraph:
 
         return img_stream
 
-    def get_graph_base64(self):
-        img_stream = self.draw_graph()
-        return base64.b64encode(img_stream.read()).decode('utf-8')
+    async def get_graph_base64(self):
+        img_stream = await self.draw_graph()
+        return await asyncio.to_thread(lambda: base64.b64encode(img_stream.read()).decode('utf-8'))
