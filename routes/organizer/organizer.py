@@ -25,7 +25,7 @@ async def get_organizers(
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
     service = OrganizersService(db)
-    return service.list(response, token, offset, limit)
+    return await service.list(response, token, offset, limit)
 
 
 @organizers.get(URLs.get_organizers_related_to_event.value)
@@ -34,7 +34,7 @@ async def get_organizers_related_to_event(
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
     service = OrganizersService(db)
-    return service.get_organizers_related_to_event(event_id)
+    return await service.get_organizers_related_to_event(event_id)
 
 
 @organizers.get(URLs.get_organizers_not_related_to_event.value)
@@ -45,7 +45,7 @@ async def get_organizers_not_related_to_event(
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
     service = OrganizersService(db)
-    return service.get_organizers_not_related_to_event(event_id, offset, limit)
+    return await service.get_organizers_not_related_to_event(event_id, offset, limit)
 
 
 @organizers.get(URLs.get_organizers_related_to_event_starts_with.value)
@@ -55,7 +55,7 @@ async def get_organizers_related_to_event_starts_with(
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
     service = OrganizersService(db)
-    return service.get_organizers_related_to_event_starts_with(
+    return await service.get_organizers_related_to_event_starts_with(
         event_id, title
     )
 
@@ -69,7 +69,7 @@ async def get_organizers_not_related_to_event_starts_with(
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
     service = OrganizersService(db)
-    return service.get_organizers_not_related_to_event_starts_with(
+    return await service.get_organizers_not_related_to_event_starts_with(
         event_id, title, offset, limit
     )
 
@@ -82,7 +82,7 @@ async def get_organizers_in_system_starts_with(
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
     service = OrganizersService(db)
-    return service.get_organizers_in_system_starts_with(
+    return await service.get_organizers_in_system_starts_with(
         title, offset, limit
     )
 
@@ -95,7 +95,7 @@ async def create_organizer(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = OrganizersService(db)
-    return service.create(response, token, organizer_data)
+    return await service.create(response, token, organizer_data)
 
 
 @organizers.put(URLs.organizer.value)
@@ -106,4 +106,4 @@ async def update_organizer(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = OrganizersService(db)
-    return service.update(response, token, organizer_data)
+    return await service.update(response, token, organizer_data)

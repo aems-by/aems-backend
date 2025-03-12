@@ -424,7 +424,9 @@ async def update_event_db(
     await db.commit()
 
 
-def update_event_organizers(db: AsyncSession, event_db: Event, event_data: EventUpdateSchema):
+async def update_event_organizers(
+    db: AsyncSession, event_db: Event, event_data: EventUpdateSchema
+):
     if event_data.organizers is None:
         return
 
@@ -434,23 +436,28 @@ def update_event_organizers(db: AsyncSession, event_db: Event, event_data: Event
     added_organizers = organizers_request_ids - organizers_db_ids
     removed_organizers = organizers_db_ids - organizers_request_ids
 
-    existing_organizers_ids = {
-        org.id for org in db.query(Organizer).filter(Organizer.id.in_(added_organizers)).all()
-    }
-
-    valid_organizers_to_add = added_organizers & existing_organizers_ids
+    if added_organizers:
+        result = await db.execute(
+            select(Organizer.id).where(Organizer.id.in_(added_organizers))
+        )
+        existing_organizers_ids = {row[0] for row in result.all()}
+        valid_organizers_to_add = added_organizers & existing_organizers_ids
+    else:
+        valid_organizers_to_add = set()
 
     if removed_organizers:
-        db.query(EventOrganizer).filter(
-            EventOrganizer.event_id == event_db.id,
-            EventOrganizer.organizer_id.in_(removed_organizers)
-        ).delete(synchronize_session=False)
+        await db.execute(
+            EventOrganizer.__table__.delete().where(
+                EventOrganizer.event_id == event_db.id,
+                EventOrganizer.organizer_id.in_(removed_organizers),
+            )
+        )
 
     for organizer_id in valid_organizers_to_add:
         link = EventOrganizer(event_id=event_db.id, organizer_id=organizer_id)
         db.add(link)
 
-    db.commit()
+    await db.commit()
 
 
 async def update_logo_db(db: AsyncSession, event_db: type(Event), logo_path: str):

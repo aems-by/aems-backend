@@ -174,8 +174,8 @@ class EventManager:
         event_db = await self.get_by_id_or_raise_if_not_found(event_data.id)
         await update_event_db(self.__db, event_db, event_data)
 
-    def update_event_organizers(self, event_db: Event, event_data: EventUpdateSchema):
-        update_event_organizers(self.__db, event_db, event_data)
+    async def update_event_organizers(self, event_db: Event, event_data: EventUpdateSchema):
+        await update_event_organizers(self.__db, event_db, event_data)
 
     async def get_by_id_or_raise_if_not_found(self, event_id: int) -> type(Event):
         event_db = await get_event_by_id_db(self.__db, event_id)
