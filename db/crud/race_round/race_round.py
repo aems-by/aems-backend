@@ -26,7 +26,7 @@ async def start_time_stage_db(db: AsyncSession, nomination_event_db: type(Nomina
     nomination_event_db.tournament_started = True
     db.add(nomination_event_db)
 
-    teams_ids = [_.id for _ in get_nomination_event_teams_db(db, nomination_event_db)]
+    teams_ids = [_.id for _ in await get_nomination_event_teams_db(db, nomination_event_db)]
     for i in range(nomination_event_db.race_round_amount):
         for team_id in set(teams_ids):
             race_round = RaceRound(

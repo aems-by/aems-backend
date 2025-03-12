@@ -210,10 +210,10 @@ class NominationEventManager:
         excel_manager = ExcelParticipantsManager(team_participants_data, judges, nomination_db, event_db)
         return excel_manager.generate_excel(background_tasks)
 
-    def delete_criteria_from_nomination(
+    async def delete_criteria_from_nomination(
         self, criteria_id: int
     ):
-        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
+        criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
         delete_criteria_from_nomination_db(self.__db, criteria_db)
 
     def update_criteria_in_nomination(
@@ -233,8 +233,8 @@ class NominationEventManager:
             elif criteria.id is None:
                 self.add_criteria_to_existing_nomination(nomination_event_db, criteria)
 
-    def update_criteria(self, criteria: CriteriaCreateSchema):
-        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria.id)
+    async def update_criteria(self, criteria: CriteriaCreateSchema):
+        criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria.id)
         update_criteria_in_db(self.__db, criteria_db, criteria)
 
     def add_criteria_to_existing_nomination(

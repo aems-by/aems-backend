@@ -18,19 +18,16 @@ from db.models.team_participant_nomination_event_software import (
 async def get_nomination_event_teams_db(
     db: AsyncSession, nomination_event_db: NominationEvent
 ):
-    team_ids = {team_participant.team_id for team_participant in nomination_event_db.team_participants}
+    team_ids = {p.team_id for p in nomination_event_db.team_participants}
 
-    if not team_ids:
-        return []
-
-    result = await db.scalars(
+    result = await db.execute(
         select(Team).where(
             Team.id.in_(team_ids),
             not_(Team.name.ilike("%default_team%"))
         )
     )
-
-    return list(result)
+    teams_db = result.scalars().all()
+    return teams_db
 
 
 def get_nomination_event_team_by_name_db(
