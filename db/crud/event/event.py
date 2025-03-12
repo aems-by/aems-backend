@@ -584,5 +584,5 @@ async def get_event_teams_not_related_db(
 
 
 async def delete_event_db(db: AsyncSession, event_db: Event):
-    db.delete(event_db)
+    await db.delete(event_db)
     await db.commit()

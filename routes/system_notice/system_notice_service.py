@@ -67,7 +67,7 @@ class SystemNoticeService:
 
     async def send_verification_notice(self, background_tasks: BackgroundTasks):
         manager = ParticipantManager(self.__db)
-        data = manager.get_not_verified()
+        data = await manager.get_not_verified()
         for email, full_name in data:
             background_tasks.add_task(self.send_participant_registration_notice, email, full_name)
 

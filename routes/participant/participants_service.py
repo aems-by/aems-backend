@@ -132,7 +132,7 @@ class ParticipantsService:
             participant_id
         )
 
-        self.__verification_token_manager.delete_participants_token(participant_id)
+        await self.__verification_token_manager.delete_participants_token(participant_id)
         return {"message": self.__email_verified}
     
     async def get_is_verified(self, response: Response, token: str, participant_id: int):

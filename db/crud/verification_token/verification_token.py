@@ -31,20 +31,24 @@ async def get_verification_token_by_participant_id_db(db: AsyncSession, particip
     return token_db.scalars().first()
 
 
-def delete_participants_verification_tokens_db(db: AsyncSession, participant_id: int):
-    tokens_db = db.query(VerificationToken).filter(VerificationToken.participant_id == participant_id).all()
+async def delete_participants_verification_tokens_db(db: AsyncSession, participant_id: int):
+    tokens_db = await db.execute(
+        select(VerificationToken)
+        .filter(cast(VerificationToken.participant_id, Integer) == int(participant_id))
+    )
+    tokens_db = tokens_db.scalars().all()
 
     for token_db in tokens_db:
-        db.delete(token_db)
+        await db.delete(token_db)
 
-    db.commit()
+    await db.commit()
 
 
-def delete_verification_token_db(db: AsyncSession, token_id: int):
-    token_db = (
-        db.query(VerificationToken)
+async def delete_verification_token_db(db: AsyncSession, token_id: int):
+    token_db = await db.execute(
+        select(VerificationToken)
         .filter(cast(VerificationToken.id, Integer) == int(token_id))
-        .first()
     )
-    db.delete(token_db)
-    db.commit()
+    token_db = token_db.scalars().first()
+    await db.delete(token_db)
+    await db.commit()

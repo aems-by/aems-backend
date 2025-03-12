@@ -1,6 +1,5 @@
-from sqlalchemy import and_, select
+from sqlalchemy import and_, select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session, load_only
 from db.models.equipment import Equipment
 
 from db.models.participant import Participant
