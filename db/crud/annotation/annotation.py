@@ -2,7 +2,6 @@ from typing import cast
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 from sqlalchemy import ColumnElement
 from db.models.annotations import Annotation
 from db.schemas.annotation.annotation_create import AnnotationCreateSchema

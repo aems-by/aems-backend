@@ -49,7 +49,7 @@ class TeamNominationEventService:
                 nomination_db, event_db, nomination_event.type
             )
         )
-        return self.__team_nomination_event_manager.list_teams_of_nomination_event(
+        return await self.__team_nomination_event_manager.list_teams_of_nomination_event(
             nomination_event_db
         )
 
@@ -62,7 +62,7 @@ class TeamNominationEventService:
     ):
         decoded_token = await self.__token_manager.decode_token(token, response)
 
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
 
         nomination_db = await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_event.nomination_id
@@ -73,7 +73,6 @@ class TeamNominationEventService:
             event_db,
             nomination_event.type,
         )
-
         await self.__team_nomination_event_manager.raise_exception_if_team_not_in_event_nomination(
             team_db, nomination_event_db
         )
@@ -86,7 +85,7 @@ class TeamNominationEventService:
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(nomination_event_db)
 
-        self.__team_nomination_event_manager.delete_team_from_nomination_event(
+        await self.__team_nomination_event_manager.delete_team_from_nomination_event(
             nomination_event_db,
             team_db.participants
         )

@@ -144,7 +144,7 @@ class TeamParticipantNominationEventService:
         participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.participant_id
         )
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.team_id
         )
         self.__team_manager.raise_exception_if_user_not_owner_or_judge(

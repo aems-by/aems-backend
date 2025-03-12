@@ -1,6 +1,6 @@
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.team_nomination_event.team_nomination_event import (
@@ -39,9 +39,9 @@ from managers.team_participant import TeamParticipantManager
 
 
 class TeamParticipantNominationEventManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__participant_manager = ParticipantManager(db)
@@ -147,7 +147,7 @@ class TeamParticipantNominationEventManager:
             for tp in team_participant_nomination_event.team_participants
         ]
 
-        team_db = self.__team_manager.get_by_id(
+        team_db = await self.__team_manager.get_by_id(
             team_participant_nomination_event.team_id
         )
         self.__team_manager.raise_exception_if_not_found(team_db)

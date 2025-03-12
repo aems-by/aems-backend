@@ -2,7 +2,6 @@ from typing import cast
 
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import ColumnElement, and_, desc, or_, select, update

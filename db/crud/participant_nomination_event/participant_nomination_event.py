@@ -1,14 +1,12 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
-
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
 
 
 def get_participants_of_nomination_event_db(
-    db: Session, nomination_event_db: type(NominationEvent)
+    db: AsyncSession, nomination_event_db: type(NominationEvent)
 ):
     participants_ids = set(
         participant_db.participant_id
@@ -19,7 +17,7 @@ def get_participants_of_nomination_event_db(
 
 
 def get_participants_of_nomination_event_exclude_team_db(
-    db: Session, team_db: Team, nomination_event_db: type(NominationEvent)
+    db: AsyncSession, team_db: Team, nomination_event_db: type(NominationEvent)
 ):
     participants_ids = set(
         team_participant_db.participant_id

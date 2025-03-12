@@ -93,6 +93,7 @@ class NominationEventManager:
         nomination_event_db = await get_nomination_event_db(
             self.__db, nomination_db, event_db, type_
         )
+        
         return nomination_event_db
 
     async def get_by_event_nomination(
