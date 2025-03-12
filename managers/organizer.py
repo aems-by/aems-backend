@@ -37,59 +37,59 @@ class OrganizerManager:
         organizer_db = await create_organizer_db(self.__db, organizer)
         return organizer_db
 
-    def list(self, offset: int, limit: int) -> list[OrganizerGetSchema]:
-        organizers_db = get_organizers_db(self.__db, offset, limit)
+    async def list(self, offset: int, limit: int) -> list[OrganizerGetSchema]:
+        organizers_db = await get_organizers_db(self.__db, offset, limit)
         organizers = [
             OrganizerGetSchema.from_orm(organizer_db)
             for organizer_db in organizers_db
         ]
         return organizers
 
-    def update(
+    async def update(
             self, organizer_db: type(Organizer), new_organizer: OrganizerUpdateSchema
     ):
-        update_organizer_db(self.__db, organizer_db, new_organizer)
+        await update_organizer_db(self.__db, organizer_db, new_organizer)
 
-    def get_event_related_organizers(self, event_db):
-        organizers_db = get_event_related_organizers(
+    async def get_event_related_organizers(self, event_db):
+        organizers_db = await get_event_related_organizers(
             self.__db, event_db
         )
         return organizers_db
 
-    def get_event_not_related_organizers(self, event_db, offset, limit):
-        organizers_db = get_event_not_related_organizers(
+    async def get_event_not_related_organizers(self, event_db, offset, limit):
+        organizers_db = await get_event_not_related_organizers(
             self.__db, event_db, offset, limit
         )
         return organizers_db
 
-    def get_event_related_organizers_starts_with(self, event_db, title):
-        organizers_db = get_event_related_organizers_starts_with(
+    async def get_event_related_organizers_starts_with(self, event_db, title):
+        organizers_db = await get_event_related_organizers_starts_with(
             self.__db, event_db, title
         )
         return organizers_db
 
-    def get_event_not_related_organizers_starts_with(
+    async def get_event_not_related_organizers_starts_with(
             self, event_db, title, offset, limit
     ):
-        organizers_db = get_event_not_related_organizers_starts_with(
+        organizers_db = await get_event_not_related_organizers_starts_with(
             self.__db, event_db, title, offset, limit
         )
         return organizers_db
 
-    def get_organizers_starts_with(
+    async def get_organizers_starts_with(
             self, title, offset, limit
     ):
-        organizers_db = get_organizers_starts_with(
+        organizers_db = await get_organizers_starts_with(
             self.__db, title, offset, limit
         )
         return organizers_db
 
-    def get_by_id(self, organizer_id: int) -> Organizer | None:
-        organizer_db = get_organizer_by_id(self.__db, organizer_id)
+    async def get_by_id(self, organizer_id: int) -> Organizer | None:
+        organizer_db = await get_organizer_by_id(self.__db, organizer_id)
         return organizer_db
 
-    def get_by_id_or_raise_exception_if_not_found(self, organizer_id: int):
-        organizer_db = self.get_by_id(organizer_id)
+    async def get_by_id_or_raise_exception_if_not_found(self, organizer_id: int):
+        organizer_db = await self.get_by_id(organizer_id)
         self.raise_exception_if_not_found(organizer_db)
         return organizer_db
 
@@ -100,8 +100,10 @@ class OrganizerManager:
                 organizer_schema = OrganizerCreateSchema(name=org_name)
                 organizer_db = await create_organizer_db(self.__db, organizer_schema)
 
-            if not check_existing_entry(self.__db, event_id, organizer_db.id):
-                link_organizer_to_event_db(self.__db, event_id, organizer_db.id)
+            await self.__db.refresh(organizer_db)
+
+            if not await check_existing_entry(self.__db, event_id, organizer_db.id):
+                await link_organizer_to_event_db(self.__db, event_id, organizer_db.id)
 
     def raise_exception_if_name_taken(self, organizer_db: Organizer | None):
         if organizer_db:

@@ -93,6 +93,7 @@ class NominationEventManager:
         nomination_event_db = await get_nomination_event_db(
             self.__db, nomination_db, event_db, type_
         )
+        
         return nomination_event_db
 
     async def get_by_event_nomination(
@@ -270,8 +271,8 @@ class NominationEventManager:
     async def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)
     ):
-        nomination_event_participant_emails = (
-            await self.get_nomination_event_participant_emails(nomination_event_db)
+        nomination_event_participant_emails = await (
+            self.get_nomination_event_participant_emails(nomination_event_db)
         )
 
         if participant_email not in nomination_event_participant_emails:
@@ -311,8 +312,8 @@ class NominationEventManager:
         participant_db: type(Participant),
         nomination_event_db: type(NominationEvent),
     ):
-        nomination_event_participant_emails = (
-            await get_participants_of_nomination_event_exclude_team_db(
+        nomination_event_participant_emails = await (
+            get_participants_of_nomination_event_exclude_team_db(
                 self.__db, team_db, nomination_event_db
             )
         )

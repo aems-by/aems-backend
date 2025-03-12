@@ -243,9 +243,10 @@ async def get_nomination_event_db(
                     )
                 )
               )
-    nomination_event_db = await db.execute(result)
+    nomination_event_db = (await db.execute(result)).scalars().first()
+    await db.refresh(nomination_event_db)
 
-    return nomination_event_db.scalars().first()
+    return nomination_event_db
 
 
 async def get_nomination_event_by_id_db(

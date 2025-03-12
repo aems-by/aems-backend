@@ -22,10 +22,10 @@ class TeamNominationEventManager:
         self.__team_not_in_nomination_event_error = "team not in event nomination error"
         self.__user_is_not_owner_or_judge = "user is not participant owner or judge"
 
-    def list_teams_of_nomination_event(
+    async def list_teams_of_nomination_event(
         self, nomination_event_db: type(NominationEvent)
     ) -> list[TeamGetSchema]:
-        teams_db = get_nomination_event_teams_db(self.__db, nomination_event_db)
+        teams_db = await get_nomination_event_teams_db(self.__db, nomination_event_db)
         teams = [TeamGetSchema.from_orm(team_db) for team_db in teams_db]
         return teams
 
@@ -40,12 +40,12 @@ class TeamNominationEventManager:
                 detail={"error": self.__team_not_in_nomination_event_error},
             )
 
-    def delete_team_from_nomination_event(
+    async def delete_team_from_nomination_event(
         self,
         nomination_event_db: type(NominationEvent),
         participants_db: list[type(Participant)]
     ):
-        delete_team_from_nomination_event_db(
+        await delete_team_from_nomination_event_db(
             self.__db,
             nomination_event_db,
             participants_db

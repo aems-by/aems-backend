@@ -73,7 +73,7 @@ class TeamParticipantNominationEventService:
         self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(decoded_token.user_id,
                                                                                    nomination_event_db, event_db)
 
-        team_participant_nomination_event = self.__team_participant_nomination_event_manager.get_team_participant_nomination_event(
+        team_participant_nomination_event = await self.__team_participant_nomination_event_manager.get_team_participant_nomination_event(
             nomination_event_db
         )
         return team_participant_nomination_event
@@ -111,7 +111,7 @@ class TeamParticipantNominationEventService:
             team_participant_nomination_event, nomination_event_db, user_db
         )
 
-        self.__team_participant_nomination_event_manager.append(
+        await self.__team_participant_nomination_event_manager.append(
             team_participant_nomination_event, nomination_event_db
         )
         return {"message": self.__team_participant_appended_message}
@@ -126,7 +126,7 @@ class TeamParticipantNominationEventService:
         await self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        event_db = await  self.__event_manager.get_by_id_or_raise_if_not_found(
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.event_id
         )
         nomination_db = (
@@ -144,7 +144,7 @@ class TeamParticipantNominationEventService:
         participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.participant_id
         )
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(
             team_participant_nomination_event.team_id
         )
         self.__team_manager.raise_exception_if_user_not_owner_or_judge(
@@ -180,7 +180,7 @@ class TeamParticipantNominationEventService:
                 new_nomination_event_db
             )
 
-        self.__team_participant_nomination_event_manager.update_team_participant_nomination_event(
+        await self.__team_participant_nomination_event_manager.update_team_participant_nomination_event(
             nomination_event_db, team_participant_db, team_participant_nomination_event
         )
         return {"message": self.__team_participant_updated_message}
@@ -201,7 +201,7 @@ class TeamParticipantNominationEventService:
         participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
             team_participant.participant_id
         )
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(
             team_participant.team_id
         )
         self.__team_participant_nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
@@ -213,7 +213,7 @@ class TeamParticipantNominationEventService:
         await self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
             participant_db.email, nomination_event_db
         )
-        self.__team_participant_nomination_event_manager.delete_team_participant_nomination_event(
+        await self.__team_participant_nomination_event_manager.delete_team_participant_nomination_event(
             nomination_event_db, participant_db
         )
         return {"message": self.__team_participant_deleted_message}
