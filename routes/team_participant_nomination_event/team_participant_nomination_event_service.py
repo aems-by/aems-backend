@@ -151,7 +151,7 @@ class TeamParticipantNominationEventService:
             team_db, nomination_event_db, decoded_token.user_id
         )
         
-        self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
+        await self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
             participant_db.email, nomination_event_db
         )
         self.__nomination_event_manager.raise_exception_if_registration_finished(
@@ -210,7 +210,7 @@ class TeamParticipantNominationEventService:
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
+        await self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
             participant_db.email, nomination_event_db
         )
         self.__team_participant_nomination_event_manager.delete_team_participant_nomination_event(

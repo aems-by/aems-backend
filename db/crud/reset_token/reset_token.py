@@ -43,10 +43,10 @@ async def delete_users_reset_tokens_db(db: AsyncSession, user_id: int):
 
 
 async def delete_reset_token_db(db: AsyncSession, token_id: int):
-    result =  await db.execute(select(ResetToken)
+    result = await db.execute(select(ResetToken)
               .filter(cast(ResetToken.id, Integer) == int(token_id)))
     token_db = result.scalars().first()
-    db.delete(token_db)
+    await db.delete(token_db)
     await db.commit()
 
 

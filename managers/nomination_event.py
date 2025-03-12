@@ -142,12 +142,12 @@ class NominationEventManager:
     async def open_registration(self, nomination_event_db: type(NominationEvent)):
         await open_registration_nomination_event_db(self.__db, nomination_event_db)
 
-    def get_nomination_event_participant_emails(
+    async def get_nomination_event_participant_emails(
         self, nomination_event_db: type(NominationEvent)
     ):
         return set(
             participant_db.email
-            for participant_db in get_participants_of_nomination_event_db(
+            for participant_db in await get_participants_of_nomination_event_db(
                 self.__db, nomination_event_db
             )
         )
@@ -267,11 +267,11 @@ class NominationEventManager:
         self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
-    def raise_exception_if_participant_not_in_nomination_event(
+    async def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)
     ):
         nomination_event_participant_emails = (
-            self.get_nomination_event_participant_emails(nomination_event_db)
+            await self.get_nomination_event_participant_emails(nomination_event_db)
         )
 
         if participant_email not in nomination_event_participant_emails:
@@ -305,14 +305,14 @@ class NominationEventManager:
                 detail={"error": self.__tournament_not_started_error},
             )
 
-    def raise_exception_if_participant_in_nomination_event(
+    async def raise_exception_if_participant_in_nomination_event(
         self,
         team_db: Team,
         participant_db: type(Participant),
         nomination_event_db: type(NominationEvent),
     ):
         nomination_event_participant_emails = (
-            get_participants_of_nomination_event_exclude_team_db(
+            await get_participants_of_nomination_event_exclude_team_db(
                 self.__db, team_db, nomination_event_db
             )
         )

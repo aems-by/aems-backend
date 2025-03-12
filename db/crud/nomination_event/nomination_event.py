@@ -372,11 +372,11 @@ async def delete_nomination_event_db(db: AsyncSession, nomination_event_db: type
         NominationEventJudge.nomination_event_id == nomination_event_db.id
     ))).scalars().all()
     for nomination_event in nomination_events:
-        db.delete(nomination_event)
+        await db.delete(nomination_event)
 
     for group in nomination_event_db.groups:
         for team in group.teams:
-            db.delete((await db.execute(select(GroupTeam).filter(
+            await db.delete((await db.execute(select(GroupTeam).filter(
                 and_(
                     GroupTeam.tournament_group_id == group.id,
                     GroupTeam.team_id == team.id,
@@ -384,22 +384,22 @@ async def delete_nomination_event_db(db: AsyncSession, nomination_event_db: type
                 )
             )).scalars().first())
         for match in group.matches:
-            db.delete((await db.execute(select(Match).filter(Match.id == match.id))).scalars().first())
-        db.delete((await db.execute(select(Group).filter(Group.id == group.id))).scalars().first()
+            await db.delete((await db.execute(select(Match).filter(Match.id == match.id))).scalars().first())
+        await db.delete((await db.execute(select(Group).filter(Group.id == group.id))).scalars().first()
 )
     for criteria in nomination_event_db.criterias:
         for team in criteria.teams:
-            db.delete((await db.execute(select(CriteriaTeam).filter(
+            await db.delete((await db.execute(select(CriteriaTeam).filter(
                 and_(
                     CriteriaTeam.criteria_id == criteria.id,
                     CriteriaTeam.team_id == team.id,
                     )
                 )
             )).scalars().first())
-        db.delete((await db.execute(select(Criteria).filter(criteria.id == Criteria.id))).scalars().first())
+        await db.delete((await db.execute(select(Criteria).filter(criteria.id == Criteria.id))).scalars().first())
 
     for race_round in nomination_event_db.race_rounds:
-        db.delete((await db.execute(select(RaceRound).filter(RaceRound.id == race_round.id))).scalars().first())
+        await db.delete((await db.execute(select(RaceRound).filter(RaceRound.id == race_round.id))).scalars().first())
 
     software_ids = []
     equipment_ids = []
@@ -418,22 +418,22 @@ async def delete_nomination_event_db(db: AsyncSession, nomination_event_db: type
         TeamParticipantNominationEventSoftware.software_id.in_(software_ids)
     ))).scalars().all()
     for row in tpnes:
-        db.delete(row)
+        await db.delete(row)
     
     tpnee = (await db.execute(select(TeamParticipantNominationEventEquipment).filter(
         TeamParticipantNominationEventEquipment.equipment_id.in_(equipment_ids)
     ))).scalars().all()
     for row in tpnee:
-        db.delete(row)
+        await db.delete(row)
 
     tpne = (await db.execute(select(TeamParticipantNominationEvent).filter(
         TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id
     ))).scalars().all()
     for row in tpne:
-        db.delete(row)
+        await db.delete(row)
     await db.commit()
 
-    db.delete(nomination_event_db)
+    await db.delete(nomination_event_db)
     await db.commit()
     await db.refresh(nomination_event_db)
 

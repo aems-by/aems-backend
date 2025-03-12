@@ -80,11 +80,11 @@ class VerificationTokenManager:
 
         return decoded["participant_id"]
 
-    def delete_verification_token(self, token_id: int):
-        delete_verification_token_db(self.__db, token_id)
+    async def delete_verification_token(self, token_id: int):
+        await delete_verification_token_db(self.__db, token_id)
 
-    def delete_participants_token(self, participant_id: int):
-        delete_participants_verification_tokens_db(self.__db, participant_id)
+    async def delete_participants_token(self, participant_id: int):
+        await delete_participants_verification_tokens_db(self.__db, participant_id)
 
     def __decode_token(self, token: str):
         try:

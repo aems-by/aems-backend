@@ -190,8 +190,8 @@ class ParticipantManager:
     async def get_is_verified(self, participant_id: int):
         return await get_is_verified(self.__db, participant_id)
 
-    def get_not_verified(self):
-        participants = get_not_verified(self.__db)
+    async def get_not_verified(self):
+        participants = await get_not_verified(self.__db)
         emails = [participant.email for participant in participants]
         get_full_names = [GetParticipantFullName.from_orm(participant) for participant in participants]
         full_names = [f"{get.first_name} {get.second_name} {get.third_name}" for get in get_full_names]

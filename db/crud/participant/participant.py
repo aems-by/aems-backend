@@ -209,12 +209,14 @@ def __create_name_filter(name: str):
     
     return name_filters
 
+
 async def set_is_verified_db(
         db: AsyncSession,
         participant_db: Participant
         ):
     participant_db.is_verified = True
     await db.commit()
+
 
 async def get_is_verified(
         db: AsyncSession,
@@ -223,12 +225,12 @@ async def get_is_verified(
     
     return participant.is_verified
 
-def get_not_verified(
+
+async def get_not_verified(
         db: AsyncSession,
 ):
-    participants = (
-        db.query(Participant)
-        .filter(Participant.is_verified == False)
-        .all()
+    results = await db.execute(
+        select(Participant)
+        .filter(cast("ColumnElement[bool]", Participant.is_verified == False))
     )
-    return participants
+    return results.scalars().all()
