@@ -30,20 +30,19 @@ async def get_nomination_event_teams_db(
     return teams_db
 
 
-def get_nomination_event_team_by_name_db(
-    db: Session, nomination_event_db: type(NominationEvent), team_name: str
+async def get_nomination_event_team_by_name_db(
+    db: AsyncSession, nomination_event_db: type(NominationEvent), team_name: str
 ):
     team_participant_ids = [tp.id for tp in nomination_event_db.team_participants]
 
-    team = (
-        db.query(Team)
+    team = await db.execute(
+        select(Team)
         .join(TeamParticipant)
         .filter(
             and_(TeamParticipant.id.in_(team_participant_ids), Team.name == team_name)
         )
-        .first()
     )
-    return team
+    return team.scalars().first()
 
 
 def delete_team_from_nomination_event_db(
