@@ -209,7 +209,7 @@ class TournamentManager:
             )
 
     def raise_exception_if_team_count_wrong(self, team_count):
-        if team_count < 3:
+        if team_count < 2:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__team_count_wrong_error},
