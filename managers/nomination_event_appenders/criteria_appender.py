@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from db.crud.nomination_event.nomination_event import (
@@ -12,7 +12,7 @@ from managers.nomination_event_appenders.appender import NominationEventAppender
 
 
 class CriteriaNominationEventAppender:
-    def __init__(self, db: Session, appender: NominationEventAppender):
+    def __init__(self, db: AsyncSession, appender: NominationEventAppender):
         self.__db = db
         self.__appender = appender
 

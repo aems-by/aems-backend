@@ -142,8 +142,9 @@ def get_nomination_by_id_and_user_id_db(
 
 async def get_nomination_by_id(db: AsyncSession, nomination_id: int) -> Nomination | None:
     result = select(Nomination).filter(Nomination.id == nomination_id)
-    nomination_db = await db.execute(result)
-    return nomination_db.scalars().first()
+    nomination_db = (await db.execute(result)).scalars().first()
+    await db.refresh(nomination_db)
+    return nomination_db
 
   
 async def delete_nomination_db(db: AsyncSession, nomination_db: type(Nomination)):

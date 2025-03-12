@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from db.crud.team_nomination_event.team_nomination_event import (

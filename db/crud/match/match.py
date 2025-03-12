@@ -1,7 +1,6 @@
 from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 from sqlalchemy import and_, select
 from db.models.match import Match
 from db.models.nomination_event import NominationEvent

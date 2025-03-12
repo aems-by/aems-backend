@@ -6,7 +6,6 @@ from db.crud.nomination_event.nomination_event import get_judge_command_ids_db
 
 from db.models.nomination_event import NominationEvent
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.team.team import (

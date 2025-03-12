@@ -1,6 +1,5 @@
 from sqlalchemy import and_, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
@@ -45,10 +44,10 @@ async def get_nomination_event_team_by_name_db(
     return team.scalars().first()
 
 
-def delete_team_from_nomination_event_db(
-    db: Session,
-    nomination_event_db: type(NominationEvent),
-    participants_db: list[type(Participant)],
+async def delete_team_from_nomination_event_db(
+    db: AsyncSession,
+    nomination_event_db: NominationEvent,
+    participants_db: list[Participant],
 ):
     team_participant_ids = [
         team_participant_db.id
@@ -57,36 +56,36 @@ def delete_team_from_nomination_event_db(
         in {participant.id for participant in participants_db}
     ]
 
-    # Удаление связанных записей в TeamParticipantNominationEventSoftware
-    db.query(TeamParticipantNominationEventSoftware).filter(
-        TeamParticipantNominationEventSoftware.team_participant_nomination_event_id.in_(
-            db.query(TeamParticipantNominationEvent.id).filter(
-                TeamParticipantNominationEvent.nomination_event_id
-                == nomination_event_db.id,
-                TeamParticipantNominationEvent.team_participant_id.in_(
-                    team_participant_ids
-                ),
+    query_software = (
+        select(TeamParticipantNominationEvent.id)
+        .filter(
+            and_(
+                TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id.in_(team_participant_ids),
             )
         )
-    ).delete(synchronize_session=False)
+    )
+    result_software = await db.execute(query_software)
+    nomination_event_ids = result_software.scalars().all()
 
-    # Удаление связанных записей в TeamParticipantNominationEventEquipment
-    db.query(TeamParticipantNominationEventEquipment).filter(
-        TeamParticipantNominationEventEquipment.team_participant_nomination_event_id.in_(
-            db.query(TeamParticipantNominationEvent.id).filter(
-                TeamParticipantNominationEvent.nomination_event_id
-                == nomination_event_db.id,
-                TeamParticipantNominationEvent.team_participant_id.in_(
-                    team_participant_ids
-                ),
+    await db.execute(
+        TeamParticipantNominationEventSoftware.__table__.delete()
+        .where(TeamParticipantNominationEventSoftware.team_participant_nomination_event_id.in_(nomination_event_ids))
+    )
+
+    await db.execute(
+        TeamParticipantNominationEventEquipment.__table__.delete()
+        .where(TeamParticipantNominationEventEquipment.team_participant_nomination_event_id.in_(nomination_event_ids))
+    )
+
+    await db.execute(
+        TeamParticipantNominationEvent.__table__.delete()
+        .where(
+            and_(
+                TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id.in_(team_participant_ids),
             )
         )
-    ).delete(synchronize_session=False)
+    )
 
-    # Удаление записей в TeamParticipantNominationEvent
-    db.query(TeamParticipantNominationEvent).filter(
-        TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
-        TeamParticipantNominationEvent.team_participant_id.in_(team_participant_ids),
-    ).delete(synchronize_session=False)
-
-    db.commit()
+    await db.commit()

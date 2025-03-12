@@ -1,7 +1,5 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
-
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
