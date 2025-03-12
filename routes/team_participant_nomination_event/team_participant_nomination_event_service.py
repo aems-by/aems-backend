@@ -158,7 +158,7 @@ class TeamParticipantNominationEventService:
             nomination_event_db
         )
 
-        team_participant_db = self.__team_participant_manager.get_team_participant_of_raise_if_not_found(
+        team_participant_db = await self.__team_participant_manager.get_team_participant_of_raise_if_not_found(
             team_db, participant_db
         )
 

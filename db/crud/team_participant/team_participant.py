@@ -17,20 +17,19 @@ from db.models.team_participant_nomination_event_software import (
 from db.schemas.participant.participant_get import ParticipantGetSchema
 
 
-def get_team_participant_db(
-    db: Session, team_db: type(Team), participant_db: type(Participant)
+async def get_team_participant_db(
+    db: AsyncSession, team_db: type(Team), participant_db: type(Participant)
 ):
-    team_participant_db = (
-        db.query(TeamParticipant)
+    team_participant_db = await db.execute(
+        select(TeamParticipant)
         .filter(
             and_(
                 TeamParticipant.team_id == team_db.id,
                 TeamParticipant.participant_id == participant_db.id,
             )
         )
-        .first()
     )
-    return team_participant_db
+    return team_participant_db.scalars().first()
 
 
 def get_emails_of_teams_participants_db(teams: list[type(Team)]) -> list[str]:
@@ -41,89 +40,90 @@ def get_emails_of_teams_participants_db(teams: list[type(Team)]) -> list[str]:
     return participants_emails
 
 
-def append_participant_to_team_db(
-    db: Session, participant_db: type(Participant), team_db: type(Team)
+async def append_participant_to_team_db(
+    db: AsyncSession, participant_db: type(Participant), team_db: type(Team)
 ):
     participant_db.teams.append(team_db)
     db.add(participant_db)
-    db.commit()
+    await db.commit()
+    await db.refresh(participant_db)
 
 
-def delete_participant_from_team_db(
-    db: Session, participant_db: type(Participant), team_db: type(Team)
+async def delete_participant_from_team_db(
+    db: AsyncSession, participant_db: type(Participant), team_db: type(Team)
 ):
     participant_db.teams.remove(team_db)
     db.add(participant_db)
-    db.commit()
+    await db.commit()
+    await db.refresh(participant_db)
 
 
-def delete_team_participant_from_all_event_nominations_db(
-    db: Session, team_participant_db: type(TeamParticipant)
+async def delete_team_participant_from_all_event_nominations_db(
+    db: AsyncSession, team_participant_db: type(TeamParticipant)
 ):
-    team_participant_nomination_event_db = (
-        db.query(TeamParticipantNominationEvent)
-        .filter(
-            TeamParticipantNominationEvent.team_participant_id == team_participant_db.id
-        )
-        .all()
+    result = await db.execute(
+        select(TeamParticipantNominationEvent)
+        .filter(TeamParticipantNominationEvent.team_participant_id == team_participant_db.id)
     )
+    team_participant_nomination_event_db = result.scalars().all()
 
     if team_participant_nomination_event_db:
         for nomination_event in team_participant_nomination_event_db:
-            db.query(TeamParticipantNominationEventSoftware).filter(
-                TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
-                == nomination_event.id
-            ).delete()
+            await db.execute(
+                delete(TeamParticipantNominationEventSoftware).where(
+                    TeamParticipantNominationEventSoftware.team_participant_nomination_event_id == nomination_event.id
+                )
+            )
 
-            db.query(TeamParticipantNominationEventEquipment).filter(
-                TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
-                == nomination_event.id
-            ).delete()
-            db.delete(nomination_event)
+            await db.execute(
+                delete(TeamParticipantNominationEventEquipment).where(
+                    TeamParticipantNominationEventEquipment.team_participant_nomination_event_id == nomination_event.id
+                )
+            )
+            await db.delete(nomination_event)
+        await db.commit()
 
-        db.commit()
 
-
-def delete_team_participants_list_from_all_event_nominations_db(
-    db: Session, team_participants_ids: list[int]
+async def delete_team_participants_list_from_all_event_nominations_db(
+    db: AsyncSession, team_participants_ids: list[int]
 ):
     if not team_participants_ids:
         return
 
-    team_participant_nomination_event_ids =  (
-        db.scalars(
-            db.query(TeamParticipantNominationEvent.id)
-            .filter(
+    team_participant_nomination_event_ids = (
+        await db.scalars(
+            select(TeamParticipantNominationEvent.id).where(
                 TeamParticipantNominationEvent.team_participant_id.in_(team_participants_ids)
             )
-        ).all()
+        )
     )
-    
-    delete_team_participants_software(db, team_participant_nomination_event_ids)
-    delete_team_participants_equipment(db, team_participant_nomination_event_ids)
+    team_participant_nomination_event_ids = team_participant_nomination_event_ids.all()
 
-    (
-        db.query(TeamParticipantNominationEvent)
-        .filter(
-            TeamParticipantNominationEvent.id.in_(team_participant_nomination_event_ids)
-        ).delete()
-    )
-    db.commit()
+    if team_participant_nomination_event_ids:
+        await delete_team_participants_software(db, team_participant_nomination_event_ids)
+        await delete_team_participants_equipment(db, team_participant_nomination_event_ids)
+
+        await db.execute(
+            delete(TeamParticipantNominationEvent).where(
+                TeamParticipantNominationEvent.id.in_(team_participant_nomination_event_ids)
+            )
+        )
+
+        await db.commit()
 
 
-def delete_team_participants_list_db(
-    db: Session, team_participants_ids: list[int]
+async def delete_team_participants_list_db(
+    db: AsyncSession, team_participants_ids: list[int]
 ):
     if not team_participants_ids:
         return
 
-    (
-        db.query(TeamParticipant)
+    await db.execute(
+       delete(TeamParticipant)
         .filter(TeamParticipant.id.in_(team_participants_ids))
-        .delete()
     )
 
-    db.commit()
+    await db.commit()
 
 
 async def get_participants_by_relation_to_nomination_event_team_db(
@@ -151,53 +151,63 @@ async def get_participants_by_relation_to_nomination_event_team_db(
     return [ParticipantGetSchema.from_orm(participant_db) for participant_db in participants_db]
 
 
-def delete_team_participants_software(
-    db: Session, team_participant_nomination_event_ids: list[int]
+async def delete_team_participants_software(
+    db: AsyncSession, team_participant_nomination_event_ids
 ):
+    if not team_participant_nomination_event_ids:
+        return
+
     nomination_softwares_ids = (
-        db.scalars(
-            db.query(TeamParticipantNominationEventSoftware.software_id)
-            .filter(
-                TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
-                .in_(team_participant_nomination_event_ids)
+        await db.scalars(
+            select(TeamParticipantNominationEventSoftware.software_id).where(
+                TeamParticipantNominationEventSoftware.team_participant_nomination_event_id.in_(
+                    team_participant_nomination_event_ids
+                )
             )
-        ).all()
+        )
     )
-    (
-        db.query(TeamParticipantNominationEventSoftware)
-        .filter(
-            TeamParticipantNominationEventSoftware.software_id.in_(nomination_softwares_ids)
-        ).delete()
-    )
-    (
-        db.query(Software)
-        .filter(
-            Software.id.in_(nomination_softwares_ids)
-        ).delete()
-    )
+    nomination_softwares_ids = nomination_softwares_ids.all()
+
+    if nomination_softwares_ids:
+        await db.execute(
+            delete(TeamParticipantNominationEventSoftware).where(
+                TeamParticipantNominationEventSoftware.software_id.in_(nomination_softwares_ids)
+            )
+        )
+        await db.execute(
+            delete(Software).where(
+                Software.id.in_(nomination_softwares_ids)
+            )
+        )
+        await db.commit()
 
 
-def delete_team_participants_equipment(
-    db: Session, team_participant_nomination_event_ids: list[int]
+async def delete_team_participants_equipment(
+    db: AsyncSession, team_participant_nomination_event_ids
 ):
+    if not team_participant_nomination_event_ids:
+        return
+
     nomination_equipment_ids = (
-        db.scalars(
-            db.query(TeamParticipantNominationEventEquipment.equipment_id)
-            .filter(
-                TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
-                .in_(team_participant_nomination_event_ids)
+        await db.scalars(
+            select(TeamParticipantNominationEventEquipment.equipment_id).where(
+                TeamParticipantNominationEventEquipment.team_participant_nomination_event_id.in_(
+                    team_participant_nomination_event_ids
+                )
             )
-        ).all()
+        )
     )
-    (
-        db.query(TeamParticipantNominationEventEquipment)
-        .filter(
-            TeamParticipantNominationEventEquipment.equipment_id.in_(nomination_equipment_ids)
-        ).delete()
-    )
-    (
-        db.query(Equipment)
-        .filter(
-            Equipment.id.in_(nomination_equipment_ids)
-        ).delete()
-    )
+    nomination_equipment_ids = nomination_equipment_ids.all()
+
+    if nomination_equipment_ids:
+        await db.execute(
+            delete(TeamParticipantNominationEventEquipment).where(
+                TeamParticipantNominationEventEquipment.equipment_id.in_(nomination_equipment_ids)
+            )
+        )
+        await db.execute(
+            delete(Equipment).where(
+                Equipment.id.in_(nomination_equipment_ids)
+            )
+        )
+        await db.commit()
