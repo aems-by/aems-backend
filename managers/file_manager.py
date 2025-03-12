@@ -1,7 +1,6 @@
+import asyncio
 import os
-import re
 from datetime import datetime
-from time import time
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from starlette import status
@@ -50,13 +49,13 @@ class FileManager:
         self.__file_bytes = await file.read()
         self.__file_extension = file.filename.split(".")[-1]
 
-    async def save_file(self, save_path: str, background_tasks: BackgroundTasks):
+    def save_file(self, save_path: str, background_tasks: BackgroundTasks):
         file_name = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         file_path_name = f"{save_path}/{file_name}.{self.__file_extension}"
         background_tasks.add_task(self.__save_file, file_path_name)
         return file_path_name
 
-    async def create_final_protocol(self, file_path: str, html_data: str, num_columns: int):
+    def create_final_protocol(self, file_path: str, html_data: str, num_columns: int):
         if num_columns <= 8:
             options = {
                 'page-size': 'A4',
@@ -76,11 +75,11 @@ class FileManager:
                 'enable-local-file-access': True,
             }
 
-        await self.__generate_pdf(file_path, html_data, options)
+        self.__generate_pdf(file_path, html_data, options)
 
-        await self.__protect_pdf(file_path)
+        self.__protect_pdf(file_path)
 
-    async def __generate_pdf(self, file_path: str, html_data: str, options: dict):
+    def __generate_pdf(self, file_path: str, html_data: str, options: dict):
         pdfkit.from_string(
             html_data,
             options=options,
@@ -90,8 +89,8 @@ class FileManager:
             ),
         )
 
-    async def __protect_pdf(self, pdf_path):
-        async with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+    def __protect_pdf(self, pdf_path):
+        with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
             pdf.save(
                 pdf_path,
                 encryption=pikepdf.Encryption(

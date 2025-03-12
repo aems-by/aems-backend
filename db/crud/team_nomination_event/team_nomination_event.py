@@ -1,9 +1,7 @@
-from typing import cast
-from sqlalchemy import and_, not_
+from sqlalchemy import and_, not_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
-from sqlalchemy.testing import in_
-from db.models.event import Event
-from db.models.nomination import Nomination
+
 from db.models.nomination_event import NominationEvent
 from db.models.participant import Participant
 from db.models.team import Team
@@ -15,25 +13,20 @@ from db.models.team_participant_nomination_event_equipment import (
 from db.models.team_participant_nomination_event_software import (
     TeamParticipantNominationEventSoftware,
 )
-from db.schemas.nomination_event.nomination_event import NominationEventSchema
 
 
-def get_nomination_event_teams_db(
-    db: Session, nomination_event_db: type(NominationEvent)
+async def get_nomination_event_teams_db(
+    db: AsyncSession, nomination_event_db: NominationEvent
 ):
-    teams_db = [
-        team
-        for team in (
-            db.query(Team)
-            .filter(
-                Team.id.in_(
-                    set(_.team_id for _ in nomination_event_db.team_participants)
-                ),
-                not_(Team.name.ilike("%default_team%")),
-            )
-            .all()
+    team_ids = {p.team_id for p in nomination_event_db.team_participants}
+
+    result = await db.execute(
+        select(Team).where(
+            Team.id.in_(team_ids),
+            not_(Team.name.ilike("%default_team%"))
         )
-    ]
+    )
+    teams_db = result.scalars().all()
     return teams_db
 
 

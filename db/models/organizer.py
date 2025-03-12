@@ -20,9 +20,11 @@ class Organizer(Base):
         "Event",
         secondary=EventOrganizer.__tablename__,
         back_populates="organizers",
+        lazy="selectin"        
     )
     certificates: Mapped[list["Certificate"]] = relationship(
         "Certificate",
         secondary=CertificateOrganizer.__tablename__,
-        back_populates="organizers"
+        back_populates="organizers",
+        lazy="selectin"
     )

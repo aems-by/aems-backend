@@ -62,7 +62,7 @@ class CriteriaService:
             )
         )
 
-        nomination_event_criteria_results = self.__criteria_manager.get_nomination_event_criteria_results(
+        nomination_event_criteria_results = await self.__criteria_manager.get_nomination_event_criteria_results(
             nomination_event_db)
 
         max_place = self.__criteria_manager.get_max_place(nomination_event_criteria_results)
@@ -83,13 +83,13 @@ class CriteriaService:
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
             nomination_event_db, user_db
         )
-        team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
+        team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(
             nomination_event_criteria.team_id
         )
-        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(
+        criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(
             nomination_event_criteria.criteria_id
         )
-        self.__team_nomination_event_manager.raise_exception_if_team_not_in_event_nomination(
+        await self.__team_nomination_event_manager.raise_exception_if_team_not_in_event_nomination(
             team_db, nomination_event_db
         )
         self.__criteria_manager.raise_exception_if_criteria_not_in_nomination_event(
@@ -104,10 +104,10 @@ class CriteriaService:
             nomination_event_db, time_since_finish
         )
 
-        team_criteria_db = self.__criteria_manager.get_team_criteria(
+        team_criteria_db = await self.__criteria_manager.get_team_criteria(
             team_db, criteria_db
         )
-        self.__criteria_manager.set_criteria_result(
+        await self.__criteria_manager.set_criteria_result(
             team_criteria_db, user_db.id, nomination_event_criteria.score, nomination_event_db.criteria_stage_finished
         )
         return {"message": self.__criteria_result_set_message}

@@ -87,7 +87,7 @@ class TournamentService:
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
@@ -309,5 +309,5 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_group_stage_finished(
             nomination_event_db
         )
-        self.__tournament_manager.finish_swiss_stage(nomination_event_db)
+        await self.__tournament_manager.finish_swiss_stage(nomination_event_db)
         return {"message": self.__swiss_stage_finished_message}

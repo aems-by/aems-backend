@@ -15,5 +15,4 @@ AsyncSessionLocal = async_sessionmaker(
     autocommit=False
 )
 
-
 Base = declarative_base(cls=AsyncAttrs)
