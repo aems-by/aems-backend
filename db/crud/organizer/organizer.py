@@ -2,7 +2,6 @@ from typing import cast
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.ext.asyncio import AsyncSession
 from db.models.event import Event
 from db.models.event_organizer import EventOrganizer
 from db.models.organizer import Organizer
@@ -17,11 +16,11 @@ async def create_organizer_db(db: AsyncSession, organizer: OrganizerCreateSchema
     return organizer_db
 
 
-def link_organizer_to_event_db(db: AsyncSession, event_id: int, organizer_id: int):
+async def link_organizer_to_event_db(db: AsyncSession, event_id: int, organizer_id: int):
     link = EventOrganizer(event_id=event_id, organizer_id=organizer_id)
     db.add(link)
-    db.commit()
-    db.refresh(link)
+    await db.commit()
+    await db.refresh(link)
 
 
 async def check_existing_entry(db: AsyncSession, event_id: int, organizer_id: int) -> bool:
@@ -35,41 +34,36 @@ def get_all_organizers_db(db: AsyncSession):
     return db.query(Organizer).all()
 
 
-def get_organizers_db(
+async def get_organizers_db(
     db: AsyncSession, offset: int, limit: int
-) -> list[type(Organizer)]:
-    organizers_db = (
-        db.query(Organizer)
+):
+    organizers_db = await db.execute(
+        select(Organizer)
         .offset(offset)
         .limit(limit)
-        .all()
     )
-    return organizers_db
+    return organizers_db.scalars().all()
 
 
-def get_event_related_organizers(
+async def get_event_related_organizers(
     db: AsyncSession, event_db: Event
-) -> list[type(Organizer)]:
-    organizers_db = (
-        db.query(Organizer)
+):
+    results = await db.execute(
+        select(Organizer)
         .filter(
-            cast(
-                "ColumnElement[bool]",
-                Organizer.id.in_(
-                    set([organizer_db.id for organizer_db in event_db.organizers])
-                ),
+            Organizer.id.in_(
+                set([organizer_db.id for organizer_db in event_db.organizers])
             )
         )
-        .all()
     )
-    return organizers_db
+    return results.scalars().all()
 
 
-def get_event_not_related_organizers(
+async def get_event_not_related_organizers(
     db: AsyncSession, event_db: Event, offset: int, limit: int
-) -> list[type(Organizer)]:
-    organizers_db = (
-        db.query(Organizer)
+):
+    results = await db.execute(
+        select(Organizer)
         .filter(
             cast(
                 "ColumnElement[bool]",
@@ -80,16 +74,15 @@ def get_event_not_related_organizers(
         )
         .offset(offset)
         .limit(limit)
-        .all()
     )
-    return organizers_db
+    return results.scalars().all()
 
 
-def get_event_related_organizers_starts_with(
+async def get_event_related_organizers_starts_with(
     db: AsyncSession, event_db: Event, title: str
-) -> list[type(Organizer)]:
-    organizers_db = (
-        db.query(Organizer)
+):
+    results = await db.execute(
+        select(Organizer)
         .filter(
             and_(
                 Organizer.id.in_(
@@ -98,16 +91,15 @@ def get_event_related_organizers_starts_with(
                 Organizer.name.ilike(f"%{title}%"),
             )
         )
-        .all()
     )
-    return organizers_db
+    return results.scalars().all()
 
 
-def get_event_not_related_organizers_starts_with(
+async def get_event_not_related_organizers_starts_with(
     db: AsyncSession, event_db: Event, title: str, offset: int, limit: int
-) -> list[type(Organizer)]:
-    organizers_db = (
-        db.query(Organizer)
+):
+    results = await db.execute(
+        select(Organizer)
         .filter(
             and_(
                 Organizer.id.notin_(
@@ -118,24 +110,20 @@ def get_event_not_related_organizers_starts_with(
         )
         .offset(offset)
         .limit(limit)
-        .all()
     )
-    return organizers_db
+    return results.scalars().all()
 
 
-def get_organizers_starts_with(
+async def get_organizers_starts_with(
     db: AsyncSession, title: str, offset: int, limit: int
-) -> list[type(Organizer)]:
-    organizers_db = (
-        db.query(Organizer)
-        .filter(
-            Organizer.name.ilike(f"%{title}%"),
-        )
+):
+    results = await db.execute(
+        select(Organizer)
+        .filter(Organizer.name.ilike(f"%{title}%"))
         .offset(offset)
         .limit(limit)
-        .all()
     )
-    return organizers_db
+    return results.scalars().all()
 
 
 async def get_organizer_by_name_db(
@@ -146,24 +134,28 @@ async def get_organizer_by_name_db(
         .filter(Organizer.name == name)
     )
     organizer_db = result.scalars().first()
-    if result:
+    if organizer_db:
         await db.refresh(organizer_db)
     return organizer_db
 
 
-def update_organizer_db(
+async def update_organizer_db(
     db: AsyncSession,
     organizer_db: type(Organizer),
     organizer_data: OrganizerUpdateSchema,
 ):
     organizer_db.name = organizer_data.new_name
     db.add(organizer_db)
-    db.commit()
+    await db.commit()
+    await db.refresh(organizer_db)
 
 
-def get_organizer_by_id(db: AsyncSession, organizer_id: int) -> Organizer | None:
-    organizer_db = db.query(Organizer).filter(Organizer.id == organizer_id).first()
-    return organizer_db
+async def get_organizer_by_id(db: AsyncSession, organizer_id: int) -> Organizer | None:
+    result = await db.execute(
+        select(Organizer)
+        .filter(Organizer.id == organizer_id)
+    )
+    return result.scalars().first()
 
 
 def delete_organizer_db(db: AsyncSession, organizer_db: type(Organizer)):
