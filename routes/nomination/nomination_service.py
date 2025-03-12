@@ -56,7 +56,7 @@ class NominationsService:
                 decoded_token.user_id
             )
         )
-        self.__nomination_manager.raise_exception_if_not_found(nomination_db)
+        # self.__nomination_manager.raise_exception_if_not_found(nomination_db)
 
         new_nomination_db = await get_nomination_by_name_and_user_id_db(
             self.__db, decoded_token.user_id, nomination_data.new_name
