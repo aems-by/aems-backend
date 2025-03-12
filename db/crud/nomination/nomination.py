@@ -70,7 +70,7 @@ async def get_event_not_related_nominations(
     )
     return nominations_db.scalars().all()
 
-
+  
 async def get_event_related_nominations_starts_with(
     db: AsyncSession, event_db: Event, title: str, offset: int, limit: int
 ) -> list[type(Nomination)]:
@@ -145,6 +145,7 @@ async def get_nomination_by_id(db: AsyncSession, nomination_id: int) -> Nominati
     nomination_db = await db.execute(result)
     return nomination_db.scalars().first()
 
+  
 async def delete_nomination_db(db: AsyncSession, nomination_db: type(Nomination)):
     await db.delete(nomination_db)
     await db.commit()
