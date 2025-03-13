@@ -89,3 +89,4 @@ class SystemNoticeService:
 
     async def send_general_mail(self, message_text: str, background_tasks: BackgroundTasks):
         await self.__system_notice_manager.send_general_message(message_text, background_tasks)
+        return {"message": self.__confirmation_message}

@@ -110,7 +110,7 @@ class TournamentManager:
         team_count = get_count_of_participants_of_tournament_db(nomination_event_db)
         max_group_amount = int(team_count / 2)
         self.raise_exception_if_team_count_wrong(team_count)
-        if team_count <= 3 and group_count >= 2:
+        if team_count <= 2 and group_count >= 2:
             self.raise_exception_if_group_count_wrong()
         if group_count > team_count:
             self.raise_exception_if_group_count_wrong()
@@ -209,7 +209,7 @@ class TournamentManager:
             )
 
     def raise_exception_if_team_count_wrong(self, team_count):
-        if team_count < 3:
+        if team_count < 2:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__team_count_wrong_error},

@@ -3,7 +3,6 @@ from managers.system_notice_manager import SystemNoticeManager
 from dependencies.dependencies import authorized_only, get_db
 from sqlalchemy.orm import Session
 import asyncio
-
 from dependencies.dependencies import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
 from routes.system_notice.system_notice_service import SystemNoticeService

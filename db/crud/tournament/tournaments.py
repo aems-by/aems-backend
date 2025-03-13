@@ -111,11 +111,12 @@ def is_all_group_matches_finished_db(nomination_event_db: type(NominationEvent))
 
 
 def is_all_bracket_matches_finished_db(nomination_event_db: type(NominationEvent)):
-    if nomination_event_db.bracket:
-        for match in nomination_event_db.bracket.matches:
-            if match.last_result_creator is None and match.winner is None:
-                return False
-    return True
+    matches = nomination_event_db.bracket.matches if nomination_event_db.bracket else []
+    
+    if len(matches) > 2:
+        return all(match.winner is not None for match in matches)
+    
+    return any(match.last_result_creator or match.winner for match in matches)
 
 
 async def finish_group_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
