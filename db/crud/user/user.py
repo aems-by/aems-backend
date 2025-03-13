@@ -209,7 +209,7 @@ async def get_judges_full_names_by_name_part_db(
             )
         )
 
-    result = select((User)
+    result = (select((User))
         .filter(
             and_(
                 User.role == UserRole.judge,

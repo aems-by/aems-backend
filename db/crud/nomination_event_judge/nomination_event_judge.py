@@ -23,6 +23,7 @@ async def create_nomination_event_judge_db(
     nomination_event_db.judges.append(judge_db)
     db.add(nomination_event_db)
     await db.commit()
+    await db.refresh(nomination_event_db)
 
 
 async def get_nomination_event_judge_db(

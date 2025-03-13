@@ -72,7 +72,7 @@ class UsersService:
         decoded_token = await self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
 
-        return self.__user_manager.get_judges(offset, limit)
+        return await self.__user_manager.get_judges(offset, limit)
 
     async def get_users_by_name(
         self, response: Response, token: str, name: str, offset: int, limit: int
@@ -85,7 +85,6 @@ class UsersService:
     async def get_judges_full_names_by_name_part(self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserFullNameSchema]:
         await self.__token_manager.decode_token(token, response)
-        return self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
         return await self.__user_manager.get_judges_full_names_by_name_part(name, offset, limit)
 
     async def edit_profile(
