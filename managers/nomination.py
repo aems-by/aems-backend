@@ -93,7 +93,8 @@ class NominationManager:
 
     async def get_by_id_or_raise_exception_if_not_found(self, nomination_id: int):
         nomination_db = await self.get_by_id(nomination_id)
-        return nomination_db if nomination_db else self.raise_exception_if_not_found(nomination_db)
+        self.raise_exception_if_not_found(nomination_db)
+        return nomination_db 
 
     def get_by_id_and_user_id_or_raise_exception_if_not_found(
         self, user_id: int, nomination_id: int
