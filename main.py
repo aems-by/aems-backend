@@ -176,7 +176,7 @@ async def logging_middleware(request: Request, call_next):
             request_log.response = response_log
             request_log.response_id = response_log.id
             await db.refresh(request_log)
-            request_log.filename = await generate_request(request_log, exception_message)
+            request_log.filename = generate_request(request_log, exception_message)
             db.add(request_log)
             await db.commit()
 
