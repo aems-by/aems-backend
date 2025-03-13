@@ -50,7 +50,7 @@ class VerificationTokenManager:
         )
         hashed_token = self.__hash_token(token)
 
-        create_verification_token_db(self.__db, hashed_token, participant.id)
+        await create_verification_token_db(self.__db, hashed_token, participant.id)
         return token
 
     async def validate_verification_token(self, token: str):
