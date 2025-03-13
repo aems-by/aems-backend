@@ -98,3 +98,4 @@ openpyxl==3.1.5
 networkx==3.4.2
 tk==0.1.0
 matplotlib==3.10.0
+aiofiles==24.1.0
