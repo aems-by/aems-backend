@@ -200,7 +200,7 @@ class EventManager:
             logo.filename, FileExtensions.IMG.value
         )
         logo_file_manager.validate_file_size(FileSizeLimitBytes.IMG_limit.value)
-        logo_path = await logo_file_manager.save_file(
+        logo_path = logo_file_manager.save_file(
             FileSavePath.IMG.value, background_tasks
         )
 
@@ -221,7 +221,7 @@ class EventManager:
             rules.filename, FileExtensions.DOC.value
         )
         rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
-        logo_path = await rules_file_manager.save_file(
+        logo_path = rules_file_manager.save_file(
             FileSavePath.DOC.value, background_tasks
         )
 
