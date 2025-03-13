@@ -139,6 +139,7 @@ async def logging_middleware(request: Request, call_next):
         )
         db.add(request_log)
         await db.commit()
+        await db.refresh(request_log)
 
         traceback_: str = ""
         exception_message = ""
@@ -170,14 +171,17 @@ async def logging_middleware(request: Request, call_next):
             )
             db.add(response_log)
             await db.commit()
+            await db.refresh(response_log)
 
             request_log.response = response_log
             request_log.response_id = response_log.id
-            request_log.filename = generate_request(request_log, exception_message)
+            await db.refresh(request_log)
+            request_log.filename = await generate_request(request_log, exception_message)
             db.add(request_log)
             await db.commit()
 
             if status_code == "500":
+                await db.refresh(request_log)
                 title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
                 request_id = f"request_id :: {str(request_log.id)}\n"
                 url = f"url :: {str(request_log.url)}\n"
