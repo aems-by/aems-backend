@@ -423,7 +423,6 @@ async def __append_team_participant(
                 db.add(software_db)
                 await db.commit()
                 await db.refresh(software_db)
-                await db.refresh(team_participant_nomination_event_db)
                 team_participant_nomination_event_db.softwares.append(software_db)
 
         if tp.equipments is not None:

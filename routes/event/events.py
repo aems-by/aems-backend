@@ -220,7 +220,7 @@ async def get_event_photos(
     db: AsyncSession = Depends(get_db),    
 ):
     service = EventsService(db)
-    return await service.get_event_photos(event_id)
+    return service.get_event_photos(event_id)
 
 
 @events.delete(URLs.delete_event_photos.value)

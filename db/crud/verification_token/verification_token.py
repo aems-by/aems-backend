@@ -9,7 +9,7 @@ from db.models.verification_token import VerificationToken
 settings = get_settings()
 
 
-def create_verification_token_db(db: AsyncSession, hashed_token: str, participant_id: int):
+async def create_verification_token_db(db: AsyncSession, hashed_token: str, participant_id: int):
     verification_token = VerificationToken(
         verification_token=hashed_token,
         expiration_date=datetime.datetime.now(tz=datetime.timezone.utc)
@@ -17,7 +17,7 @@ def create_verification_token_db(db: AsyncSession, hashed_token: str, participan
         participant_id=participant_id,
     )
     db.add(verification_token)
-    db.commit()
+    await db.commit()
 
 
 async def get_verification_token_by_participant_id_db(db: AsyncSession, participant_id: int) -> VerificationToken:
