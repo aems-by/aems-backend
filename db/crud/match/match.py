@@ -25,7 +25,10 @@ async def get_match_by_id(db: AsyncSession, match_id: int):
     return match_db.scalars().first()
 
 
-async def get_group_matches_db(nomination_event_db: type(NominationEvent)):
+async def get_group_matches_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
+    for group_db in nomination_event_db.groups:
+        await db.refresh(group_db)  
+
     groups = [
         GroupMatchesSchema(
             group_id=group_db.id,
@@ -59,7 +62,9 @@ async def get_group_matches_db(nomination_event_db: type(NominationEvent)):
     return groups
 
 
-def get_bracket_matches_db(nomination_event_db: type(NominationEvent)):
+async def get_bracket_matches_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
+    db.expire(nomination_event_db)
+
     result = BracketMatchesSchema(
         matches=[
             BracketMatchSchema(
