@@ -82,7 +82,7 @@ from db.models.token import Token
 from db.models.user import User
 from db.models.requests import Request
 from db.models.responses import Response
-from db.database import SessionLocal
+from db.database import AsyncSessionLocal
 
 from db.models.reset_token import ResetToken
 
@@ -91,7 +91,10 @@ settings = get_settings()
 app = FastAPI()
 
 
-database.Base.metadata.create_all(bind=database.engine)
+async def init_db():
+    async with database.async_engine.begin() as conn:
+        await conn.run_sync(database.Base.metadata.create_all)
+
 
 origins = [
     "http://localhost:3000",
@@ -124,7 +127,7 @@ async def logging_middleware(request: Request, call_next):
     if "no_logging" in request.headers or settings.debug == "True":
         response = await call_next(request)
         return response
-    with SessionLocal() as db:
+    async with AsyncSessionLocal() as db:
         request_log: Request = Request(
             timestamp=str(time.time()),
             url=str(request.url),
@@ -135,7 +138,8 @@ async def logging_middleware(request: Request, call_next):
             body=str(await request.body()),
         )
         db.add(request_log)
-        db.commit()
+        await db.commit()
+        await db.refresh(request_log)
 
         traceback_: str = ""
         exception_message = ""
@@ -166,15 +170,18 @@ async def logging_middleware(request: Request, call_next):
                 traceback=traceback_,
             )
             db.add(response_log)
-            db.commit()
+            await db.commit()
+            await db.refresh(response_log)
 
             request_log.response = response_log
             request_log.response_id = response_log.id
-            request_log.filename = generate_request(request_log, exception_message)
+            await db.refresh(request_log)
+            request_log.filename = await generate_request(request_log, exception_message)
             db.add(request_log)
-            db.commit()
+            await db.commit()
 
             if status_code == "500":
+                await db.refresh(request_log)
                 title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
                 request_id = f"request_id :: {str(request_log.id)}\n"
                 url = f"url :: {str(request_log.url)}\n"
@@ -219,6 +226,7 @@ app.mount("/static/files", StaticFiles(directory="static/files"), name="static/f
 
 
 if __name__ == "__main__":
+    asyncio.run(init_db())
     # uvicorn.run(app, host="127.0.0.1", port=8000)
     asyncio.run(send_message_to_telegram("server has been launched"))
     os.system("alembic upgrade head")

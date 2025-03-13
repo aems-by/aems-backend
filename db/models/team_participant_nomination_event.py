@@ -36,6 +36,7 @@ class TeamParticipantNominationEvent(Base):
         cascade="all, delete-orphan",
         single_parent=True,
         passive_deletes=True,
+        lazy="selectin"
     )
     equipments: Mapped[Optional[list["Equipment"]]] = relationship(
         "Equipment",
@@ -44,4 +45,5 @@ class TeamParticipantNominationEvent(Base):
         cascade="all, delete-orphan",
         single_parent=True,
         passive_deletes=True,
+        lazy="selectin"
     )

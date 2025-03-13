@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from fastapi import HTTPException, BackgroundTasks
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 from starlette.responses import FileResponse
 
@@ -27,7 +27,7 @@ from utils.tournament_graph import TournamentGraph
 
 class Protocol:
 
-    def __init__(self, db: Session, nomination: type(Nomination), event: type(Event)):
+    def __init__(self, db: AsyncSession, nomination: type(Nomination), event: type(Event)):
         self.__nomination = nomination
         self.__event = event
         self.file_folder = os.path.join("static", "files")
@@ -50,28 +50,28 @@ class Protocol:
         self.__team_manager = TeamManager(db)
         self.__team_participant_manager = TeamParticipantManager(db)
 
-    def get_protocol(self, background_tasks: BackgroundTasks):
+    async def get_protocol(self, background_tasks: BackgroundTasks):
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
 
         file_name = self.__final_protocol_name + f"{timestamp}"
 
         file_path = os.path.join(self.file_folder, file_name)
 
-        columns_num, html_data = self.__map_data()
+        columns_num, html_data = await self.__map_data()
 
         self.__file_manager.create_final_protocol(file_path, html_data, columns_num)
-        self.__file_manager.delete_file(file_path, background_tasks)
+        await self.__file_manager.delete_file(file_path, background_tasks)
 
         return FileResponse(file_path, filename=file_name, media_type="application/pdf")
 
-    def __map_data(self):
+    async def __map_data(self):
         columns_num = 3  # 3 потому что колонки "Место", "Команда" и "Итоговый результат будут всегда
 
-        nomination_event = get_nomination_events_by_nomination_event_db(
+        nomination_event = await get_nomination_events_by_nomination_event_db(
             self.__db, self.__event, self.__nomination
         )
 
-        formatted_data = self.__format_data_from_type(nomination_event)
+        formatted_data = await self.__format_data_from_type(nomination_event)
 
         columns_num += len(formatted_data[self.__column_header_key])
 
@@ -84,33 +84,33 @@ class Protocol:
 
         return columns_num, team_data
 
-    def __format_data_from_type(self, nomination_event):
+    async def __format_data_from_type(self, nomination_event):
         nomination_event_type_info = {
             self.__column_header_key: [],
         }
         if nomination_event.type == NominationEventType.criteria:
-            self.__format_criteria(nomination_event_type_info, nomination_event)
+            await self.__format_criteria(nomination_event_type_info, nomination_event)
 
         elif nomination_event.type == NominationEventType.time:
-            self.__format_race_round(nomination_event_type_info, nomination_event)
+            await self.__format_race_round(nomination_event_type_info, nomination_event)
 
         elif nomination_event.type == NominationEventType.group or nomination_event.type == NominationEventType.olympic:
-            self.__format_group_olympic(nomination_event_type_info, nomination_event)
+            await self.__format_group_olympic(nomination_event_type_info, nomination_event)
 
         return nomination_event_type_info
 
     def __is_team_data_empty(self, team_data_db):
         return not team_data_db[self.__team_key]
 
-    def __format_group_olympic(self, nomination_event_type_info, nomination_event):
-        data_group_matches = self.__match_manager.get_group_matches(nomination_event)
+    async def __format_group_olympic(self, nomination_event_type_info, nomination_event):
+        data_group_matches = await self.__match_manager.get_group_matches(nomination_event)
 
         for group_matches in data_group_matches:
             for match in group_matches.matches:
-                team1_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
-                team1_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(nomination_event, team1_db, True)
-                team2_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
-                team2_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                team1_db = await self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
+                team1_participants = await self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(nomination_event, team1_db, True)
+                team2_db = await self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
+                team2_participants = await self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
                     nomination_event, team2_db, True)
 
                 match.team1 = match.team1.dict()
@@ -129,22 +129,22 @@ class Protocol:
 
             for match in matches:
                 if match.team1:
-                    team1_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
-                    team1_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                    team1_db = await self.__team_manager.get_by_id_or_raise_if_not_found(match.team1.id)
+                    team1_participants = await self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
                         nomination_event, team1_db, True)
                     match.team1 = match.team1.dict()
                     match.team1["participants"] = team1_participants
 
                 if match.team2:
-                    team2_db = self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
-                    team2_participants = self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
+                    team2_db = await self.__team_manager.get_by_id_or_raise_if_not_found(match.team2.id)
+                    team2_participants = await self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
                         nomination_event, team2_db, True)
                     match.team2 = match.team2.dict()
                     match.team2["participants"] = team2_participants
 
             nomination_event_type_info["bracket_matches"] = matches
 
-            playoff_results = self.__match_manager.get_playoff_results(nomination_event)
+            playoff_results = await self.__match_manager.get_playoff_results(nomination_event)
             nomination_event_type_info["playoff_results"] = playoff_results
 
             nomination_event_type_info["img_stream_tournament_graph"] = img_stream_tournament_graph
@@ -153,8 +153,8 @@ class Protocol:
             nomination_event_type_info["playoff_results"] = None
             nomination_event_type_info["img_stream_tournament_graph"] = None
 
-    def __format_criteria(self, nomination_event_type_info, nomination_event):
-        team_data_db = self.__criteria_manager.get_nomination_event_criteria_results(
+    async def __format_criteria(self, nomination_event_type_info, nomination_event):
+        team_data_db = await self.__criteria_manager.get_nomination_event_criteria_results(
             nomination_event
         )
         max_place = self.__criteria_manager.get_max_place(team_data_db)
@@ -174,11 +174,11 @@ class Protocol:
 
         nomination_event_type_info["max_place"] = max_place
 
-    def __format_race_round(self, nomination_event_type_info, nomination_event):
+    async def __format_race_round(self, nomination_event_type_info, nomination_event):
         TIME_FORMAT = "%M:%S.%f"
         ZERO_TIME = datetime.strptime("0:0.0", TIME_FORMAT)
 
-        team_data_db = get_race_rounds_full_info_db(
+        team_data_db = await get_race_rounds_full_info_db(
             self.__db, nomination_event
         )
         team_data_db = {"team_data": team_data_db}

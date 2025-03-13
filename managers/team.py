@@ -1,9 +1,11 @@
 from email.utils import parseaddr
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.crud.nomination_event.nomination_event import get_judge_command_ids_db
 
 from db.models.nomination_event import NominationEvent
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.team.team import (
@@ -23,9 +25,9 @@ from managers.participant import ParticipantManager
 
 
 class TeamManager:
-    __db: Session
+    __db: AsyncSession
 
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
         self.__participant_manager = ParticipantManager(db)  # todo extract
 
@@ -43,31 +45,30 @@ class TeamManager:
         self.__user_has_no_access = "user doesn't have acces for this operation"
         self.__team_cannot_be_deleted = "team cannot be deleted"
 
-    def list(self, offset: int, limit: int) -> list[TeamParticipantsSchema]:
-        teams_db = get_teams_db(self.__db, offset, limit)
+    async def list(self, offset: int, limit: int) -> list[TeamParticipantsSchema]:
+        teams_db = await get_teams_db(self.__db, offset, limit)
         teams = [TeamParticipantsSchema.from_orm(team_db) for team_db in teams_db]
         return teams
 
-    def list_by_owner(self, offset: int, limit: int, owner_id: int):
-        teams_db = get_teams_by_owner_db(self.__db, offset, limit, owner_id)
+    async def list_by_owner(self, offset: int, limit: int, owner_id: int):
+        teams_db = await get_teams_by_owner_db(self.__db, offset, limit, owner_id)
         teams = [TeamParticipantsSchema.from_orm(team_db) for team_db in teams_db]
         return teams
 
-    def create(self, team: TeamCreateSchema, user_db: User):
-
+    async def create(self, team: TeamCreateSchema, user_db: User):
         participants_db = [
-            self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
+            await self.__participant_manager.get_by_id_or_raise_if_not_found(participant_id)
             for participant_id in team.participants_ids
         ]
 
         self.raise_exception_if_name_invalid(team.name)
-        create_team_db(self.__db, team, participants_db, user_db.id)
+        await create_team_db(self.__db, team, participants_db, user_db.id)
 
-    def update(self, team_db: type(Team), team_data: TeamUpdateSchema):
-        update_team_db(self.__db, team_db, team_data)
+    async def update(self, team_db: type(Team), team_data: TeamUpdateSchema):
+        await update_team_db(self.__db, team_db, team_data)
 
-    def get_by_name_or_raise_if_not_found(self, name: str) -> type(Team):
-        team_db = get_team_by_name_db(self.__db, name)
+    async def get_by_name_or_raise_if_not_found(self, name: str) -> type(Team):
+        team_db = await get_team_by_name_db(self.__db, name)
         self.raise_exception_if_not_found(team_db)
         return team_db
 
@@ -77,19 +78,19 @@ class TeamManager:
             emails.add(participant_db.email)
         return emails
 
-    def get_team_name_from_team_name_or_participant_email(
+    async def get_team_name_from_team_name_or_participant_email(
         self, team_name_or_participant_email
     ):
-        team_db = get_team_by_name_db(self.__db, team_name_or_participant_email)
+        team_db = await get_team_by_name_db(self.__db, team_name_or_participant_email)
         if team_db:
             return team_db.name
-        participant_db = self.__participant_manager.get_by_email_or_raise_if_not_found(
+        participant_db = await self.__participant_manager.get_by_email_or_raise_if_not_found(
             team_name_or_participant_email
         )
         if participant_db:
             return f"default_team_{participant_db.email}"
 
-    def get_teams_ids_of_nomination_event(
+    async def get_teams_ids_of_nomination_event(
         self, nomination_event_db: type(NominationEvent)
     ):
         return {
@@ -97,8 +98,8 @@ class TeamManager:
             for team_participant_db in nomination_event_db.team_participants
         }
 
-    def get_by_id_and_owner_id(self, team_id: int, owner_id: int = None):
-        team_db = get_team_by_id_db(self.__db, team_id)
+    async def get_by_id_and_owner_id(self, team_id: int, owner_id: int = None):
+        team_db = await get_team_by_id_db(self.__db, team_id)
         if owner_id and team_db.creator_id != owner_id:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -107,26 +108,26 @@ class TeamManager:
 
         return [TeamParticipantsSchema.from_orm(team_db)]
 
-    def get_by_id_or_raise_if_not_found(self, team_id: int) -> type(Team):
-        team_db = get_team_by_id_db(self.__db, team_id)
+    async def get_by_id_or_raise_if_not_found(self, team_id: int) -> type(Team):
+        team_db = await get_team_by_id_db(self.__db, team_id)
         self.raise_exception_if_not_found(team_db)
         return team_db
 
-    def get_by_id(self, team_id: int) -> type(Team) | None:
-        team_db = get_team_by_id_db(self.__db, team_id)
+    async def get_by_id(self, team_id: int) -> type(Team) | None:
+        team_db = await get_team_by_id_db(self.__db, team_id)
         return team_db
 
-    def are_participants_in_nomination_event(
+    async def are_participants_in_nomination_event(
         self,
         team_db: type(Team)
     ):
-        return are_participants_in_nomination_event(self.__db, team_db)
+        return await are_participants_in_nomination_event(self.__db, team_db)
 
-    def delete_event_team_not_related(
+    async def delete_event_team_not_related(
         self,
         team_db: type(Team)
     ):
-        delete_event_team_not_related_db(
+        await delete_event_team_not_related_db(
             self.__db, team_db
         )
 
@@ -186,11 +187,11 @@ class TeamManager:
                 detail={"error": self.__user_has_no_access}
             )
 
-    def raise_exception_if_team_participants_in_nomination_event(
+    async def raise_exception_if_team_participants_in_nomination_event(
         self,
         team_db: type(Team),
     ):
-        if self.are_participants_in_nomination_event(team_db):
+        if await self.are_participants_in_nomination_event(team_db):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"error": self.__team_cannot_be_deleted},

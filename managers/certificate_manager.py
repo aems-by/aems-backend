@@ -1,7 +1,7 @@
 from datetime import datetime
 import os
 import zipfile
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from db.crud.certificate.certificate import create_certificate_batch_db, create_certificate_db, get_certificate_by_filter_db
 from db.models.certifiacte import Certificate
 from db.models.event import Event
@@ -21,21 +21,21 @@ from utils.mappers import certificate_mapper
 
 
 class CertificateManager():
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.__db = db
 
         self.__certificate_created = "certificate was successfully created"
 
-    def get_all_participants_certificates(
+    async def get_all_participants_certificates(
         self, 
         participant_db: type(Participant)
     ) -> list[GetCertificateInfoSchema]:
-        certificates = get_certificate_by_filter_db(
+        certificates = await get_certificate_by_filter_db(
             self.__db, participant_id = participant_db.id
         )
         return self.__to_get_info_list(participant_db, certificates)
 
-    def get_event_participant_certifiactes(
+    async def get_event_participant_certifiactes(
         self, 
         participant_db: type(Participant), 
         event_name: str,
@@ -44,33 +44,33 @@ class CertificateManager():
         if nomination_name is None:
             nomination_name = ""
 
-        certificates_db = get_certificate_by_filter_db(
+        certificates_db = await get_certificate_by_filter_db(
             self.__db, event_name = event_name, nomination_name = nomination_name, participant_id = participant_db.id
         )
         return self.__to_get_info_list(participant_db, certificates_db)
 
-    def get_certificate_by_id(
+    async def get_certificate_by_id(
         self, 
         certificate_id: int
     ) -> GetCertificateInfoSchema:
-        certificate_db = get_certificate_by_filter_db(
+        certificate_db = await get_certificate_by_filter_db(
             self.__db, id = certificate_id, first = True
         )
 
         participant_manager = ParticipantManager(self.__db)
-        participant_db = participant_manager.get_by_id_or_raise_if_not_found(certificate_db.participant_id)
+        participant_db = await participant_manager.get_by_id_or_raise_if_not_found(certificate_db.participant_id)
         participant_name = " ".join(
             filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
         ).strip()
 
         return certificate_mapper.to_get_info_schema(certificate_db, participant_name, participant_db.id)
 
-    def get_all_certificates_from_event_nomination(
+    async def get_all_certificates_from_event_nomination(
         self,
         event_name: str,
         nomination_name: str
     ):
-        certificates_db = get_certificate_by_filter_db(
+        certificates_db = await get_certificate_by_filter_db(
             self.__db, event_name = event_name, nomination_name = nomination_name
         )
         
@@ -78,7 +78,7 @@ class CertificateManager():
         participant_manager = ParticipantManager(self.__db)
 
         for certifiacte in certificates_db:
-            participant_db = participant_manager.get_by_id_or_raise_if_not_found(certifiacte.participant_id)
+            participant_db = await participant_manager.get_by_id_or_raise_if_not_found(certifiacte.participant_id)
             participant_name = " ".join(
                 filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
             ).strip()
@@ -88,13 +88,13 @@ class CertificateManager():
             )
         return certifiacte_schemas
 
-    def get_certificate_in_pdf(
+    async def get_certificate_in_pdf(
         self,
         participant_db: type(Participant), 
         event_name: str,
         background_tasks: BackgroundTasks
     ):
-        certificates_db =  certificates_db = get_certificate_by_filter_db(
+        certificates_db = await get_certificate_by_filter_db(
             self.__db, event_name = event_name, participant_id = participant_db.id
         )
         certificates_schemas = self.__to_get_info_list(participant_db, certificates_db)
@@ -107,18 +107,18 @@ class CertificateManager():
             file_path = f"certificate_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.pdf"
             feedback_manager.create_certificate_pdf(file_path, certificate)
             file_paths.append(file_path)
-            file_manager.delete_file(file_path, background_tasks)
+            await file_manager.delete_file(file_path, background_tasks)
 
         zip_filename =  f"certificates_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.zip"
         with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
             for file_path in file_paths:
                 zipf.write(file_path, os.path.basename(file_path))
                 
-        file_manager.delete_file(zip_filename, background_tasks)
+        await file_manager.delete_file(zip_filename, background_tasks)
         
         return FileResponse(zip_filename, media_type="application/zip", filename=zip_filename)
 
-    def create_certificate(
+    async def create_certificate(
         self, 
         event_db: type(Event), 
         nomination_db: type(Nomination), 
@@ -128,10 +128,10 @@ class CertificateManager():
         certificate_model = certificate_mapper.to_model(
             event_db, nomination_db.name, nomination_participant_db.educational_institution, participant_db.id
         )
-        create_certificate_db(self.__db, certificate_model)
+        await create_certificate_db(self.__db, certificate_model)
         return {"message": self.__certificate_created}
 
-    def create_certificate_for_each_participant(
+    async def create_certificate_for_each_participant(
         self,
         event_db: type(Event),
         nomination_db: type(Nomination),
@@ -141,7 +141,7 @@ class CertificateManager():
             event_db, nomination_db.name, nomination_participant.educational_institution, nomination_participant.id)
             for nomination_participant in participants
         ]
-        create_certificate_batch_db(self.__db, certificates)
+        await create_certificate_batch_db(self.__db, certificates)
         return {"message": self.__certificate_created}
 
     def __to_get_info_list(self, participant_db: type(Participant), certificates: type(Certificate)):

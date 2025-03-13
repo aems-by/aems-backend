@@ -30,7 +30,7 @@ class BaseExcelManager:
         self.settings = get_settings()
         self.__file_manager = FileManager()
 
-    def generate_excel(self, background_tasks: BackgroundTasks):
+    async def generate_excel(self, background_tasks: BackgroundTasks):
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         file_name = self._participants_list_name + f"{timestamp}"
         file_path = os.path.join(self.file_folder, file_name)
@@ -44,7 +44,7 @@ class BaseExcelManager:
         self.__update_alignment(ws)
 
         self.__save_workbook(wb, file_path)
-        self.__file_manager.delete_file(file_path, background_tasks)
+        await self.__file_manager.delete_file(file_path, background_tasks)
 
         return FileResponse(
             file_path,
