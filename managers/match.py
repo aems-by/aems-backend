@@ -48,11 +48,11 @@ class MatchManager:
         return match_db
 
     async def get_group_matches(self, nomination_event_db: type(NominationEvent)):
-        data = await get_group_matches_db(nomination_event_db)
+        data = await get_group_matches_db(self.__db, nomination_event_db)
         return data
 
-    def get_bracket_matches(self, nomination_event_db: type(NominationEvent)):
-        data = get_bracket_matches_db(nomination_event_db)
+    async def get_bracket_matches(self, nomination_event_db: type(NominationEvent)):
+        data = await get_bracket_matches_db(self.__db, nomination_event_db)
         return data
 
     async def set_swiss_match_result(

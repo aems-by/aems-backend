@@ -1,9 +1,9 @@
 from db.models.requests import Request
 import requests
 import ast
+import aiofiles
 
-
-def generate_request(request_log: Request, exception_message) -> str:
+async def generate_request(request_log: Request, exception_message) -> str:
     headers_list = ast.literal_eval(request_log.headers)
     headers_list = [(x[0].decode(), x[1].decode()) for x in headers_list]
     headers_dict = {key: value for key, value in headers_list}
@@ -35,8 +35,7 @@ requests.request(
 exception_message = "{exception_message}"
 
     """
-    with open(
-        f"generated_code/code/request_{request_log.id}_{request_log.timestamp}.py", "w"
-    ) as file:
-        file.write(code)
-    return f"generated_code/code/request_{request_log.id}_{request_log.timestamp}.py"
+    file_path = f"generated_code/code/request_{request_log.id}_{request_log.timestamp}.py"
+    async with aiofiles.open(file_path, "w") as file:
+        await file.write(code)
+    return file_path

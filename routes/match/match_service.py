@@ -168,7 +168,7 @@ class MatchService:
             nomination_event_db
         )
 
-        return self.__match_manager.get_bracket_matches(nomination_event_db)
+        return await self.__match_manager.get_bracket_matches(nomination_event_db)
 
     async def get_swiss_matches(
         self,

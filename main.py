@@ -127,7 +127,7 @@ async def logging_middleware(request: Request, call_next):
     if "no_logging" in request.headers or settings.debug == "True":
         response = await call_next(request)
         return response
-    with SessionLocal() as db:
+    async with AsyncSessionLocal() as db:
         request_log: Request = Request(
             timestamp=str(time.time()),
             url=str(request.url),
@@ -138,7 +138,8 @@ async def logging_middleware(request: Request, call_next):
             body=str(await request.body()),
         )
         db.add(request_log)
-        db.commit()
+        await db.commit()
+        await db.refresh(request_log)
 
         traceback_: str = ""
         exception_message = ""
@@ -169,15 +170,18 @@ async def logging_middleware(request: Request, call_next):
                 traceback=traceback_,
             )
             db.add(response_log)
-            db.commit()
+            await db.commit()
+            await db.refresh(response_log)
 
             request_log.response = response_log
             request_log.response_id = response_log.id
-            request_log.filename = generate_request(request_log, exception_message)
+            await db.refresh(request_log)
+            request_log.filename = await generate_request(request_log, exception_message)
             db.add(request_log)
-            db.commit()
+            await db.commit()
 
             if status_code == "500":
+                await db.refresh(request_log)
                 title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
                 request_id = f"request_id :: {str(request_log.id)}\n"
                 url = f"url :: {str(request_log.url)}\n"
