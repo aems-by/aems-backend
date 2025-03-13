@@ -244,7 +244,6 @@ async def get_nomination_event_db(
                 )
               )
     nomination_event_db = (await db.execute(result)).scalars().first()
-    await db.refresh(nomination_event_db)
 
     return nomination_event_db
 
@@ -436,7 +435,6 @@ async def delete_nomination_event_db(db: AsyncSession, nomination_event_db: type
 
     await db.delete(nomination_event_db)
     await db.commit()
-    await db.refresh(nomination_event_db)
 
     result = await (
         db.execute(select(Nomination)
