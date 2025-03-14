@@ -133,7 +133,18 @@ async def get_participant_stats_db(db: AsyncSession, participant_id: int):
     response = {}
     if participants_db:
         participant = participants_db[0][0]
-        response = {"participant": {participant}}
+        response = {
+            "participant": {
+                "id": participant.id,
+                "email": participant.email,
+                "first_name": participant.first_name,
+                "second_name": participant.second_name,
+                "third_name": participant.third_name,
+                "region": participant.region,
+                "birth_date": participant.birth_date,
+                "is_verified": participant.is_verified,
+            }
+        }
 
         response.update(
             {
@@ -142,8 +153,7 @@ async def get_participant_stats_db(db: AsyncSession, participant_id: int):
                         "event_name": nomination_event.event_name,
                         "nomination_name": nomination_event.nomination_name,
                     }
-                    for nomination_event in participants_db
-                    if nomination_event.event_name
+                    for nomination_event in participants_db if nomination_event.event_name
                 ]
             }
         )
