@@ -251,8 +251,8 @@ async def get_events_with_nominations(
 
 async def get_events_judged_nominations_db(
     db: AsyncSession, event_db: Event, user_id: int
-) -> list:
-    nominations_db = (await db.execute(
+) -> list[tuple[NominationEvent, Nomination]]:
+    result = await db.execute(
         select(NominationEvent, Nomination)
         .join(Nomination, Nomination.id == NominationEvent.nomination_id)
         .filter(
@@ -260,12 +260,11 @@ async def get_events_judged_nominations_db(
             or_(
                 NominationEvent.judges.any(User.id == user_id),
                 event_db.owner_id == user_id
-                )
             )
         )
     )
+    return result.all()
 
-    return nominations_db.scalars().all()
 
 
 async def check_if_user_judge_in_event_db(db: AsyncSession, event_id: int, user_id: int):
