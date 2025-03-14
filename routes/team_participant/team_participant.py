@@ -16,13 +16,13 @@ team_participant = APIRouter(
 @team_participant.post(URLs.team_participant.value)
 async def append_participant_to_team(
     response: Response,
-    participant_id: Annotated[int, Body()],
+    participants_ids: Annotated[list[int], Body()],
     team_id: Annotated[int, Body()],
     token: str = Depends(authorized_only),
     db: AsyncSession = Depends(get_db),
 ):
     service = TeamParticipantService(db)
-    return await service.append_participant_to_team(response, token, participant_id, team_id)
+    return await service.append_participant_to_team(response, token, participants_ids, team_id)
 
 
 @team_participant.get(URLs.participants_by_relation_to_nomination_event_team.value)

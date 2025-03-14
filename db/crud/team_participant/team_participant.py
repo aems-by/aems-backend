@@ -48,6 +48,16 @@ async def append_participant_to_team_db(
     await db.refresh(participant_db)
 
 
+async def append_participants_to_team_db(
+    db: AsyncSession, participants_dbs: set[type(Participant)], team_db: type(Team)
+):
+    for participant_db in participants_dbs:
+        participant_db.teams.append(team_db)
+        db.add(participant_db)
+
+    await db.commit()
+
+
 async def delete_participant_from_team_db(
     db: AsyncSession, participant_db: type(Participant), team_db: type(Team)
 ):
