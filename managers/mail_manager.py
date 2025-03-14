@@ -45,7 +45,14 @@ class MailManager:
             background_tasks: BackgroundTasks
     ):
         for receiver in receivers:
-            background_tasks.add_task(self.send_mail, sender, receiver, subject, body)
+            background_tasks.add_task(self.send_mail_with_error_handling, sender, receiver, subject, body)
+
+    async def send_mail_with_error_handling(self, sender, receiver, subject, body):
+        try:
+            await self.send_mail(sender, receiver, subject, body)
+        except Exception as e:
+            print(f"Error sending email to {receiver}: {str(e)}")
+            return
 
     async def send_mail(
         self,

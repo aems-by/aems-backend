@@ -78,10 +78,10 @@ class SystemNoticeService:
         event_manager = EventManager(self.__db)
         nomination_manager = NominationManager(self.__db)
 
-        decoded_token = token_manager.decode_token(token, response)
-        event_db = event_manager.get_by_id_or_raise_if_not_found(event_id)
-        event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
-        nomination_db = nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        decoded_token = await token_manager.decode_token(token, response)
+        event_db = await event_manager.get_by_id_or_raise_if_not_found(event_id)
+        await event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        nomination_db = await nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
 
         return await self.__system_notice_manager.send_certificates(
             event_db, nomination_db, background_tasks

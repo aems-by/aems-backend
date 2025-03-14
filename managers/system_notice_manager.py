@@ -115,9 +115,8 @@ class SystemNoticeManager:
         mail_manager = MailManager()
         user_manager = UserManager(self.__db)
 
-        body = await feedback_manager.form_general_message(message_text)
+        body = feedback_manager.form_general_message(message_text)
         receivers = await user_manager.get_user_emails()
-        
         
         await mail_manager.send_general_msg(
             settings.mail_system_sender, receivers, feedback_manager.subject, body, background_tasks
