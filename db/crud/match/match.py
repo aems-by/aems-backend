@@ -63,7 +63,7 @@ async def get_group_matches_db(db: AsyncSession, nomination_event_db: type(Nomin
 
 
 async def get_bracket_matches_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
-    db.expire(nomination_event_db)
+    await db.refresh(nomination_event_db)
 
     result = BracketMatchesSchema(
         matches=[
