@@ -568,7 +568,7 @@ async def get_event_teams_not_related_db(
 
     teams_dict = {}
 
-    for row in query.scalars().all():
+    for row in query.all():
         team_id, team_name, participant = row
 
         if team_id not in teams_dict:
