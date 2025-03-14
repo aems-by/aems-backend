@@ -156,7 +156,7 @@ async def check_email(
     db: AsyncSession = Depends(get_db),
 ):
     service = UsersService(db)
-    return service.check_email(email)
+    return await service.check_email(email)
 
 
 @users.patch(URLs.user_approve.value)

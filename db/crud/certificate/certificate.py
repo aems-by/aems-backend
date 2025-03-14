@@ -13,12 +13,14 @@ async def get_certificate_by_filter_db(
     # чтобы не было 100500 ифов и повторений делаем фильтры через словарь
     for key, value in filters.items():
         if value is not None:
+            attribute = getattr(Certificate, key)
             if isinstance(value, str):
-                query = await db.execute(query.filter(getattr(Certificate, key).ilike(f"%{value}%")))
+                query = query.filter(attribute.ilike(f"%{value}%"))
             else:
-                query = await db.execute(query.filter(getattr(Certificate, key) == value))
-
-    return query.scalars().first() if first else query.scalars().all()    
+                query = query.filter(attribute == value)
+    
+    result = await db.execute(query)
+    return result.scalars().first() if first else result.scalars().all()    
 
 
 async def create_certificate_db(
