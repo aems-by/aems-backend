@@ -174,14 +174,13 @@ async def update_participant_db(
     photo_path: str,
 ):
     result = await db.execute(
-        select((Team)
+        select(Team)
         .filter(
             cast(
                 "ColumnElement[bool]",
                 Team.name == f"default_team_{participant_db.email}",
                 )
             )
-        )
     )
     team_db = result.scalars().first()
     team_db.name = (
