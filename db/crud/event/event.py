@@ -493,7 +493,7 @@ async def get_event_with_nominations_and_team_participants_db(
         .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id)))
     nomination_event_ids_with_user_in_judge_command = set(
         x[0]
-        for x in result.scalars().all()
+        for x in result.all()
     )
 
     result = []
