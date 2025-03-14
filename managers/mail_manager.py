@@ -32,7 +32,7 @@ class MailManager:
         tasks = []
         for receiver in receivers:
             tasks.append(
-                await self.send_mail(sender, receiver, subject, body[receiver], file)
+                self.send_mail_with_error_handling(sender, receiver, subject, body[receiver], file)
             )
         await asyncio.gather(*tasks)
 
@@ -47,9 +47,9 @@ class MailManager:
         for receiver in receivers:
             background_tasks.add_task(self.send_mail_with_error_handling, sender, receiver, subject, body)
 
-    async def send_mail_with_error_handling(self, sender, receiver, subject, body):
+    async def send_mail_with_error_handling(self, sender, receiver, subject, body, file=None):
         try:
-            await self.send_mail(sender, receiver, subject, body)
+            await self.send_mail(sender, receiver, subject, body, file)
         except Exception as e:
             print(f"Error sending email to {receiver}: {str(e)}")
             return
