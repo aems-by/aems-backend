@@ -35,7 +35,7 @@ class SystemNoticeService:
         self, participant_email: str, user_full_name: str
     ):
         verification_token_manager = VerificationTokenManager(self.__db)
-        token = verification_token_manager.create_verification_token(participant_email)
+        token = await verification_token_manager.create_verification_token(participant_email)
         
         await self.__system_notice_manager.send_participant_registration_notice(
             participant_email, user_full_name, token

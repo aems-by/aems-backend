@@ -67,21 +67,7 @@ class VerificationTokenManager:
             )
 
         return participant_id, token_db.id
-
-    async def decode_expired_token(self, token: str):
-        decoded = jwt.decode(
-            token,
-            key=settings.jwt_token_secret,
-            algorithms=[settings.jwt_algorithm],
-            options={"verify_signature": False},
-        )
-        token_db = await get_verification_token_by_participant_id_db(self.__db, decoded["participant_id"])
-        self.__raise_exception_if_token_not_found(token_db)
-
-        return decoded["participant_id"]
-
-    async def delete_verification_token(self, token_id: int):
-        await delete_verification_token_db(self.__db, token_id)
+    
 
     async def delete_participants_token(self, participant_id: int):
         await delete_participants_verification_tokens_db(self.__db, participant_id)
