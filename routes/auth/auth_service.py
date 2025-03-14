@@ -31,10 +31,10 @@ class AuthService:
         )
         self.__user_manager.raise_exception_if_user_is_not_approved(user_db.is_approved)
 
-        # user_login.password = self.__cypher_manager.decrypt_password(
-        #     user_login.password
-        # )
-        # self.__user_manager.check_user_password(user_db, user_login.password)
+        user_login.password = self.__cypher_manager.decrypt_password(
+            user_login.password
+        )
+        self.__user_manager.check_user_password(user_db, user_login.password)
 
         await self.__create_jwt(response, user_db.id, user_db.role)
 
