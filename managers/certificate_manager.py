@@ -9,9 +9,10 @@ from db.models.nomination import Nomination
 from db.models.participant import Participant
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, HTTPException
 from managers.file_manager import FileManager
 from starlette.responses import FileResponse
+from starlette import status
 from db.schemas.certificate.get_certificate_info import GetCertificateInfoSchema
 
 from managers.feedback_manager import FeedbackManager
@@ -25,6 +26,7 @@ class CertificateManager():
         self.__db = db
 
         self.__certificate_created = "certificate was successfully created"
+        self.__certificate_not_found = "certificate not found"
 
     async def get_all_participants_certificates(
         self, 
@@ -33,6 +35,7 @@ class CertificateManager():
         certificates = await get_certificate_by_filter_db(
             self.__db, participant_id = participant_db.id
         )
+        self.raise_exception_if_not_found(certificates)
         return self.__to_get_info_list(participant_db, certificates)
 
     async def get_event_participant_certifiactes(
@@ -47,6 +50,7 @@ class CertificateManager():
         certificates_db = await get_certificate_by_filter_db(
             self.__db, event_name = event_name, nomination_name = nomination_name, participant_id = participant_db.id
         )
+        self.raise_exception_if_not_found(certificates_db)
         return self.__to_get_info_list(participant_db, certificates_db)
 
     async def get_certificate_by_id(
@@ -56,6 +60,7 @@ class CertificateManager():
         certificate_db = await get_certificate_by_filter_db(
             self.__db, id = certificate_id, first = True
         )
+        self.raise_exception_if_not_found(certificate_db)
 
         participant_manager = ParticipantManager(self.__db)
         participant_db = await participant_manager.get_by_id_or_raise_if_not_found(certificate_db.participant_id)
@@ -73,7 +78,8 @@ class CertificateManager():
         certificates_db = await get_certificate_by_filter_db(
             self.__db, event_name = event_name, nomination_name = nomination_name
         )
-        
+        self.raise_exception_if_not_found(certificates_db)
+
         certifiacte_schemas = []
         participant_manager = ParticipantManager(self.__db)
 
@@ -97,6 +103,8 @@ class CertificateManager():
         certificates_db = await get_certificate_by_filter_db(
             self.__db, event_name = event_name, participant_id = participant_db.id
         )
+        self.raise_exception_if_not_found(certificates_db)
+
         certificates_schemas = self.__to_get_info_list(participant_db, certificates_db)
 
         file_manager = FileManager()
@@ -151,3 +159,10 @@ class CertificateManager():
 
         certificates_schema = [certificate_mapper.to_get_info_schema(certificate_db, participant_name, participant_db.id) for certificate_db in certificates]
         return certificates_schema
+
+    def raise_exception_if_not_found(self, certificate_db: type(Certificate)):
+        if not certificate_db:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": self.__certificate_not_found}
+            )
