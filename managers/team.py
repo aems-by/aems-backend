@@ -100,7 +100,7 @@ class TeamManager:
 
     async def get_by_id_and_owner_id(self, team_id: int, owner_id: int = None):
         team_db = await get_team_by_id_db(self.__db, team_id)
-        if owner_id and team_db.creator_id != owner_id:
+        if (owner_id and team_db.creator_id != owner_id) or not team_db:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error": self.__team_not_found_error},
