@@ -1,3 +1,4 @@
+import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
@@ -35,7 +36,7 @@ class TeamParticipantService:
         self.__participant_deleted_team = "participant deleted from team"
 
     async def append_participant_to_team(
-        self, response: Response, token: str, participant_id: int, team_id: int
+        self, response: Response, token: str, participants_ids: list[int], team_id: int
     ) -> dict[str, str]:
         decoded_token = await self.__token_manager.decode_token(token, response)
         user_db = await self.__user_manager.get_user_by_id_or_raise_if_not_found(
@@ -44,33 +45,28 @@ class TeamParticipantService:
 
         team_db = await self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_team_default(team_db.name)
-        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
-            participant_id
-        )
+        
+        participants_dbs = set()
+        tasks = [self.__get_and_check_participant(id, team_db, user_db) for id in participants_ids]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        participants_dbs = {participant for participant in results if not isinstance(participant, Exception)}
 
-        self.check_ownership_for_not_admin(
-            decoded_token, participant_db, team_db, user_db
-        )
-
-        self.__team_participant_manager.raise_exception_if_participant_already_in_team(
-            participant_db, team_db
-        )
-        self.__team_manager.raise_exception_if_team_default(team_db.name)
-        await self.__team_participant_manager.append_participant_to_team(
-            participant_db, team_db
-        )
+        if participants_dbs:
+            await self.__team_participant_manager.append_participants_to_team(
+                participants_dbs, team_db
+            )
         return {"message": self.__participant_appended_to_team_message}
-
+    
     def check_ownership_for_not_admin(
         self,
-        decoded_token: TokenDecodedSchema,
         participant_db: type(Participant),
         team_db: type(Team),
         user_db: type(User),
     ):
-        if decoded_token.role != UserRole.admin:
+        if user_db.role != UserRole.admin:
             self.__team_manager.raise_exception_if_owner_wrong(
-                team_db, decoded_token.user_id
+                team_db, user_db.id
             )
             self.__participant_manager.raise_exception_if_owner_wrong(
                 participant_db, user_db
@@ -131,3 +127,19 @@ class TeamParticipantService:
 
         await self.__team_participant_manager.delete_team_participants(participants_db, team_db)
         return {"message": self.__participant_deleted_team}
+
+    async def __get_and_check_participant(self, participant_id: int, team_db: type(Team), user_db: type(User)):
+        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
+            participant_id
+        )
+
+        self.check_ownership_for_not_admin(
+            participant_db, team_db, user_db
+        )
+        self.__team_participant_manager.raise_exception_if_participant_already_in_team(
+            participant_db, team_db
+        )
+        self.__team_manager.raise_exception_if_team_default(team_db.name)
+
+        return participant_db
+

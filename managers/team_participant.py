@@ -4,6 +4,7 @@ from starlette import status
 
 from db.crud.team_participant.team_participant import (
     append_participant_to_team_db,
+    append_participants_to_team_db,
     delete_team_participants_list_db,
     delete_team_participants_list_from_all_event_nominations_db,
     get_team_participant_db,
@@ -42,6 +43,11 @@ class TeamParticipantManager:
         self, participant_db: type(Participant), team_db: type(Team)
     ):
         await append_participant_to_team_db(self.__db, participant_db, team_db)
+
+    async def append_participants_to_team(
+        self, participants_dbs: set[type(Participant)], team_db: type(Team)
+    ):
+        await append_participants_to_team_db(self.__db, participants_dbs, team_db)
 
     async def get_participants_by_relation_to_nomination_event_team(
         self,
