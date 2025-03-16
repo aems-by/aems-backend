@@ -90,3 +90,13 @@ class SystemNoticeService:
     async def send_general_mail(self, message_text: str, background_tasks: BackgroundTasks):
         await self.__system_notice_manager.send_general_message(message_text, background_tasks)
         return {"message": self.__confirmation_message}
+    
+    async def send_nomination_event_registration_mail(self, participant_id: int, event_id: int, nomination_id: int):
+        nomination_manager = NominationManager(self.__db)
+        event_manager = EventManager(self.__db)
+        participant_manager = ParticipantManager(self.__db)
+        participant = await participant_manager.get_by_id_or_raise_if_not_found(participant_id)
+        nomination = await nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        event = await event_manager.get_by_id_or_raise_if_not_found(event_id)
+
+        return await self.__system_notice_manager.send_nomination_event_registration_notice(participant.email, event.name, nomination.name)
