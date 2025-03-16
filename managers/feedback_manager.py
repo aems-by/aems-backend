@@ -74,6 +74,20 @@ class FeedbackManager:
         return self.__render_template(
             settings.participant_registration_template, context
         )
+    
+    def form_nomination_event_registration_notice(
+            self, participant_email: str, event: str, nomination:str
+    ):
+        self.subject = f"Вас добавили как участника мероприятия {settings.domain_url}"
+        context = {
+            "participant_email": participant_email,
+            "event": event,
+            "nomination": nomination
+        }
+
+        return self.__render_template(
+            settings.nomination_event_registration_template, context
+        )
 
     def form_judge_added_notice(
         self,

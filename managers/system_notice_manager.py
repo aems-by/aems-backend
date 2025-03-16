@@ -138,6 +138,16 @@ class SystemNoticeManager:
             await file_manager.delete_file(file_path, background_tasks)
         
         return {"message": self.__certificates_sent}
+    
+    async def send_nomination_event_registration_notice(
+        self, participant_email: str, event_name: int, nomination_name: int
+    ):
+        feedback_manager = FeedbackManager()
+        body = feedback_manager.form_nomination_event_registration_notice(
+            participant_email, event_name, nomination_name
+        )
+
+        await self.__send_mail(participant_email, feedback_manager.subject, body)
       
     async def __send_token(self, user_email: str, token: str):
         feedback_manager = FeedbackManager()

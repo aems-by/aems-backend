@@ -211,6 +211,7 @@ class URLs(Enum):
     send_verification_link = "/send_verification_link"
     send_certificates = "/send_certificates"
     send_general_mail = "/send_general_mail"
+    send_nomination_event_registation = "/send_nomination_event_registation"
 
     # organizer
     organizer_prefix = "/api/organizer"
