@@ -1,3 +1,8 @@
+import json
+from io import BytesIO
+
+import pandas as pd
+
 from db.schemas.participant.participant_search_result import ParticipantSearchResultSchema
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from pydantic import EmailStr
@@ -42,6 +47,19 @@ class ParticipantManager:
         self.__participant_not_found_error = "participant does not exist"
         self.__wrong_participant_owner_error = "participant does not belongs to owner"
         self.__participant_not_verified = "participant wasn't verified"
+        self.__columns_missing = "some columns missing"
+
+    async def get_participants_from_excel(self, participants_file: UploadFile) -> list[dict]:
+        contents = await participants_file.read()
+        df = pd.read_excel(BytesIO(contents), engine="openpyxl", skiprows=[1])
+
+        required_columns = {"Имя", "Фамилия", "Отчество", "Дата рождения", "Email", "Регион"}
+        if not required_columns.issubset(df.columns):
+            raise ValueError(self.__columns_missing)
+
+        participants_list = df.to_dict(orient="records")
+
+        return participants_list
 
     async def get_by_email_or_raise_if_not_found(self, email: EmailStr):
         participant_db = await get_participant_by_email_db(self.__db, email)
@@ -205,6 +223,26 @@ class ParticipantManager:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"error": self.__participant_not_verified}
             )
+
     async def check_email(self, email: str):
         participant_db = await get_participant_by_email_db(self.__db, email)
         return True if participant_db else False
+
+    def prepare_participant_data(self, participant):
+        df = pd.DataFrame([participant])
+        df = df.rename(
+            columns={
+                "Email": "email",
+                "Имя": "first_name",
+                "Фамилия": "second_name",
+                "Отчество": "third_name",
+                "Регион": "region",
+                "Дата рождения": "birth_date",
+            }
+        )
+
+        df["birth_date"] = pd.to_datetime(df["birth_date"], dayfirst=True).dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+        json_data = df.to_dict(orient="records")
+
+        return json.dumps(json_data[0])

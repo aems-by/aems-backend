@@ -1,5 +1,5 @@
 from db.schemas.participant.participant_search_result import ParticipantSearchResultSchema
-from fastapi import UploadFile, BackgroundTasks
+from fastapi import UploadFile, BackgroundTasks, HTTPException
 from starlette.responses import Response
 
 from db.crud.participant.participant import get_participant_by_email_db
@@ -27,6 +27,7 @@ class ParticipantsService:
         self.__verification_token_manager = VerificationTokenManager(db)
 
         self.__participant_created_message = "participant created"
+        self.__participants_created_message = "participants created"
         self.__participant_updated_message = "participant updated"
         self.__participant_hidden_message = "participant hidden"
         self.__email_verified = 'email verified'
@@ -90,6 +91,28 @@ class ParticipantsService:
             participant, decoded_token.user_id, photo, background_tasks
         )
         return {"message": self.__participant_created_message}
+
+    async def create_by_excel(
+        self,
+        response: Response,
+        token: str,
+        participants_file: UploadFile,
+        background_tasks: BackgroundTasks,
+    ) -> dict[str, str]:
+        decoded_token = await self.__token_manager.decode_token(token, response)
+        participants_list = await self.__participant_manager.get_participants_from_excel(
+            participants_file
+        )
+        for participant in participants_list:
+            participant_json = self.__participant_manager.prepare_participant_data(participant)
+            try:
+                await self.__participant_manager.create(
+                    participant_json, decoded_token.user_id, None, background_tasks
+                )
+            except HTTPException as e:
+                if e.status_code == 409:
+                    continue
+        return {"message": self.__participants_created_message}
 
     async def update(
         self,
