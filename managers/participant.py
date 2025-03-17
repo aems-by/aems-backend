@@ -47,6 +47,7 @@ class ParticipantManager:
         self.__participant_not_found_error = "participant does not exist"
         self.__wrong_participant_owner_error = "participant does not belongs to owner"
         self.__participant_not_verified = "participant wasn't verified"
+        self.__columns_missing = "some columns missing"
 
     async def get_participants_from_excel(self, participants_file: UploadFile) -> list[dict]:
         contents = await participants_file.read()
@@ -54,7 +55,7 @@ class ParticipantManager:
 
         required_columns = {"Имя", "Фамилия", "Отчество", "Дата рождения", "Email", "Регион"}
         if not required_columns.issubset(df.columns):
-            raise ValueError("Некоторые обязательные столбцы отсутствуют в файле")
+            raise ValueError(self.__columns_missing)
 
         participants_list = df.to_dict(orient="records")
 
