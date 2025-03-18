@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from fastapi.params import Query
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from db.schemas.user.user_login import UserLoginSchema
@@ -18,36 +18,36 @@ auth = APIRouter(prefix=URLs.auth_prefix.value, tags=URLs.auth_tags.value)
 async def authenticate(
     response: Response,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     service = AuthService(db)
-    return service.authenticate(response, token)
+    return await service.authenticate(response, token)
 
 
 @auth.post(URLs.login.value)
 async def login(
-    response: Response, user: UserLoginSchema, db: Session = Depends(get_db)
+    response: Response, user: UserLoginSchema, db: AsyncSession = Depends(get_db)
 ) -> dict[str, str]:
     service = AuthService(db)
-    return service.login(response, user)
+    return await service.login(response, user)
 
 
 @auth.post(URLs.logout.value)
 async def logout(
     response: Response,
     token: str = Depends(authorized_only),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     service = AuthService(db)
-    return service.logout(response, token)
+    return await service.logout(response, token)
 
 
 @auth.get(URLs.first_login.value)
 async def login_by_token(
-    response: Response, token: str, db: Session = Depends(get_db)
+    response: Response, token: str, db: AsyncSession = Depends(get_db)
 ) -> dict[str, str]:
     service = AuthService(db)
-    return service.login_by_token(response, token)
+    return await service.login_by_token(response, token)
 
 
 @auth.post(URLs.reset_password.value)
@@ -55,7 +55,7 @@ async def reset_password(
     reset_token: Annotated[str, Query()],
     new_password: str,
     new_password_retyped: str,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     service = AuthService(db)
-    return service.reset_password(reset_token, new_password, new_password_retyped)
+    return await service.reset_password(reset_token, new_password, new_password_retyped)

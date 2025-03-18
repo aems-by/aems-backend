@@ -3,6 +3,7 @@ from starlette.responses import Response
 from db.schemas.nomination_event.criteria_nomination_event import (
     CriteriaNominationEventSchema,
 )
+from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from db.schemas.nomination_event.olympyc_nomination_event import (
     OlympicNominationEventSchema,
 )
@@ -18,14 +19,11 @@ from managers.token import TokenManager
 from managers.tournament import TournamentManager
 from managers.user import UserManager
 from utils.retriever_util import Retriever
-from utils.validation_util import Validator
 
 
 class TournamentService:
 
     def __init__(self, db):
-        self.__db = db
-
         self.__event_manager = EventManager(db)
         self.__nomination_manager = NominationManager(db)
         self.__nomination_event_manager = NominationEventManager(db)
@@ -35,7 +33,6 @@ class TournamentService:
         self.__user_manager = UserManager(db)
         self.__criteria_manager = CriteriaManager(db)
 
-        self.__validator = Validator(db)
         self.__retriever = Retriever(db)
 
         self.__groups_created_message = "groups are created"
@@ -55,40 +52,42 @@ class TournamentService:
         self.__swiss_stage_finished_message = "swiss stage finished"
         self.__swiss_stage_not_finished_message = "swiss stage is not finished"
 
-    def start_group_stage(
+    async def start_group_stage(
         self,
         response: Response,
         token: str,
-        nomination_event: OlympicNominationEventSchema,
         group_count: int,
+        nomination_event: NominationEventSchema,
     ):
+        specific_nomination_event = self.__tournament_manager.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(nomination_event)
+
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
-                response, token, nomination_event
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response, token, specific_nomination_event
             )
         )
-        teams = self.__team_manager.get_teams_ids_of_nomination_event(
+        teams = await self.__team_manager.get_teams_ids_of_nomination_event(
             nomination_event_db
         )
         self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__tournament_manager.start_group_stage(nomination_event_db, group_count)
+        await self.__tournament_manager.start_group_stage(nomination_event_db, group_count)
         return {"message": self.__groups_created_message}
 
-    def get_finish_time(
+    async def get_finish_time(
         self,
         event_id: int,
         nomination_id: int
     ):
-        event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_db = await self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
-            self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
+            await self.__nomination_manager.get_by_id_or_raise_exception_if_not_found(
                 nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get_by_event_nomination(
+        nomination_event_db = await self.__nomination_event_manager.get_by_event_nomination(
             event_db, nomination_db
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
@@ -108,28 +107,29 @@ class TournamentService:
                      or self.__tournament_not_finished
         }
 
-    def get_groups_of_tournament(
+    async def get_groups_of_tournament(
         self,
         response: Response,
         token: str,
         nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
         return self.__tournament_manager.get_groups_of_tournament(nomination_event_db)
 
-    def finish_group_stage(
+    async def finish_group_stage(
         self,
         response: Response,
         token: str,
-        nomination_event: OlympicNominationEventSchema,
+        nomination_event: NominationEventSchema,
     ):
+        specific_nomination_event = self.__tournament_manager.raise_exception_if_nomination_type_wrong_or_get_nomination_schema(nomination_event)
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
-                response, token, nomination_event
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+                response, token, specific_nomination_event
             )
         )
         self.__tournament_manager.raise_exception_if_not_all_matches_finished(
@@ -141,10 +141,10 @@ class TournamentService:
         self.__nomination_event_manager.raise_exception_if_tournament_not_started(
             nomination_event_db
         )
-        self.__tournament_manager.finish_group_stage(nomination_event_db)
+        await self.__tournament_manager.finish_group_stage(nomination_event_db)
         return {"message": self.__group_stage_finished_message}
 
-    def start_play_off_tournament(
+    async def start_play_off_tournament(
         self,
         response: Response,
         token: str,
@@ -152,7 +152,7 @@ class TournamentService:
         teams: list[TeamSchema],
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
@@ -167,17 +167,17 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_play_off_stage_started(
             nomination_event_db
         )
-        self.__tournament_manager.start_play_off_tournament(nomination_event_db, teams)
+        await self.__tournament_manager.start_play_off_tournament(nomination_event_db, teams)
         return {"message": self.__play_off_tournament_started}
 
-    def finish_play_off_stage(
+    async def finish_play_off_stage(
         self,
         response: Response,
         token: str,
         nomination_event: OlympicNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
@@ -190,84 +190,84 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_play_off_stage_finished(
             nomination_event_db
         )
-        self.__tournament_manager.finish_play_off_stage(nomination_event_db)
+        await self.__tournament_manager.finish_play_off_stage(nomination_event_db)
         return {"message": self.__play_off_stage_finished_message}
 
-    def start_time_tournament(
+    async def start_time_tournament(
         self,
         response: Response,
         token: str,
         nomination_event: TimeNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__nomination_event_manager.raise_exception_if_no_participants(
+        await self.__nomination_event_manager.raise_exception_if_no_participants(
             nomination_event_db
         )
-        self.__tournament_manager.start_time_stage(nomination_event_db)
+        await self.__tournament_manager.start_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_started}
 
-    def finish_time_tournament(
+    async def finish_time_tournament(
         self,
         response: Response,
         token: str,
         nomination_event: TimeNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
-        self.__tournament_manager.finish_time_stage(nomination_event_db)
+        await self.__tournament_manager.finish_time_stage(nomination_event_db)
         return {"message": self.__time_tournament_finished}
 
-    def start_criteria_tournament(
+    async def start_criteria_tournament(
         self,
         response: Response,
         token: str,
         nomination_event: CriteriaNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__nomination_event_manager.raise_exception_if_no_participants(
+        await self.__nomination_event_manager.raise_exception_if_no_participants(
             nomination_event_db
         )
-        self.__tournament_manager.start_criteria_stage(nomination_event_db)
+        await self.__tournament_manager.start_criteria_stage(nomination_event_db)
         return {"message": self.__criteria_tournament_started}
 
-    def finish_criteria_tournament(
+    async def finish_criteria_tournament(
         self,
         response: Response,
         token: str,
         nomination_event: CriteriaNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
         self.__nomination_event_manager.raise_exception_if_tournament_not_started(
             nomination_event_db
         )
-        self.__criteria_manager.raise_exception_if_not_all_criterias_set(
+        await self.__criteria_manager.raise_exception_if_not_all_criterias_set(
             nomination_event_db
         )
-        self.__tournament_manager.finish_criteria_stage(nomination_event_db)
+        await self.__tournament_manager.finish_criteria_stage(nomination_event_db)
         return {"message": self.__criteria_tournament_finished}
 
-    def start_swiss_stage(
+    async def start_swiss_stage(
         self,
         response: Response,
         token: str,
@@ -275,28 +275,28 @@ class TournamentService:
         rounds_count: int
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
-        teams = self.__team_manager.get_teams_ids_of_nomination_event(
+        teams = await self.__team_manager.get_teams_ids_of_nomination_event(
             nomination_event_db
         )
         self.__tournament_manager.raise_exception_if_team_count_wrong(len(teams))
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db
         )
-        self.__tournament_manager.start_swiss_stage(nomination_event_db, rounds_count)
+        await self.__tournament_manager.start_swiss_stage(nomination_event_db, rounds_count)
         return {"message": self.__swiss_tournament_started}
 
-    def finish_swiss_stage(
+    async def finish_swiss_stage(
         self,
         response: Response,
         token: str,
         nomination_event: SwissNominationEventSchema,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
-            self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
+            await self.__retriever.get_decoded_token_user_nomination_event_nomination_event_check_judge_in_command(
                 response, token, nomination_event
             )
         )
@@ -309,5 +309,5 @@ class TournamentService:
         self.__tournament_manager.raise_exception_if_group_stage_finished(
             nomination_event_db
         )
-        self.__tournament_manager.finish_swiss_stage(nomination_event_db)
+        await self.__tournament_manager.finish_swiss_stage(nomination_event_db)
         return {"message": self.__swiss_stage_finished_message}

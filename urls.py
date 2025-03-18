@@ -50,6 +50,7 @@ class URLs(Enum):
     get_tournament_status = "/get_tournament_status"
     get_playoff_results = "/get_playoff_results"
     get_swiss_results = "/get_swiss_results"
+    get_group_results = "/get_group_results"
 
     # nomination
     nomination_prefix = "/api/nomination"
@@ -102,6 +103,7 @@ class URLs(Enum):
     participant_prefix = "/api/participant"
     participant_tags = ["participant"]
     participant = "/participant"
+    create_excel_participants = "/create_excel_participants"
     get_participant_stats = "/get_participant_stats"
     get_participant_by_name = "/get_participant_by_name"
     get_participants_in_system = "/get_participants_in_system"
@@ -208,7 +210,9 @@ class URLs(Enum):
     send_password_changed_notice = "/send_password_changed_notice"
     send_reset_password_link = "/send_reset_password_link"
     send_verification_link = "/send_verification_link"
+    send_certificates = "/send_certificates"
     send_general_mail = "/send_general_mail"
+    send_nomination_event_registation = "/send_nomination_event_registation"
 
     # organizer
     organizer_prefix = "/api/organizer"
@@ -226,3 +230,14 @@ class URLs(Enum):
     get_organizers_in_system_starts_with = (
         "/get_organizers_in_system_starts_with"
     )
+
+    # certificate
+    certificate_prefix = "/api/certificate"
+    certificate_tags = ["certificate"]
+    get_all_participants_certificates = "/get_all_participants_certificates"
+    get_event_participant_certifiactes = "/get_event_participant_certifiactes"
+    get_event_nomination_participant = "/get_event_nomination_participant"
+    get_certificate_by_id = "/get_certificate_by_id"
+    create_certificate = "/create_certificate"
+    create_certificate_for_each_participant = "/create_certificate_for_each_participant"
+    get_certificate_in_pdf = "/get_certificate_in_pdf"
