@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from db.models.bracket import Bracket
     from db.models.race_round import RaceRound
     from db.models.criteria import Criteria
-
+    from db.models.nomination import Nomination
 
 class NominationEvent(Base):
     __tablename__ = "nomination_event"
@@ -91,6 +91,10 @@ class NominationEvent(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         lazy="selectin"
+    )
+
+    nomination: Mapped["Nomination"] = relationship(
+        "Nomination", back_populates="nomination_events", lazy="selectin"
     )
 
     __table_args__ = (

@@ -2,6 +2,7 @@ from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import and_, or_, not_, true, false, desc, exists, select
+from sqlalchemy.orm import selectinload, joinedload
 
 from db.crud.nomination_event.nomination_event import (
     teams_participants_by_nomination_event_id_db,
@@ -474,47 +475,29 @@ async def update_rules_db(db: AsyncSession, event_db: type(Event), rules_path: s
 async def get_event_with_nominations_and_team_participants_db(
     db: AsyncSession, user_id: int, event_db: type(Event)
 ):
-    result = await db.execute(select(NominationEvent).filter(NominationEvent.event_id == event_db.id))
-    nomination_events_db = result.scalars().all()
-
-    nomination_ids = {
-        nomination_event_db.nomination_id
-        for nomination_event_db in nomination_events_db
-    }
-
-    result = await db.execute(select(Nomination).filter(Nomination.id.in_(nomination_ids)))
-    nominations_db = result.scalars().all()
-
-    nomination_id_to_nomination_db = {
-        nomination_db.id: nomination_db for nomination_db in nominations_db
-    }
-
-    result = await db.execute(select(NominationEventJudge.nomination_event_id)
-        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id)))
-    nomination_event_ids_with_user_in_judge_command = set(
-        x[0]
-        for x in result.all()
+    result = await db.execute(
+        select(NominationEvent)
+        .options(
+            selectinload(NominationEvent.nomination),
+            joinedload(NominationEvent.judges),
+        )
+        .filter(NominationEvent.event_id == event_db.id)
     )
+    nomination_events_db = result.unique().scalars().all()
 
     result = []
     for nomination_event_db in nomination_events_db:
-        result.append(
-            {
-                "nomination_id": nomination_event_db.nomination_id,
-                "nomination_name": nomination_id_to_nomination_db[
-                    nomination_event_db.nomination_id
-                ].name,
-                "in_judge_command": (
-                    True
-                    if nomination_event_db.id
-                    in nomination_event_ids_with_user_in_judge_command
-                    else False
-                ),
-                "team_participants": await teams_participants_by_nomination_event_id_db(
-                    db, True, nomination_event_db, user_id
-                ),
-            }
-        )
+        in_judge_command = any(judge.id == user_id for judge in nomination_event_db.judges)
+
+        result.append({
+            "nomination_id": nomination_event_db.nomination_id,
+            "nomination_name": nomination_event_db.nomination.name,
+            "in_judge_command": in_judge_command,
+            "team_participants": await teams_participants_by_nomination_event_id_db(
+                db, True, nomination_event_db, user_id
+            ),
+        })
+
     return result
 
 
