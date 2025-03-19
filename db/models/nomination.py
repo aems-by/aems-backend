@@ -8,6 +8,7 @@ from db.database import Base
 if TYPE_CHECKING:
     from db.models.event import Event
     from db.models.user import User
+    from db.models.nomination_event import NominationEvent
 
 
 class Nomination(Base):
@@ -24,6 +25,10 @@ class Nomination(Base):
         back_populates="nominations",
         cascade="all, delete",
         passive_deletes=True, lazy="selectin",
+    )
+
+    nomination_events: Mapped[list["NominationEvent"]] = relationship(
+        "NominationEvent", back_populates="nomination", lazy="selectin"
     )
 
     __table_args__ = (UniqueConstraint("id", name="_id"),)
