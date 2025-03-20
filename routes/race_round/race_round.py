@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from db.schemas.nomination_event.time_nomination_event import TimeNominationEventSchema
@@ -16,10 +16,10 @@ race_rounds = APIRouter(
 @race_rounds.get(URLs.race_round.value)
 async def get_race_rounds(
     nomination_event: TimeNominationEventSchema = Depends(),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = RaceRoundService(db)
-    return await service.get_race_rounds(nomination_event)
+    return service.get_race_rounds(nomination_event)
 
 
 @race_rounds.post(URLs.race_round.value)
@@ -27,10 +27,10 @@ async def set_race_round(
     response: Response,
     race_round: RaceRoundSetSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = RaceRoundService(db)
-    return await service.set_race_rounds(response, token, race_round)
+    return service.set_race_rounds(response, token, race_round)
 
 
 @race_rounds.post(URLs.set_race_rounds_in_bulk.value)
@@ -38,7 +38,7 @@ async def set_race_rounds_in_bulk(
     response: Response,
     races_rounds: list[RaceRoundSetSchema],
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = RaceRoundService(db)
-    return await service.set_race_rounds_in_bulk(response, token, races_rounds)
+    return service.set_race_rounds_in_bulk(response, token, races_rounds)

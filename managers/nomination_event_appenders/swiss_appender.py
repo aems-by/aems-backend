@@ -14,11 +14,11 @@ class SwissNominationEventAppender:
         self.__db = db
         self.__appender = appender
 
-    async def append(
+    def append(
         self,
         nomination_event: AppendNominationEventSwissSchema,
     ):
-        await append_nomination_for_event_swiss_db(
+        append_nomination_for_event_swiss_db(
             self.__db,
             self.__appender.nomination_db,
             self.__appender.event_db,

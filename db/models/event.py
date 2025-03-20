@@ -50,18 +50,16 @@ class Event(Base):
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 
-    owner: Mapped[list["User"]] = relationship("User", back_populates="events", lazy="selectin")
+    owner: Mapped[list["User"]] = relationship("User", back_populates="events")
     organizers: Mapped[list["Organizer"]] = relationship(
         "Organizer",
         back_populates="events",
         secondary=EventOrganizer.__tablename__,
-        lazy="selectin"
     )
     nominations: Mapped[list["Nomination"]] = relationship(
         "Nomination",
         back_populates="events",
         secondary="nomination_event",
         cascade="all, delete",
-        passive_deletes=True, 
-        lazy="selectin"
+        passive_deletes=True,
     )

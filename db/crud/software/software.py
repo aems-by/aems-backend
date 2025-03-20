@@ -1,24 +1,24 @@
 from typing import cast
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import ColumnElement, select
+from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement
 
 from db.models.software import Software
 from db.schemas.software.software_update import SoftwareUpdateSchema
 
 
-async def get_software_by_id_db(db: AsyncSession, software_id: int):
-    software_db = await (
-        db.execute(select(Software)
+def get_software_by_id_db(db: Session, software_id: int):
+    software_db = (
+        db.query(Software)
         .filter(cast("ColumnElement[bool]", Software.id == software_id))
-        )
+        .first()
     )
-    return software_db.scalars().first()
+    return software_db
 
 
-async def update_software_db(
-    db: AsyncSession, software_db: type(Software), software_data: SoftwareUpdateSchema
+def update_software_db(
+    db: Session, software_db: type(Software), software_data: SoftwareUpdateSchema
 ):
     software_db.software = software_data.name
     db.add(software_db)
-    await db.commit()
+    db.commit()

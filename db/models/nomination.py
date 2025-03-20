@@ -18,13 +18,17 @@ class Nomination(Base):
     name: str = Column(String, unique=False)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-    owner: Mapped["User"] = relationship("User", back_populates="nominations", lazy="selectin")
+    owner: Mapped["User"] = relationship("User", back_populates="nominations")
     events: Mapped[list["Event"]] = relationship(
         "Event",
         secondary="nomination_event",
         back_populates="nominations",
         cascade="all, delete",
-        passive_deletes=True, lazy="selectin",
+        passive_deletes=True,
+    )
+
+    nomination_events: Mapped[list["NominationEvent"]] = relationship(
+        "NominationEvent", back_populates="nomination", lazy="selectin"
     )
 
     nomination_events: Mapped[list["NominationEvent"]] = relationship(

@@ -19,4 +19,4 @@ class ResetToken(Base):
    expiration_date: date = Column(Date, nullable=False)
 
    user_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-   user: Mapped["User"] = relationship("User", back_populates="reset_tokens", lazy="selectin")
+   user: Mapped["User"] = relationship("User", back_populates="reset_tokens")

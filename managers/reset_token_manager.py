@@ -1,9 +1,11 @@
+import secrets
 import datetime
 
+import dateutil
 import jwt
 from fastapi import HTTPException
 from passlib.context import CryptContext
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 
 from config import get_settings
@@ -22,7 +24,7 @@ settings = get_settings()
 
 
 class ResetTokenManager:
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: Session):
         self.__db = db
         self.__user_manager = UserManager(db)
         self.__pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -33,8 +35,8 @@ class ResetTokenManager:
         self.__hash_wrong = "hash verification failed"
         self.__token_not_found = "token wasn't found"
 
-    async def create_reset_token(self, user_email: str):
-        user = await self.__user_manager.get_user_by_email_or_raise_if_not_found(user_email)
+    def create_reset_token(self, user_email: str):
+        user = self.__user_manager.get_user_by_email_or_raise_if_not_found(user_email)
 
         to_encode = {
             "user_id": user.id,
@@ -48,12 +50,12 @@ class ResetTokenManager:
         )
         hashed_token = self.__hash_token(token)
 
-        await create_reset_token_db(self.__db, hashed_token, user.id)
+        create_reset_token_db(self.__db, hashed_token, user.id)
         return token
 
-    async def validate_reset_token(self, token: str):
+    def validate_reset_token(self, token: str):
         user_id = self.__decode_token(token)
-        token_db = await get_reset_token_by_user_id_db(self.__db, user_id)
+        token_db = get_reset_token_by_user_id_db(self.__db, user_id)
 
         self.__raise_exception_if_token_not_found(token_db)
         is_valid = self.__pwd_context.verify(token, token_db.reset_token)
@@ -66,23 +68,23 @@ class ResetTokenManager:
 
         return user_id, token_db.id
 
-    async def decode_expired_token(self, token: str):
+    def decode_expired_token(self, token: str):
         decoded = jwt.decode(
             token,
             key=settings.jwt_token_secret,
             algorithms=[settings.jwt_algorithm],
             options={"verify_signature": False},
         )
-        token_db = await get_reset_token_by_user_id_db(self.__db, decoded["user_id"])
+        token_db = get_reset_token_by_user_id_db(self.__db, decoded["user_id"])
         self.__raise_exception_if_token_not_found(token_db)
 
         return decoded["user_id"]
 
-    async def delete_reset_token(self, token_id: int):
-        await delete_reset_token_db(self.__db, token_id)
+    def delete_reset_token(self, token_id: int):
+        delete_reset_token_db(self.__db, token_id)
 
-    async def delete_users_token(self, user_id: int):
-        await delete_users_reset_tokens_db(self.__db, user_id)
+    def delete_users_token(self, user_id: int):
+        delete_users_reset_tokens_db(self.__db, user_id)
 
     def __decode_token(self, token: str):
         try:

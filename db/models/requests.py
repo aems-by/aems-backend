@@ -24,5 +24,5 @@ class Request(Base):
     filename: str = Column(String)
 
     response: Mapped["Response"] = relationship(
-        "Response", uselist=False, backref="requests", lazy="selectin"
+        "Response", uselist=False, backref="requests"
     )
