@@ -158,7 +158,7 @@ async def create_event(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = EventsService(db)
-    return await service.create(
+    return service.create(
         response, token, background_tasks, event_data, logo, rules
     )
 
@@ -175,7 +175,7 @@ async def update_event(
 
 
 @events.post(URLs.update_logo.value)
-async def update_logo(
+def update_logo(
     response: Response,
     logo: UploadFile,
     background_tasks: BackgroundTasks,
@@ -184,7 +184,7 @@ async def update_logo(
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
-    return await service.update_logo(response, token, event_id, logo, background_tasks)
+    return service.update_logo(response, token, event_id, logo, background_tasks)
 
 
 @events.post(URLs.update_rules.value)

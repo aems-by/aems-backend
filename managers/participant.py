@@ -49,8 +49,8 @@ class ParticipantManager:
         self.__participant_not_verified = "participant wasn't verified"
         self.__columns_missing = "some columns missing"
 
-    async def get_participants_from_excel(self, participants_file: UploadFile) -> list[dict]:
-        contents = await participants_file.read()
+    def get_participants_from_excel(self, participants_file: UploadFile) -> list[dict]:
+        contents = participants_file.file.read()
         df = pd.read_excel(BytesIO(contents), engine="openpyxl", skiprows=[1])
 
         required_columns = {"Имя", "Фамилия", "Отчество", "Дата рождения", "Email", "Регион"}

@@ -95,21 +95,21 @@ class ParticipantsService:
         )
         return {"message": self.__participant_created_message}
 
-    async def create_by_excel(
+    def create_by_excel(
         self,
         response: Response,
         token: str,
         participants_file: UploadFile,
         background_tasks: BackgroundTasks,
     ) -> dict[str, str]:
-        decoded_token = await self.__token_manager.decode_token(token, response)
-        participants_list = await self.__participant_manager.get_participants_from_excel(
+        decoded_token = self.__token_manager.decode_token(token, response)
+        participants_list = self.__participant_manager.get_participants_from_excel(
             participants_file
         )
         for participant in participants_list:
             participant_json = self.__participant_manager.prepare_participant_data(participant)
             try:
-                await self.__participant_manager.create(
+                self.__participant_manager.create(
                     participant_json, decoded_token.user_id, None, background_tasks
                 )
             except HTTPException as e:

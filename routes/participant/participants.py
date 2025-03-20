@@ -93,15 +93,15 @@ async def create_participant(
 
 
 @participants.post(URLs.create_excel_participants.value)
-async def create_excel_participants(
+def create_excel_participants(
     response: Response,
     background_tasks: BackgroundTasks,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
     participants_file: UploadFile = File(),
 ) -> dict[str, str]:
     service = ParticipantsService(db)
-    return await service.create_by_excel(response, token, participants_file, background_tasks)
+    return service.create_by_excel(response, token, participants_file, background_tasks)
 
 
 @participants.patch(URLs.participant.value)
