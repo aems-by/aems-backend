@@ -1,6 +1,6 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from db.schemas.nomination_event_judge.get_nomination_event_judge import (
@@ -26,10 +26,10 @@ async def crete_nomination_event_judge(
     response: Response,
     data: NominationEventJudgeDataSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventJudgeService(db)
-    return await service.append_judge_to_nomination_event(response, token, data)
+    return service.append_judge_to_nomination_event(response, token, data)
 
 
 @nomination_event_judge.get(URLs.nomination_event_judge.value)
@@ -37,10 +37,10 @@ async def get_nomination_event_judges(
     response: Response,
     data: GetNominationEventJudgeSchema = Depends(),
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventJudgeService(db)
-    return await service.get_nomination_event_judges(response, token, data)
+    return service.get_nomination_event_judges(response, token, data)
 
 
 @nomination_event_judge.delete(URLs.nomination_event_judge.value)
@@ -48,10 +48,10 @@ async def delete_nomination_event_judge(
     response: Response,
     data: NominationEventJudgeDataSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventJudgeService(db)
-    return await service.delete_judge_from_nomination_event(response, token, data)
+    return service.delete_judge_from_nomination_event(response, token, data)
 
 
 @nomination_event_judge.get(URLs.check_if_user_is_judge.value)
@@ -60,7 +60,7 @@ async def check_if_user_is_judge(
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventJudgeService(db)
-    return await service.check_if_user_is_judge(event_id, nomination_id, response, token)
+    return service.check_if_user_is_judge(event_id, nomination_id, response, token)

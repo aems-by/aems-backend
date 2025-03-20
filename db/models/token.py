@@ -17,4 +17,4 @@ class Token(Base):
     )
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 
-    owner: Mapped["User"] = relationship("User", back_populates="tokens", lazy="selectin")
+    owner: Mapped["User"] = relationship("User", back_populates="tokens")

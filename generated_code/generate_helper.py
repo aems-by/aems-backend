@@ -34,7 +34,10 @@ requests.request(
 exception_message = "{exception_message}"
 
     """
-    file_path = f"generated_code/code/request_{request_log.id}_{request_log.timestamp}.py"
-    with open(file_path, "w") as file:
+
+    with open(
+        f"generated_code/code/request_{request_log.id}_{request_log.timestamp}.py", "w"
+    ) as file:
         file.write(code)
-    return file_path
+    return f"generated_code/code/request_{request_log.id}_{request_log.timestamp}.py"
+

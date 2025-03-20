@@ -1,8 +1,6 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.team_nomination_event.team_nomination_event import (
@@ -33,6 +31,7 @@ from db.schemas.team_participant_nomination_event.append_teams_participants_nomi
 )
 from db.schemas.team_participant_nomination_event.team_participant_nomination_event import \
     TeamParticipantNominationEventGetSchema
+from db.schemas.user.user_role import UserRole
 from managers.nomination_event import NominationEventManager
 from managers.participant import ParticipantManager
 from managers.team import TeamManager
@@ -40,9 +39,9 @@ from managers.team_participant import TeamParticipantManager
 
 
 class TeamParticipantNominationEventManager:
-    __db: AsyncSession
+    __db: Session
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: Session):
         self.__db = db
 
         self.__participant_manager = ParticipantManager(db)
@@ -58,30 +57,30 @@ class TeamParticipantNominationEventManager:
         self.__team_name_already_in_the_event = "team name already in nomination event"
         self.__team_participant_nomination_event_not_found = "team participant not found in nomination event"
 
-    async def get_team_participant_nomination_event(
+    def get_team_participant_nomination_event(
         self,
         nomination_event_db: type(NominationEvent)
     ) -> list[TeamParticipantNominationEventGetSchema]:
-        return await get_team_participant_nomination_event_db(
+        return get_team_participant_nomination_event_db(
             self.__db, nomination_event_db
         )
 
-    async def get_team_participant_by_id_and_nomination_event_or_raise_if_not_found(
+    def get_team_participant_by_id_and_nomination_event_or_raise_if_not_found(
         self, 
         nomination_event_db: type(NominationEvent),
         participant_db: type(Participant)
     ) -> TeamParticipantNominationEvent:
-        tpne_db = await get_team_participant_by_id_and_nomination_event_db(
+        tpne_db = get_team_participant_by_id_and_nomination_event_db(
             self.__db, nomination_event_db, participant_db
         )
         self.raise_exception_if_team_participant_not_in_nomination_event(tpne_db)
         return tpne_db
 
-    async def get_team_participants_with_participants_in_nomination_event(
+    def get_team_participants_with_participants_in_nomination_event(
         self,
         nomination_event_db: type(NominationEvent)
     ):
-        tpne_db = await get_participants_in_nomination_event(
+        tpne_db = get_participants_in_nomination_event(
             self.__db, nomination_event_db
         )
         return tpne_db
@@ -101,25 +100,25 @@ class TeamParticipantNominationEventManager:
             team_participant_nomination_event,
         )
 
-    async def update_team_participant_nomination_event(
+    def update_team_participant_nomination_event(
         self,
         nomination_event_db: type(NominationEvent),
         participant_db: type(Participant),
         team_participant_nomination_event: UpdateTeamParticipantNominationEventSchema,
     ):
-        await update_team_participant_nomination_event_db(
+        update_team_participant_nomination_event_db(
             self.__db,
             nomination_event_db,
             participant_db,
             team_participant_nomination_event,
         )
 
-    async def delete_team_participant_nomination_event(
+    def delete_team_participant_nomination_event(
         self,
         nomination_event_db: type(NominationEvent),
         participant_db: type(Participant),
     ):
-        await delete_team_participant_nomination_event_db(
+        delete_team_participant_nomination_event_db(
             self.__db, nomination_event_db, participant_db
         )
 
@@ -130,14 +129,14 @@ class TeamParticipantNominationEventManager:
     ):
         refresh_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
-    async def append(
+    def append(
         self,
         team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
         nomination_event_db: NominationEvent,
     ):
-        await append_db(self.__db, nomination_event_db, team_participant_nomination_event)
+        append_db(self.__db, nomination_event_db, team_participant_nomination_event)
 
-    async def validate_received_schema(  # todo extract to validator, (review task)
+    def validate_received_schema(  # todo extract to validator, (review task)
         self,
         team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
         nomination_event_db: NominationEvent
@@ -147,23 +146,22 @@ class TeamParticipantNominationEventManager:
             for tp in team_participant_nomination_event.team_participants
         ]
 
-        team_db = await self.__team_manager.get_by_id(
+        team_db = self.__team_manager.get_by_id(
             team_participant_nomination_event.team_id
         )
         self.__team_manager.raise_exception_if_not_found(team_db)
-
-        await self.raise_exception_if_team_name_in_event(nomination_event_db, team_db)
+        self.raise_exception_if_team_name_in_event(nomination_event_db, team_db)
 
         self.raise_exception_if_participant_present_more_then_one_time(participant_ids)
 
         for tp in team_participant_nomination_event.team_participants:
-            participant_db = await self.__participant_manager.get_by_id(tp.participant_id)
+            participant_db = self.__participant_manager.get_by_id(tp.participant_id)
             self.__participant_manager.raise_exception_if_not_found(participant_db)
             
             self.__team_participant_manager.raise_exception_if_participant_not_in_team(
                 participant_db, team_db
             )
-            await self.__nomination_event_manger.raise_exception_if_participant_in_nomination_event(
+            self.__nomination_event_manger.raise_exception_if_participant_in_nomination_event(
                 team_db, participant_db, nomination_event_db
             )
 
@@ -192,10 +190,10 @@ class TeamParticipantNominationEventManager:
                 detail={"error": self.__user_is_not_creator_or_judge},
             )
 
-    async def raise_exception_if_team_name_in_event(
+    def raise_exception_if_team_name_in_event(
         self, nomination_event: NominationEvent, team_db: Team
     ):
-        nomination_team = await get_nomination_event_team_by_name_db(
+        nomination_team = get_nomination_event_team_by_name_db(
             self.__db, nomination_event, team_db.name
         )
 

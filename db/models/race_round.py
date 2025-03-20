@@ -16,7 +16,7 @@ class RaceRound(Base):
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
     team_id: int = Column(Integer, ForeignKey("team.id"), nullable=False)
-    team: Mapped["Team"] = relationship("Team", back_populates="race_rounds", lazy="selectin")
+    team: Mapped["Team"] = relationship("Team", back_populates="race_rounds")
 
     result = Column(String, nullable=True)
 
@@ -26,5 +26,5 @@ class RaceRound(Base):
     nomination_event: Mapped["NominationEvent"] = relationship(
         "NominationEvent",
         back_populates="race_rounds",
-        foreign_keys="[RaceRound.nomination_event_id]", lazy="selectin"
+        foreign_keys="[RaceRound.nomination_event_id]",
     )

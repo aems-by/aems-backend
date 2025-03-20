@@ -103,6 +103,7 @@ class URLs(Enum):
     participant_prefix = "/api/participant"
     participant_tags = ["participant"]
     participant = "/participant"
+    create_excel_participants = "/create_excel_participants"
     get_participant_stats = "/get_participant_stats"
     get_participant_by_name = "/get_participant_by_name"
     get_participants_in_system = "/get_participants_in_system"
@@ -211,6 +212,7 @@ class URLs(Enum):
     send_verification_link = "/send_verification_link"
     send_certificates = "/send_certificates"
     send_general_mail = "/send_general_mail"
+    send_nomination_event_registation = "/send_nomination_event_registation"
 
     # organizer
     organizer_prefix = "/api/organizer"

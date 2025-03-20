@@ -8,6 +8,7 @@ from db.database import Base
 if TYPE_CHECKING:
     from db.models.event import Event
     from db.models.user import User
+    from db.models.nomination_event import NominationEvent
 
 
 class Nomination(Base):
@@ -17,13 +18,17 @@ class Nomination(Base):
     name: str = Column(String, unique=False)
 
     owner_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
-    owner: Mapped["User"] = relationship("User", back_populates="nominations", lazy="selectin")
+    owner: Mapped["User"] = relationship("User", back_populates="nominations")
     events: Mapped[list["Event"]] = relationship(
         "Event",
         secondary="nomination_event",
         back_populates="nominations",
         cascade="all, delete",
-        passive_deletes=True, lazy="selectin",
+        passive_deletes=True,
+    )
+
+    nomination_events: Mapped[list["NominationEvent"]] = relationship(
+        "NominationEvent", back_populates="nomination", lazy="selectin"
     )
 
     __table_args__ = (UniqueConstraint("id", name="_id"),)

@@ -1,7 +1,7 @@
 from typing import cast
 
-from sqlalchemy import and_, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import and_
+from sqlalchemy.orm import Session
 from sqlalchemy import ColumnElement
 from db.models.event import Event
 from db.models.nomination import Nomination
@@ -9,35 +9,35 @@ from db.schemas.nomination.nomination_create import NominationCreateSchema
 from db.schemas.nomination.nomination_update import NominationUpdateSchema
 
 
-async def create_nomination_db(db: AsyncSession, user_id: int, nomination: NominationCreateSchema):
+def create_nomination_db(db: Session, user_id: int, nomination: NominationCreateSchema):
     nomination_db = Nomination(name=nomination.name, owner_id=user_id)
     db.add(nomination_db)
-    await db.commit()
-    await db.refresh(nomination_db)
+    db.commit()
     return nomination_db
 
 
-def get_all_nominations_db(db: AsyncSession):
+def get_all_nominations_db(db: Session):
     return db.query(Nomination).all()
 
 
-async def get_nominations_db(
-    db: AsyncSession, user_id: int, offset: int, limit: int
+def get_nominations_db(
+    db: Session, user_id: int, offset: int, limit: int
 ) -> list[type(Nomination)]:
-    nominations_db = await db.execute(
-        select(Nomination)
+    nominations_db = (
+        db.query(Nomination)
         .filter(cast("ColumnElement[bool]", Nomination.owner_id == user_id))
         .offset(offset)
         .limit(limit)
+        .all()
     )
-    return nominations_db.scalars().all()
+    return nominations_db
 
 
-async def get_event_related_nominations(
-    db: AsyncSession, event_db: Event, offset: int, limit: int
+def get_event_related_nominations(
+    db: Session, event_db: Event, offset: int, limit: int
 ) -> list[type(Nomination)]:
-    nominations_db = await db.execute (
-        select(Nomination)
+    nominations_db = (
+        db.query(Nomination)
         .filter(
             cast(
                 "ColumnElement[bool]",
@@ -48,15 +48,16 @@ async def get_event_related_nominations(
         )
         .offset(offset)
         .limit(limit)
+        .all()
     )
-    return nominations_db.scalars().all()
+    return nominations_db
 
 
-async def get_event_not_related_nominations(
-    db: AsyncSession, event_db: Event, offset: int, limit: int
+def get_event_not_related_nominations(
+    db: Session, event_db: Event, offset: int, limit: int
 ) -> list[type(Nomination)]:
-    nominations_db = await db.execute (
-        select(Nomination)
+    nominations_db = (
+        db.query(Nomination)
         .filter(
             cast(
                 "ColumnElement[bool]",
@@ -67,15 +68,16 @@ async def get_event_not_related_nominations(
         )
         .offset(offset)
         .limit(limit)
+        .all()
     )
-    return nominations_db.scalars().all()
+    return nominations_db
 
-  
-async def get_event_related_nominations_starts_with(
-    db: AsyncSession, event_db: Event, title: str, offset: int, limit: int
+
+def get_event_related_nominations_starts_with(
+    db: Session, event_db: Event, title: str, offset: int, limit: int
 ) -> list[type(Nomination)]:
-    nominations_db = await db.execute(
-        select(Nomination)
+    nominations_db = (
+        db.query(Nomination)
         .filter(
             and_(
                 Nomination.id.in_(
@@ -86,15 +88,16 @@ async def get_event_related_nominations_starts_with(
         )
         .offset(offset)
         .limit(limit)
+        .all()
     )
-    return nominations_db.scalars().all()
+    return nominations_db
 
 
-async def get_event_not_related_nominations_starts_with(
-    db: AsyncSession, event_db: Event, title: str, offset: int, limit: int
+def get_event_not_related_nominations_starts_with(
+    db: Session, event_db: Event, title: str, offset: int, limit: int
 ) -> list[type(Nomination)]:
-    nominations_db = await db.execute(
-        select(Nomination)
+    nominations_db = (
+        db.query(Nomination)
         .filter(
             and_(
                 Nomination.id.notin_(
@@ -105,32 +108,34 @@ async def get_event_not_related_nominations_starts_with(
         )
         .offset(offset)
         .limit(limit)
+        .all()
     )
-    return nominations_db.scalars().all()
+    return nominations_db
 
 
-async def get_nomination_by_name_and_user_id_db(
-    db: AsyncSession, user_id: int, name: str
+def get_nomination_by_name_and_user_id_db(
+    db: Session, user_id: int, name: str
 ) -> type(Nomination):
-    nomination_db = await db.execute(
-        select(Nomination)
+    nomination_db = (
+        db.query(Nomination)
         .filter(and_(Nomination.name == name, Nomination.owner_id == user_id))
+        .first()
     )
-    return nomination_db.scalars().first()
+    return nomination_db
 
 
-async def update_nomination_db(
-    db: AsyncSession,
+def update_nomination_db(
+    db: Session,
     nomination_db: type(Nomination),
     nomination_data: NominationUpdateSchema,
 ):
     nomination_db.name = nomination_data.new_name
     db.add(nomination_db)
-    await db.commit()
+    db.commit()
 
 
 def get_nomination_by_id_and_user_id_db(
-    db: AsyncSession, user_id: int, nomination_id: int
+    db: Session, user_id: int, nomination_id: int
 ) -> Nomination | None:
     nomination_db = (
         db.query(Nomination)
@@ -140,14 +145,13 @@ def get_nomination_by_id_and_user_id_db(
     return nomination_db
 
 
-async def get_nomination_by_id(db: AsyncSession, nomination_id: int) -> Nomination | None:
-    result = select(Nomination).filter(Nomination.id == nomination_id)
-    nomination_db = (await db.execute(result)).scalars().first()
-    if nomination_db:
-        await db.refresh(nomination_db)
+
+def get_nomination_by_id(db: Session, nomination_id: int) -> Nomination | None:
+    nomination_db = db.query(Nomination).filter(Nomination.id == nomination_id).first()
+
     return nomination_db
 
-  
-async def delete_nomination_db(db: AsyncSession, nomination_db: type(Nomination)):
-    await db.delete(nomination_db)
-    await db.commit()
+
+def delete_nomination_db(db: Session, nomination_db: type(Nomination)):
+    db.delete(nomination_db)
+    db.commit()

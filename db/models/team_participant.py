@@ -21,7 +21,6 @@ class TeamParticipant(Base):
         "NominationEvent",
         back_populates="team_participants",
         secondary="team_participant_nomination_event",
-        lazy="selectin"
     )
 
     __table_args__ = (

@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.criteria.criteria import start_criteria_stage_db, finish_criteria_stage_db
@@ -32,7 +32,7 @@ from db.schemas.team.team import TeamSchema
 
 
 class TournamentManager:
-    __db: AsyncSession
+    __db: Session
 
     def __init__(self, db):
         self.__db = db
@@ -54,55 +54,55 @@ class TournamentManager:
         self.__team_count_wrong_error = "amount of teams should be at least 3"
         self.__nomination_type_wrong_error = "nomination type is wrong"
 
-    async def start_group_stage(
+    def start_group_stage(
         self, nomination_event_db: type(NominationEvent), group_count: int
     ):
         self.validate_group_count(group_count, nomination_event_db)
-        await close_registration_nomination_event_db(self.__db, nomination_event_db)
-        await start_group_stage_db(self.__db, nomination_event_db, group_count)
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
+        start_group_stage_db(self.__db, nomination_event_db, group_count)
 
-    async def start_swiss_stage(
+    def start_swiss_stage(
         self, nomination_event_db: type(NominationEvent), rounds_count: int
     ):
         self.validate_rounds_count(rounds_count, nomination_event_db)
-        await close_registration_nomination_event_db(self.__db, nomination_event_db)
-        await start_swiss_stage_db(self.__db, nomination_event_db, rounds_count)
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
+        start_swiss_stage_db(self.__db, nomination_event_db, rounds_count)
 
-    async def finish_swiss_stage(self, nomination_event_db):
+    def finish_swiss_stage(self, nomination_event_db):
         # self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
-        await finish_swiss_stage_db(self.__db, nomination_event_db)
+        finish_swiss_stage_db(self.__db, nomination_event_db)
 
-    async def start_time_stage(self, nomination_event_db):
-        await close_registration_nomination_event_db(self.__db, nomination_event_db)
-        await start_time_stage_db(self.__db, nomination_event_db)
+    def start_time_stage(self, nomination_event_db):
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
+        start_time_stage_db(self.__db, nomination_event_db)
 
-    async def finish_time_stage(self, nomination_event_db):
+    def finish_time_stage(self, nomination_event_db):
         self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
-        await finish_time_stage_db(self.__db, nomination_event_db)
+        finish_time_stage_db(self.__db, nomination_event_db)
 
     def get_groups_of_tournament(self, nomination_event_db: type(NominationEvent)):
         return get_groups_of_tournament_db(nomination_event_db)
 
-    async def finish_group_stage(self, nomination_event_db):
+    def finish_group_stage(self, nomination_event_db):
         self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
-        await finish_group_stage_db(self.__db, nomination_event_db)
+        finish_group_stage_db(self.__db, nomination_event_db)
 
-    async def start_play_off_tournament(
+    def start_play_off_tournament(
         self, nomination_event_db: type(NominationEvent), teams: list[TeamSchema]
     ):
-        await start_play_off_tournament_db(self.__db, nomination_event_db, teams)
+        start_play_off_tournament_db(self.__db, nomination_event_db, teams)
 
-    async def finish_play_off_stage(self, nomination_event_db):
-        await finish_play_off_stage_db(self.__db, nomination_event_db)
+    def finish_play_off_stage(self, nomination_event_db):
+        finish_play_off_stage_db(self.__db, nomination_event_db)
 
-    async def start_criteria_stage(self, nomination_event_db):
-        await close_registration_nomination_event_db(self.__db, nomination_event_db)
-        await start_tournament(self.__db, nomination_event_db)
-        await start_criteria_stage_db(self.__db, nomination_event_db)
+    def start_criteria_stage(self, nomination_event_db):
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
+        start_tournament(self.__db, nomination_event_db)
+        start_criteria_stage_db(self.__db, nomination_event_db)
 
-    async def finish_criteria_stage(self, nomination_event_db):
+    def finish_criteria_stage(self, nomination_event_db):
         self.raise_exception_if_not_all_rounds_finished(nomination_event_db)
-        await finish_criteria_stage_db(self.__db, nomination_event_db)
+        finish_criteria_stage_db(self.__db, nomination_event_db)
 
     def validate_group_count(
         self, group_count: int, nomination_event_db: type(NominationEvent)

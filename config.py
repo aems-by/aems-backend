@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     protocol_template: str
     password_changed_notice_template: str
     template_loader: str
+    nomination_event_registration_template: str
     path_to_wkhtmltopdf: str
     path_to_logo: str
     domain_url: str
