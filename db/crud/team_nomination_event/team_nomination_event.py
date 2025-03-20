@@ -40,7 +40,6 @@ def get_nomination_event_teams_db(
 def get_nomination_event_team_by_name_db(
     db: Session, nomination_event_db: type(NominationEvent), team_name: str
 ):
-    await db.refresh(nomination_event_db)
     team_participant_ids = [tp.id for tp in nomination_event_db.team_participants]
 
     team = (
@@ -51,7 +50,6 @@ def get_nomination_event_team_by_name_db(
         )
         .first()
     )
-
     return team
 
 
