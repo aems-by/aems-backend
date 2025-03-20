@@ -3,7 +3,7 @@ from db.models.criteria import Criteria
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 from fastapi import HTTPException, BackgroundTasks
 from pydantic import EmailStr
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 from datetime import datetime, timezone, timedelta
 
@@ -51,9 +51,9 @@ from utils.protocol import Protocol
 
 
 class NominationEventManager:
-    __db: AsyncSession
+    __db: Session
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: Session):
 
         self.__db = db
 
@@ -84,105 +84,104 @@ class NominationEventManager:
         self.__user_not_judge_or_owner = "you are not judge or owner"
         self.__wrong_owner_error = "this nomination_event is not yours"
 
-    async def get(
+    def get(
         self,
         nomination_db: type(Nomination),
         event_db: type(Event),
         type_: NominationEventType,
     ):
-        nomination_event_db = await get_nomination_event_db(
+        nomination_event_db = get_nomination_event_db(
             self.__db, nomination_db, event_db, type_
         )
-        
         return nomination_event_db
 
-    async def get_by_event_nomination(
+    def get_by_event_nomination(
         self, event_db: type(Event), nomination_db: type(Nomination)
     ):
-        return await get_nomination_events_by_nomination_event_db(
+        return get_nomination_events_by_nomination_event_db(
             self.__db, event_db, nomination_db
         )
 
-    async def get_nomination_event_or_raise_if_not_found(
+    def get_nomination_event_or_raise_if_not_found(
         self,
         nomination_db: type(Nomination),
         event_db: type(Event),
         type_: NominationEventType,
     ):
-        nomination_event_db = await self.get(nomination_db, event_db, type_)
+        nomination_event_db = self.get(nomination_db, event_db, type_)
         self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
-    async def get_nominations_event_participant_count(
+    def get_nominations_event_participant_count(
         self, event_db: type(Event)
     ) -> list[NominationEventParticipantCountSchema]:
-        return await get_nominations_event_participant_count_db(self.__db, event_db)
+        return get_nominations_event_participant_count_db(self.__db, event_db)
 
-    async def get_all_nominations_events_teams_participants(
+    def get_all_nominations_events_teams_participants(
         self, offset: int, limit: int
     ) -> list:
-        nominations_events = await get_all_nominations_events_teams_participants_db(
+        nominations_events = get_all_nominations_events_teams_participants_db(
             self.__db, offset, limit
         )
         return nominations_events
 
-    async def get_nominations_events_teams_participants_by_owner(
+    def get_nominations_events_teams_participants_by_owner(
         self, offset: int, limit: int, owner_id: int
     ) -> list:
-        nominations_events = await get_nominations_events_teams_participants_by_owner_db(
+        nominations_events = get_nominations_events_teams_participants_by_owner_db(
             self.__db, offset, limit, owner_id
         )
         return nominations_events
 
-    async def delete(self, nomination_event_db: type(NominationEvent)):
-        await delete_nomination_event_db(self.__db, nomination_event_db)
+    def delete(self, nomination_event_db: type(NominationEvent)):
+        delete_nomination_event_db(self.__db, nomination_event_db)
 
-    async def close_registration(self, nomination_event_db: type(NominationEvent)):
-        await close_registration_nomination_event_db(self.__db, nomination_event_db)
+    def close_registration(self, nomination_event_db: type(NominationEvent)):
+        close_registration_nomination_event_db(self.__db, nomination_event_db)
 
-    async def open_registration(self, nomination_event_db: type(NominationEvent)):
-        await open_registration_nomination_event_db(self.__db, nomination_event_db)
+    def open_registration(self, nomination_event_db: type(NominationEvent)):
+        open_registration_nomination_event_db(self.__db, nomination_event_db)
 
-    async def get_nomination_event_participant_emails(
+    def get_nomination_event_participant_emails(
         self, nomination_event_db: type(NominationEvent)
     ):
         return set(
             participant_db.email
-            for participant_db in await get_participants_of_nomination_event_db(
+            for participant_db in get_participants_of_nomination_event_db(
                 self.__db, nomination_event_db
             )
         )
 
-    async def teams_participants_by_nomination_event_id(
+    def teams_participants_by_nomination_event_id(
         self,
         related: bool,
         nomination_event_db: type(NominationEvent),
         user_id: int,
         team_id: int = None,
     ):
-        return await teams_participants_by_nomination_event_id_db(
+        return teams_participants_by_nomination_event_id_db(
             self.__db, related, nomination_event_db, user_id, team_id
         )
 
-    async def update_nomination_event_info(
+    def update_nomination_event_info(
         self,
         nomination_event_db: type(NominationEvent),
         nomination_event_update_data: NominationEventByIdUpdateSchema,
     ):
-        await update_nomination_event_db(
+        update_nomination_event_db(
             self.__db, nomination_event_db, nomination_event_update_data
         )
 
-    async def get_nomination_event_protocol(
+    def get_nomination_event_protocol(
         self,
         background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
         event_db: type(Event)
     ):
         protocol = Protocol(self.__db, nomination_db, event_db)
-        return await protocol.get_protocol(background_tasks)
+        return protocol.get_protocol(background_tasks)
 
-    async def get_nomination_event_excel_protocol(
+    def get_nomination_event_excel_protocol(
         self,
         background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
@@ -198,9 +197,9 @@ class NominationEventManager:
             event_db,
             nomination_event_criterias
         )
-        return await excel_manager.generate_excel(background_tasks)
+        return excel_manager.generate_excel(background_tasks)
 
-    async def teams_participants_excel_by_nomination_event_id(
+    def teams_participants_excel_by_nomination_event_id(
         self,
         background_tasks: BackgroundTasks,
         nomination_db: type(Nomination),
@@ -209,15 +208,15 @@ class NominationEventManager:
         judges
     ):
         excel_manager = ExcelParticipantsManager(team_participants_data, judges, nomination_db, event_db)
-        return await excel_manager.generate_excel(background_tasks)
+        return excel_manager.generate_excel(background_tasks)
 
-    async def delete_criteria_from_nomination(
+    def delete_criteria_from_nomination(
         self, criteria_id: int
     ):
-        criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
-        await delete_criteria_from_nomination_db(self.__db, criteria_db)
+        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria_id)
+        delete_criteria_from_nomination_db(self.__db, criteria_db)
 
-    async def update_criteria_in_nomination(
+    def update_criteria_in_nomination(
             self, nomination_event_db: NominationEvent, criteria_list: list[CriteriaCreateSchema]
     ):
         existing_criteria_ids = {criteria.id for criteria in nomination_event_db.criterias}
@@ -226,32 +225,33 @@ class NominationEventManager:
             criteria for criteria in nomination_event_db.criterias if criteria.id not in {c.id for c in criteria_list}
         ]
         for criteria in criteria_to_delete:
-            await delete_criteria_from_nomination_db(self.__db, criteria)
+            delete_criteria_from_nomination_db(self.__db, criteria)
 
         for criteria in criteria_list:
             if criteria.id and criteria.id in existing_criteria_ids:
-                await self.update_criteria(criteria)
+                self.update_criteria(criteria)
             elif criteria.id is None:
-                await self.add_criteria_to_existing_nomination(nomination_event_db, criteria)
+                self.add_criteria_to_existing_nomination(nomination_event_db, criteria)
 
-    async def update_criteria(self, criteria: CriteriaCreateSchema):
-        criteria_db = await self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria.id)
-        await update_criteria_in_db(self.__db, criteria_db, criteria)
+    def update_criteria(self, criteria: CriteriaCreateSchema):
+        criteria_db = self.__criteria_manager.get_by_id_or_raise_exception_if_not_found(criteria.id)
+        update_criteria_in_db(self.__db, criteria_db, criteria)
 
-    async def add_criteria_to_existing_nomination(
+    def add_criteria_to_existing_nomination(
             self, nomination_event_db: NominationEvent, criteria: CriteriaCreateSchema
     ):
         new_criteria = Criteria(**criteria.model_dump())
-        await add_criteria_to_existing_nomination_db(self.__db, nomination_event_db, new_criteria)
+        add_criteria_to_existing_nomination_db(self.__db, nomination_event_db, new_criteria)
 
-    async def edit_number_of_race_rounds(
+    def edit_number_of_race_rounds(
         self, nomination_event_db: NominationEvent, rounds_num: int
     ):
         self.raise_exception_if_nomination_event_time_race_round_amount_invalid(
             rounds_num
         )
 
-        await save_update_nomination_event_db(self.__db, nomination_event_db, rounds_num)
+        nomination_event_db.race_round_amount = rounds_num
+        save_update_nomination_event_db(self.__db, nomination_event_db)
 
     def get_adjusted_time_difference(self, stage_finished: datetime) -> timedelta:
         now = datetime.now(timezone.utc)
@@ -263,15 +263,15 @@ class NominationEventManager:
         time_difference = now - stage_finished
         return time_difference
 
-    async def get_by_nomination_id_event_id_or_raise_if_not_found(self, event_id: int, nomination_id: int):
-        nomination_event_db = await get_nomination_event_by_id_db(self.__db, event_id, nomination_id)
+    def get_by_nomination_id_event_id_or_raise_if_not_found(self, event_id: int, nomination_id: int):
+        nomination_event_db = get_nomination_event_by_id_db(self.__db, event_id, nomination_id)
         self.raise_exception_if_not_found(nomination_event_db)
         return nomination_event_db
 
-    async def raise_exception_if_participant_not_in_nomination_event(
+    def raise_exception_if_participant_not_in_nomination_event(
         self, participant_email: EmailStr, nomination_event_db: type(NominationEvent)
     ):
-        nomination_event_participant_emails = await (
+        nomination_event_participant_emails = (
             self.get_nomination_event_participant_emails(nomination_event_db)
         )
 
@@ -306,13 +306,13 @@ class NominationEventManager:
                 detail={"error": self.__tournament_not_started_error},
             )
 
-    async def raise_exception_if_participant_in_nomination_event(
+    def raise_exception_if_participant_in_nomination_event(
         self,
         team_db: Team,
         participant_db: type(Participant),
         nomination_event_db: type(NominationEvent),
     ):
-        nomination_event_participant_emails = await (
+        nomination_event_participant_emails = (
             get_participants_of_nomination_event_exclude_team_db(
                 self.__db, team_db, nomination_event_db
             )
@@ -385,10 +385,10 @@ class NominationEventManager:
                 detail={"error": self.__nomination_event_does_not_exist_error},
             )
 
-    async def raise_exception_if_no_participants(
+    def raise_exception_if_no_participants(
         self, nomination_event_db: type(NominationEvent)
     ):
-        has_paricipants = await check_if_nomination_has_participants_db(
+        has_paricipants = check_if_nomination_has_participants_db(
             self.__db, nomination_event_db.id
         )
 

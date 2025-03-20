@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.criteria.criteria import (
@@ -22,9 +22,9 @@ from db.schemas.nomination_event.criteria_nomination_event import (
 
 class CriteriaManager:
 
-    __db: AsyncSession
+    __db: Session
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: Session):
         self.__db = db
 
         self.__criterias_names_not_unique_error = "criterias names has duplicates"
@@ -51,21 +51,21 @@ class CriteriaManager:
                 detail={"error": self.__criterias_names_not_unique_error},
             )
 
-    async def get_nomination_event_criteria_results(
+    def get_nomination_event_criteria_results(
         self, nomination_event_db: CriteriaNominationEventSchema
     ):
-        return await get_nomination_event_criteria_results(self.__db, nomination_event_db)
+        return get_nomination_event_criteria_results(self.__db, nomination_event_db)
 
-    async def get_by_id_or_raise_exception_if_not_found(self, criteria_id: int):
-        criteria_db = await get_criteria_by_id_db(self.__db, criteria_id)
+    def get_by_id_or_raise_exception_if_not_found(self, criteria_id: int):
+        criteria_db = get_criteria_by_id_db(self.__db, criteria_id)
         self.raise_exception_if_criteria_not_found(criteria_db)
         return criteria_db
 
-    async def set_criteria_result(self, team_criteria_db: type(CriteriaTeam), judge_id: int, score: int, criteria_stage_finished: bool):
-        await set_criteria_result_db(self.__db, team_criteria_db, judge_id, score, criteria_stage_finished)
+    def set_criteria_result(self, team_criteria_db: type(CriteriaTeam), judge_id: int, score: int, criteria_stage_finished: bool):
+        set_criteria_result_db(self.__db, team_criteria_db, judge_id, score, criteria_stage_finished)
 
-    async def get_team_criteria(self, team_db: type(Team), criteria_db: type(Criteria)):
-        return await get_team_criteria_db(self.__db, team_db, criteria_db)
+    def get_team_criteria(self, team_db: type(Team), criteria_db: type(Criteria)):
+        return get_team_criteria_db(self.__db, team_db, criteria_db)
 
     def get_max_place(self, data):
         team_data = data["team_data"]
@@ -112,10 +112,10 @@ class CriteriaManager:
                 },
             )
 
-    async def raise_exception_if_not_all_criterias_set(
+    def raise_exception_if_not_all_criterias_set(
         self, nomination_event_db: type(NominationEvent)
     ):
-        all_criterias_set = await check_all_criterias_set_db(self.__db, nomination_event_db)
+        all_criterias_set = check_all_criterias_set_db(self.__db, nomination_event_db)
         if not all_criterias_set:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,

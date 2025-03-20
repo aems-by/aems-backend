@@ -26,20 +26,20 @@ class Team(Base):
     creator: Mapped["User"] = relationship("User", back_populates="created_teams")
 
     participants: Mapped[list["Participant"]] = relationship(
-        "Participant", back_populates="teams", secondary="team_participant", lazy="selectin"
+        "Participant", back_populates="teams", secondary="team_participant"
     )
 
     groups: Mapped[list["Group"]] = relationship(
-        "Group", back_populates="teams", secondary="group_team", lazy="selectin"
+        "Group", back_populates="teams", secondary="group_team"
     )
 
     brackets: Mapped[list["Bracket"]] = relationship(
-        "Bracket", back_populates="teams", secondary="bracket_team", lazy="selectin"
+        "Bracket", back_populates="teams", secondary="bracket_team"
     )
 
     race_rounds: Mapped[list["RaceRound"]] = relationship(
-        "RaceRound", back_populates="team", lazy="selectin"
+        "RaceRound", back_populates="team"
     )
     criterias: Mapped[list["Criteria"]] = relationship(
-        "Criteria", back_populates="teams", secondary="criteria_team", lazy="selectin"
+        "Criteria", back_populates="teams", secondary="criteria_team"
     )

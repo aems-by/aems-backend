@@ -36,6 +36,7 @@ class MailManager:
             )
         await asyncio.gather(*tasks)
 
+        
     async def send_general_msg(
             self,
             sender: dict,
@@ -53,6 +54,7 @@ class MailManager:
         except Exception as e:
             print(f"Error sending email to {receiver}: {str(e)}")
             return
+
 
     async def send_mail(
         self,

@@ -24,13 +24,12 @@ class Bracket(Base):
         "NominationEvent",
         back_populates="bracket",
         foreign_keys="[Bracket.nomination_event_id]",
-        lazy="selectin"
     )
 
     teams: Mapped[list["Team"]] = relationship(
-        "Team", back_populates="brackets", secondary="bracket_team", lazy="selectin"
+        "Team", back_populates="brackets", secondary="bracket_team"
     )
 
     matches: Mapped[list["BracketMatch"]] = relationship(
-        "Match", back_populates="bracket", cascade="all, delete", passive_deletes=True, lazy="selectin"
+        "Match", back_populates="bracket", cascade="all, delete", passive_deletes=True
     )

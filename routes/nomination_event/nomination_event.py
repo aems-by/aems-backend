@@ -1,12 +1,9 @@
 from typing import Annotated
-
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from db.schemas.criteria.criteria_create import CriteriaCreateSchema
 
-from fastapi import APIRouter, Depends, Query, BackgroundTasks
-from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.responses import Response
+from fastapi import APIRouter, Depends, Query, Body, BackgroundTasks
+from sqlalchemy.orm import Session
+from starlette.responses import Response, FileResponse
 
 from db.schemas.nomination_event.append_nomination_event_criteria import (
     AppendNominationEventCriteriaSchema,
@@ -40,10 +37,10 @@ async def get_nominations_event_participant_count(
     response: Response,
     event_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.get_nominations_event_participant_count(response, token, event_id)
+    return service.get_nominations_event_participant_count(response, token, event_id)
 
 
 @nomination_event.get(URLs.nominations_events_teams_participants.value)
@@ -52,11 +49,11 @@ async def get_nominations_events_teams_participants(
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
 
-    return await service.get_nominations_events_teams_participants(
+    return service.get_nominations_events_teams_participants(
         response, token, offset, limit
     )
 
@@ -70,10 +67,10 @@ async def get_teams_participants_by_nomination_event_id(
     team_id: Annotated[int, Query()] = None,
     kind: NominationEventType = NominationEventType.olympic,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.teams_participants_by_nomination_event_id(
+    return service.teams_participants_by_nomination_event_id(
         response, token, related, event_id, nomination_id, team_id, kind
     )
 
@@ -82,10 +79,10 @@ async def get_teams_participants_by_nomination_event_id(
 async def get_nomination_event_info_by_nomination_event_id(
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.get_nomination_event_info(event_id, nomination_id)
+    return service.get_nomination_event_info(event_id, nomination_id)
 
 
 @nomination_event.patch(URLs.nomination_event_info_by_nomination_event_id.value)
@@ -95,10 +92,10 @@ async def update_nomination_event_info_by_nomination_event_id(
     nomination_id: Annotated[int, Query()],
     nomination_event_update_data: NominationEventByIdUpdateSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.update_nomination_event_info(
+    return service.update_nomination_event_info(
         response, token, event_id, nomination_id, nomination_event_update_data
     )
 
@@ -110,10 +107,10 @@ async def update_criteria_in_nomination(
     event_id: Annotated[int, Query()],
     criteria: list[CriteriaCreateSchema],
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.update_criteria_in_nomination(
+    return service.update_criteria_in_nomination(
         response, token, nomination_id, event_id, criteria
     )
 
@@ -125,10 +122,10 @@ async def edit_number_of_race_rounds(
     event_id: Annotated[int, Query()],
     race_rounds_num: Annotated[int, Query()],
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.edit_number_of_race_rounds(
+    return service.edit_number_of_race_rounds(
         response, token, nomination_id, event_id, race_rounds_num
     )
 
@@ -138,10 +135,10 @@ async def append_nomination_for_event_time(
     response: Response,
     nomination_event_data: AppendNominationEventTimeSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.append_nomination_for_event(
+    return service.append_nomination_for_event(
         response, token, nomination_event_data, NominationEventType.time
     )
 
@@ -151,10 +148,10 @@ async def append_nomination_for_event_criteria(
     response: Response,
     nomination_event_data: AppendNominationEventCriteriaSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.append_nomination_for_event(
+    return service.append_nomination_for_event(
         response, token, nomination_event_data, NominationEventType.criteria
     )
 
@@ -164,10 +161,10 @@ async def append_nomination_for_event_group(
     response: Response,
     nomination_event_data: AppendNominationEventGroupSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.append_nomination_for_event(
+    return service.append_nomination_for_event(
         response, token, nomination_event_data, NominationEventType.group
     )
 
@@ -177,10 +174,10 @@ async def append_nomination_for_event_olympic(
     response: Response,
     nomination_event_data: AppendNominationEventOlympicSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.append_nomination_for_event(
+    return service.append_nomination_for_event(
         response, token, nomination_event_data, NominationEventType.olympic
     )
 
@@ -190,10 +187,10 @@ async def append_nomination_for_event_swiss(
     response: Response,
     nomination_event_data: AppendNominationEventSwissSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.append_nomination_for_event(
+    return service.append_nomination_for_event(
         response, token, nomination_event_data, NominationEventType.swiss
     )
 
@@ -203,10 +200,10 @@ async def delete_nomination_from_event(
     response: Response,
     nomination_event_data: NominationEventSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.delete_nomination_from_event(response, token, nomination_event_data)
+    return service.delete_nomination_from_event(response, token, nomination_event_data)
 
 
 @nomination_event.post(URLs.close_registration.value)
@@ -214,10 +211,10 @@ async def close_registration(
     response: Response,
     nomination_event_data: NominationEventSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.close_registration(response, token, nomination_event_data)
+    return service.close_registration(response, token, nomination_event_data)
 
 
 @nomination_event.post(URLs.open_registration.value)
@@ -225,10 +222,10 @@ async def open_registration(
     response: Response,
     nomination_event_data: NominationEventSchema,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.open_registration(response, token, nomination_event_data)
+    return service.open_registration(response, token, nomination_event_data)
 
 
 @nomination_event.get(URLs.get_nomination_event_protocol.value)
@@ -236,10 +233,10 @@ async def get_nomination_event_protocol(
     background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
-    db: AsyncSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     service = NominationEventService(db)
-    return await service.get_nomination_event_protocol(background_tasks, event_id, nomination_id)
+    return service.get_nomination_event_protocol(background_tasks, event_id, nomination_id)
 
 
 @nomination_event.get(URLs.get_teams_participants_excel_by_nomination_event_id.value)
@@ -250,10 +247,10 @@ async def get_teams_participants_excel_by_nomination_event_id(
     nomination_id: Annotated[int, Query()],
     kind: NominationEventType = NominationEventType.olympic,
     token: str = Depends(authorized_only),
-    db: AsyncSession = Depends(get_db)
+    db: Session = Depends(get_db)
 ):
     service = NominationEventService(db)
-    return await service.teams_participants_excel_by_nomination_event_id(
+    return service.teams_participants_excel_by_nomination_event_id(
         background_tasks, response, token, event_id, nomination_id, kind
     )
 
@@ -263,7 +260,7 @@ async def get_nomination_event_excel_protocol(
     background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
-    db: AsyncSession = Depends(get_db)
+    db: Session = Depends(get_db)
 ):
     service = NominationEventService(db)
-    return await service.get_nomination_event_excel_protocol(background_tasks, event_id, nomination_id)
+    return service.get_nomination_event_excel_protocol(background_tasks, event_id, nomination_id)
