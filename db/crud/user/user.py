@@ -127,7 +127,8 @@ async def get_user_by_id_db(db: AsyncSession, user_id: int) -> type(User) | None
 
     if user_db:
         await db.refresh(user_db)
-        return user_db
+    
+    return user_db
 
 
 async def edit_profile_db(

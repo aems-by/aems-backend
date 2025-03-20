@@ -32,6 +32,7 @@ async def get_nomination_event_teams_db(
 async def get_nomination_event_team_by_name_db(
     db: AsyncSession, nomination_event_db: type(NominationEvent), team_name: str
 ):
+    await db.refresh(nomination_event_db)
     team_participant_ids = [tp.id for tp in nomination_event_db.team_participants]
 
     team = await db.execute(
@@ -41,6 +42,7 @@ async def get_nomination_event_team_by_name_db(
             and_(TeamParticipant.id.in_(team_participant_ids), Team.name == team_name)
         )
     )
+
     return team.scalars().first()
 
 

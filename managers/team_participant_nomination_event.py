@@ -140,8 +140,7 @@ class TeamParticipantNominationEventManager:
     async def validate_received_schema(  # todo extract to validator, (review task)
         self,
         team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
-        nomination_event_db: NominationEvent,
-        user_db: User,
+        nomination_event_db: NominationEvent
     ):
         participant_ids = [
             tp.participant_id

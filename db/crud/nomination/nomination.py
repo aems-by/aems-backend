@@ -143,6 +143,8 @@ def get_nomination_by_id_and_user_id_db(
 async def get_nomination_by_id(db: AsyncSession, nomination_id: int) -> Nomination | None:
     result = select(Nomination).filter(Nomination.id == nomination_id)
     nomination_db = (await db.execute(result)).scalars().first()
+    if nomination_db:
+        await db.refresh(nomination_db)
     return nomination_db
 
   

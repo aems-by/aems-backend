@@ -244,6 +244,8 @@ async def get_nomination_event_db(
                 )
               )
     nomination_event_db = (await db.execute(result)).scalars().first()
+    if nomination_event_db:
+        await db.refresh(nomination_db)
 
     return nomination_event_db
 

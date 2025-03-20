@@ -399,6 +399,8 @@ async def __append_team_participant(
                 supervisor_second_name=tp.supervisor_second_name,
                 supervisor_third_name=tp.supervisor_third_name,
             )
+        else:
+            await db.refresh(team_participant_nomination_event_db)
 
         team_participant_nomination_event_db.educational_institution = (
             tp.educational_institution

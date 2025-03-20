@@ -332,6 +332,8 @@ async def get_event_by_name_db(db: AsyncSession, name: str) -> type(Event) | Non
 async def get_event_by_id_db(db: AsyncSession, event_id: int) -> type(Event) | None:
     result = select(Event).filter(cast("ColumnElement[bool]", Event.id == event_id))
     event_db = (await db.execute(result)).scalars().first()
+    if event_db:
+        await db.refresh(event_db)
     return event_db
 
 

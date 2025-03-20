@@ -41,7 +41,7 @@ async def start_time_stage_db(db: AsyncSession, nomination_event_db: type(Nomina
 async def finish_time_stage_db(db: AsyncSession, nomination_event_db: type(NominationEvent)):
     nomination_event_db.race_round_stage_finished = True
 
-    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
+    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc).replace(tzinfo=None)
 
     db.add(nomination_event_db)
     await db.commit()
