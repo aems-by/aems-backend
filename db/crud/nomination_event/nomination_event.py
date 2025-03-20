@@ -230,7 +230,6 @@ def get_nomination_event_db(
     event_db: type(Event),
     type_: NominationEventType,
 ) -> type(NominationEvent) | None:
-
     nomination_event_db = (
         db.query(NominationEvent)
         .filter(
