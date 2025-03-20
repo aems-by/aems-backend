@@ -84,11 +84,11 @@ async def send_certificates(
     )
 
 @system_notice.post(URLs.send_general_mail.value)
-def send_general_mail(message_text: str, backgound_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+async def send_general_mail(message_text: str, backgound_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
     return service.send_general_mail(message_text, backgound_tasks)
 
 @system_notice.post(URLs.send_nomination_event_registation.value)
-def send_nomination_event_registation(participant_id: int, event_id: int, nomination_id: int, db: Session = Depends(get_db)):
+async def send_nomination_event_registation(participant_id: int, event_id: int, nomination_id: int, db: Session = Depends(get_db)):
     service = SystemNoticeService(db)
-    return service.send_nomination_event_registration_mail(participant_id, event_id, nomination_id)
+    return await service.send_nomination_event_registration_mail(participant_id, event_id, nomination_id)

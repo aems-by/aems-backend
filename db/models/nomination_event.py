@@ -91,10 +91,6 @@ class NominationEvent(Base):
         "Nomination", back_populates="nomination_events", lazy="selectin"
     )
 
-    nomination: Mapped["Nomination"] = relationship(
-        "Nomination", back_populates="nomination_events", lazy="selectin"
-    )
-
     __table_args__ = (
         UniqueConstraint("event_id", "nomination_id", name="_event_id__nomination_id"),
     )

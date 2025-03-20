@@ -31,8 +31,4 @@ class Nomination(Base):
         "NominationEvent", back_populates="nomination", lazy="selectin"
     )
 
-    nomination_events: Mapped[list["NominationEvent"]] = relationship(
-        "NominationEvent", back_populates="nomination", lazy="selectin"
-    )
-
     __table_args__ = (UniqueConstraint("id", name="_id"),)
