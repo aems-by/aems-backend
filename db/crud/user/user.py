@@ -122,7 +122,6 @@ def get_user_by_id_db(db: Session, user_id: int) -> type(User) | None:
         db.query(User).filter(cast("ColumnElement[bool]", User.id == user_id)).first()
     )
     if user_db:
-
         return user_db
 
 
