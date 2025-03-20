@@ -132,7 +132,7 @@ def finish_play_off_stage_db(db: Session, nomination_event_db: type(NominationEv
     nomination_event_db.tournament_started = True
     nomination_event_db.play_off_stage_finished = True
 
-    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
+    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc).replace(tzinfo=None)
 
     db.add(nomination_event_db)
     db.commit()

@@ -40,7 +40,7 @@ def start_time_stage_db(db: Session, nomination_event_db: type(NominationEvent))
 def finish_time_stage_db(db: Session, nomination_event_db: type(NominationEvent)):
     nomination_event_db.race_round_stage_finished = True
 
-    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc)
+    nomination_event_db.stage_finished_datetime = datetime.now(timezone.utc).replace(tzinfo=None)
 
     db.add(nomination_event_db)
     db.commit()

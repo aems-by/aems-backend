@@ -37,6 +37,7 @@ def get_team_by_name_db(db: Session, team_name: str) -> type(Team) | None:
     return team_db
 
 
+
 def get_team_by_id_db(db: Session, team_id: int) -> type(Team) | None:
     team_db = (
         db.query(Team).filter(cast("ColumnElement[bool]", Team.id == team_id)).first()

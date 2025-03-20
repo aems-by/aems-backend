@@ -114,6 +114,7 @@ class TeamParticipantNominationEventService:
             decoded_token.user_id
         )
 
+
         self.__team_participant_nomination_event_manager.validate_received_schema(
             team_participant_nomination_event, nomination_event_db, user_db
         )
@@ -121,6 +122,7 @@ class TeamParticipantNominationEventService:
         self.__team_participant_nomination_event_manager.append(
             team_participant_nomination_event, nomination_event_db
         )
+
         return {"message": self.__team_participant_appended_message}
 
     def update_team_participant_nomination_event(
