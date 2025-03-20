@@ -22,7 +22,6 @@ class Criteria(Base):
         "Team",
         back_populates="criterias",
         secondary="criteria_team",
-        lazy="selectin"
     )
 
     nomination_event_id: int = Column(
@@ -32,7 +31,6 @@ class Criteria(Base):
         "NominationEvent",
         back_populates="criterias",
         foreign_keys="[Criteria.nomination_event_id]",
-        lazy="selectin"
     )
 
     __table_args__ = (

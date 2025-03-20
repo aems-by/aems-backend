@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.team_nomination_event.team_nomination_event import (
@@ -14,7 +14,7 @@ from db.schemas.team.team_get import TeamGetSchema
 
 
 class TeamNominationEventManager:
-    __db: AsyncSession
+    __db: Session
 
     def __init__(self, db):
         self.__db = db
@@ -22,17 +22,17 @@ class TeamNominationEventManager:
         self.__team_not_in_nomination_event_error = "team not in event nomination error"
         self.__user_is_not_owner_or_judge = "user is not participant owner or judge"
 
-    async def list_teams_of_nomination_event(
+    def list_teams_of_nomination_event(
         self, nomination_event_db: type(NominationEvent)
     ) -> list[TeamGetSchema]:
-        teams_db = await get_nomination_event_teams_db(self.__db, nomination_event_db)
+        teams_db = get_nomination_event_teams_db(self.__db, nomination_event_db)
         teams = [TeamGetSchema.from_orm(team_db) for team_db in teams_db]
         return teams
 
-    async def raise_exception_if_team_not_in_event_nomination(
+    def raise_exception_if_team_not_in_event_nomination(
         self, team_db: type(Team), nomination_event_db: type(NominationEvent)
     ):
-        teams_db = await get_nomination_event_teams_db(self.__db, nomination_event_db)
+        teams_db = get_nomination_event_teams_db(self.__db, nomination_event_db)
 
         if team_db not in teams_db:
             raise HTTPException(
@@ -40,12 +40,12 @@ class TeamNominationEventManager:
                 detail={"error": self.__team_not_in_nomination_event_error},
             )
 
-    async def delete_team_from_nomination_event(
+    def delete_team_from_nomination_event(
         self,
         nomination_event_db: type(NominationEvent),
         participants_db: list[type(Participant)]
     ):
-        await delete_team_from_nomination_event_db(
+        delete_team_from_nomination_event_db(
             self.__db,
             nomination_event_db,
             participants_db

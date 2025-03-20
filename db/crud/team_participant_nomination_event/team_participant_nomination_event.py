@@ -1,8 +1,10 @@
 from typing import cast, List
 
 from sqlalchemy import and_, delete, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement
+from db.crud.event.event import get_event_by_id_db
+from db.crud.nomination_event.nomination_event import get_nomination_event_db
 from db.models.equipment import Equipment
 from db.models.nomination import Nomination
 from db.models.nomination_event import NominationEvent
@@ -30,25 +32,22 @@ from db.schemas.team_participant_nomination_event.team_participant_nomination_ev
     TeamParticipantNominationEventGetSchema
 
 
-async def get_team_participant_nomination_event_db(
-        db: AsyncSession, nomination_event_db: NominationEvent
+def get_team_participant_nomination_event_db(
+        db: Session, nomination_event_db: NominationEvent
 ) -> List[TeamParticipantNominationEventGetSchema]:
     query = (
-        select(
+        db.query(
             TeamParticipantNominationEvent,
             Equipment.equipment.label("equipment_label"),
-            Software.software.label("software_label")
+            Software.software.label("software_label"),
         )
-        .outerjoin(TeamParticipantNominationEvent.equipments)
-        .outerjoin(TeamParticipantNominationEvent.softwares)
+        .join(TeamParticipantNominationEvent.equipments, isouter=True)
+        .join(TeamParticipantNominationEvent.softwares, isouter=True)
         .filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id)
     )
 
-    result = await db.execute(query)
-    rows = result.all()
-
     results = {}
-    for row in rows:
+    for row in query:
         event = row.TeamParticipantNominationEvent
 
         if event.id not in results:
@@ -73,47 +72,45 @@ async def get_team_participant_nomination_event_db(
     return list(results.values())
 
 
-async def get_team_participant_by_id_and_nomination_event_db(
-        db: AsyncSession,
-        nomination_event_db: NominationEvent,
-        participant_db: Participant
+def get_team_participant_by_id_and_nomination_event_db(
+    db: Session,
+    nomination_event_db: type(NominationEvent),
+    participant_db: type(Participant)
 ):
     participant_filter = (
         select(TeamParticipant.id)
         .filter(TeamParticipant.participant_id == participant_db.id)
     )
 
-    query = (
-        select(TeamParticipantNominationEvent)
+    return (
+        db.query(TeamParticipantNominationEvent)
         .filter(
             and_(
                 TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
                 TeamParticipantNominationEvent.team_participant_id.in_(participant_filter)
             )
         )
+        .first()
     )
 
-    result = await db.execute(query)
-    return result.scalars().first()
 
-
-async def get_participants_in_nomination_event(
-        db: AsyncSession,
-        nomination_event_db: NominationEvent
+def get_participants_in_nomination_event(
+    db: Session,
+    nomination_event_db: type(NominationEvent)
 ):
-    query = (
-        select(Participant.id, TeamParticipantNominationEvent.educational_institution)
-        .join(TeamParticipant, TeamParticipant.participant_id == Participant.id)
+    team_participants = (
+        db.query(Participant.id, TeamParticipantNominationEvent.educational_institution)
+        .join(
+            TeamParticipant,
+            TeamParticipant.participant_id == Participant.id
+        )
         .join(
             TeamParticipantNominationEvent,
             TeamParticipantNominationEvent.team_participant_id == TeamParticipant.id
         )
         .filter(TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id)
+        .all()
     )
-
-    result = await db.execute(query)
-    team_participants = result.all()
-
     return team_participants
 
 
@@ -159,69 +156,55 @@ def append_team_participant_nomination_event_db(
     db.commit()
 
 
-async def delete_team_participant_nomination_event_db(
-        db: AsyncSession,
-        nomination_event_db: NominationEvent,
-        participant_db: Participant,
+def delete_team_participant_nomination_event_db(
+    db: Session,
+    nomination_event_db: type(NominationEvent),
+    participant_db: type(Participant),
 ):
-    team_participant_id = next(
-        (
-            team_participant_db.id
-            for team_participant_db in nomination_event_db.team_participants
-            if team_participant_db.participant_id == participant_db.id
-        ),
-        None,
-    )
+    team_participant_id = [
+        team_participant_db.id
+        for team_participant_db in nomination_event_db.team_participants
+        if team_participant_db.participant_id == participant_db.id
+    ][0]
 
-    if not team_participant_id:
-        return
-
-    query = (
-        select(TeamParticipantNominationEvent)
+    team_participant_nomination_event_db = (
+        db.query(TeamParticipantNominationEvent)
         .filter(
             and_(
-                TeamParticipantNominationEvent.nomination_event_id == nomination_event_db.id,
-                TeamParticipantNominationEvent.team_participant_id == team_participant_id,
+                TeamParticipantNominationEvent.nomination_event_id
+                == nomination_event_db.id,
+                TeamParticipantNominationEvent.team_participant_id
+                == team_participant_id,
             )
         )
-    )
-    result = await db.execute(query)
-    team_participant_nomination_event_db = result.scalars().first()
-
-    if not team_participant_nomination_event_db:
-        return
-
-    await db.execute(
-        TeamParticipantNominationEventSoftware.__table__.delete().where(
-            TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
-            == team_participant_nomination_event_db.id
-        )
+        .first()
     )
 
-    await db.execute(
-        TeamParticipantNominationEventEquipment.__table__.delete().where(
-            TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
-            == team_participant_nomination_event_db.id
-        )
-    )
+    db.query(TeamParticipantNominationEventSoftware).filter(
+        TeamParticipantNominationEventSoftware.team_participant_nomination_event_id
+        == team_participant_nomination_event_db.id
+    ).delete()
 
-    await db.execute(
-        TeamParticipantNominationEvent.__table__.delete().where(
-            TeamParticipantNominationEvent.id == team_participant_nomination_event_db.id
-        )
-    )
+    db.query(TeamParticipantNominationEventEquipment).filter(
+        TeamParticipantNominationEventEquipment.team_participant_nomination_event_id
+        == team_participant_nomination_event_db.id
+    ).delete()
 
-    await db.commit()
+    db.query(TeamParticipantNominationEvent).filter(
+        TeamParticipantNominationEvent.id == team_participant_nomination_event_db.id
+    ).delete()
+
+    db.commit()
 
 
-async def update_team_participant_nomination_event_db(
-    db: AsyncSession,
+def update_team_participant_nomination_event_db(
+    db: Session,
     nomination_event_db: type(NominationEvent),
     team_participant_db: type(Participant),
     team_participant_nomination_event: UpdateTeamParticipantNominationEventSchema,
 ):
-    team_participant_nomination_event_db_results = await db.execute(
-        select(TeamParticipantNominationEvent)
+    team_participant_nomination_event_db = (
+        db.query(TeamParticipantNominationEvent)
         .filter(
             and_(
                 TeamParticipantNominationEvent.nomination_event_id
@@ -230,28 +213,20 @@ async def update_team_participant_nomination_event_db(
                 == team_participant_db.id,
             )
         )
-    )
-    team_participant_nomination_event_db = (
-        team_participant_nomination_event_db_results.scalars().first()
+        .first()
     )
 
     if team_participant_nomination_event.new_nomination_id is not None:
-        new_nomination_db_results = await db.execute(
-            select(Nomination).filter(
-                Nomination.id == team_participant_nomination_event.new_nomination_id
-            )
-        )
-        new_nomination_db = new_nomination_db_results.scalars().first()
+        new_nomination_db = db.query(Nomination).filter(
+            Nomination.id == team_participant_nomination_event.new_nomination_id
+        ).first()
 
-        new_nomination_event_db_results = await db.execute(
-            select(NominationEvent).filter(
-                and_(
-                    NominationEvent.event_id == nomination_event_db.event_id,
-                    NominationEvent.nomination_id == new_nomination_db.id,
-                )
+        new_nomination_event_db = db.query(NominationEvent).filter(
+            and_(
+                NominationEvent.event_id == nomination_event_db.event_id,
+                NominationEvent.nomination_id == new_nomination_db.id,
             )
-        )
-        new_nomination_event_db = new_nomination_event_db_results.scalars().first()
+        ).first()
 
         team_participant_nomination_event_db.nomination_event_id = new_nomination_event_db.id
 
@@ -283,8 +258,7 @@ async def update_team_participant_nomination_event_db(
     )
 
     db.add(team_participant_nomination_event_db)
-    await db.commit()
-    await db.refresh(team_participant_nomination_event_db)
+    db.commit()
 
 
 def refresh_db(
@@ -341,26 +315,27 @@ def refresh_db(
     )
 
 
-async def append_db(
-    db: AsyncSession,
+def append_db(
+    db: Session,
     nomination_event_db: NominationEvent,
     team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
 ):
-    await __append_team_participant(
+    __append_team_participant(
         db, nomination_event_db, team_participant_nomination_event
     )
 
 
-async def __append_team_participant(
-    db: AsyncSession,
+def __append_team_participant(
+    db: Session,
     nomination_event_db: NominationEvent,
     team_participant_nomination_event: TeamParticipantNominationEventAppendSchema,
 ):
     team_participants_db = []
 
     for tp in team_participant_nomination_event.team_participants:
-        team_participant_db_results = await db.execute(
-            select(TeamParticipant)
+
+        team_participant_db = (
+            db.query(TeamParticipant)
             .filter(
                 and_(
                     TeamParticipant.team_id
@@ -368,12 +343,12 @@ async def __append_team_participant(
                     TeamParticipant.participant_id == tp.participant_id,
                 )
             )
+            .first()
         )
-        team_participant_db = team_participant_db_results.scalars().first()
         team_participants_db.append(team_participant_db)
 
-        team_participant_nomination_event_db_results = await db.execute(
-            select(TeamParticipantNominationEvent)
+        team_participant_nomination_event_db = (
+            db.query(TeamParticipantNominationEvent)
             .filter(
                 and_(
                     TeamParticipantNominationEvent.team_participant_id
@@ -382,9 +357,7 @@ async def __append_team_participant(
                     == nomination_event_db.id,
                 )
             )
-        )
-        team_participant_nomination_event_db = (
-            team_participant_nomination_event_db_results.scalars().first()
+            .first()
         )
 
         if team_participant_nomination_event_db is None:
@@ -421,8 +394,7 @@ async def __append_team_participant(
             for software in tp.softwares:
                 software_db = Software(software=software.name)
                 db.add(software_db)
-                await db.commit()
-                await db.refresh(software_db)
+                db.commit()
                 team_participant_nomination_event_db.softwares.append(software_db)
 
         if tp.equipments is not None:
@@ -430,11 +402,9 @@ async def __append_team_participant(
             for equipment in tp.equipments:
                 equipment_db = Equipment(equipment=equipment.name)
                 db.add(equipment_db)
-                await db.commit()
-                await db.refresh(equipment_db)
-                await db.refresh(team_participant_nomination_event_db)
+                db.commit()
                 team_participant_nomination_event_db.equipments.append(equipment_db)
 
         db.add(team_participant_db)
         db.add(team_participant_nomination_event_db)
-    await db.commit()
+    db.commit()

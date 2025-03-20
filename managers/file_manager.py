@@ -1,6 +1,7 @@
-import asyncio
 import os
+import re
 from datetime import datetime
+from time import time
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from starlette import status
@@ -60,26 +61,21 @@ class FileManager:
             options = {
                 'page-size': 'A4',
                 'orientation': 'Landscape',
-                'enable-local-file-access': True,
+                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
             }
         elif num_columns <= 12:
             options = {
                 'page-size': 'A3',
                 'orientation': 'Landscape',
-                'enable-local-file-access': True,
+                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
             }
         else:
             options = {
                 'page-size': 'A2',
                 'orientation': 'Landscape',
-                'enable-local-file-access': True,
+                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
             }
 
-        self.__generate_pdf(file_path, html_data, options)
-
-        self.__protect_pdf(file_path)
-
-    def __generate_pdf(self, file_path: str, html_data: str, options: dict):
         pdfkit.from_string(
             html_data,
             options=options,
@@ -88,6 +84,8 @@ class FileManager:
                 wkhtmltopdf=settings.path_to_wkhtmltopdf
             ),
         )
+
+        self.__protect_pdf(file_path)
 
     def __protect_pdf(self, pdf_path):
         with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
@@ -103,14 +101,14 @@ class FileManager:
                 ),
             )
 
-    async def __save_file(self, file_path_name: str):
-        async with open(file_path_name, "wb") as buffer:
+    def __save_file(self, file_path_name: str):
+        with open(file_path_name, "wb") as buffer:
             buffer.write(self.__file_bytes)
 
-    async def delete_file(self, delete_path: str, background_tasks: BackgroundTasks):
+    def delete_file(self, delete_path: str, background_tasks: BackgroundTasks):
         background_tasks.add_task(self.__delete_file, delete_path)
 
-    async def __delete_file(self, file_path_name: str):
+    def __delete_file(self, file_path_name: str):
         try:
             os.remove(file_path_name)
         except FileNotFoundError:

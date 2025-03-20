@@ -1,7 +1,7 @@
 from typing import cast
-from sqlalchemy import ColumnElement, desc, or_, and_, select
+from sqlalchemy import ColumnElement, desc, or_, and_
 from pydantic import EmailStr
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from db.models.event import Event
 from db.models.match import Match
@@ -15,8 +15,8 @@ from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 
 
-async def create_participant_db(
-    db: AsyncSession,
+def create_participant_db(
+    db: Session,
     participant: ParticipantCreateSchema,
     photo_path: str,
     creator_id: int,
@@ -32,46 +32,48 @@ async def create_participant_db(
     participant_db.teams.append(team_db)
     db.add(participant_db)
     db.add(team_db)
-    await db.commit()
+    db.commit()
     return participant_db
 
 
-async def get_participant_by_email_db(
-    db: AsyncSession, email: EmailStr
+def get_participant_by_email_db(
+    db: Session, email: EmailStr
 ) -> type(Participant) | None:
-    participant_db = await db.execute (
-        select(Participant)
+    participant_db = (
+        db.query(Participant)
         .filter(cast("ColumnElement[bool]", Participant.email == email))
+        .first()
     )
-    return participant_db.scalars().first()
+    return participant_db
 
 
-async def get_participant_by_id_db(
-    db: AsyncSession, participant_id: int
+def get_participant_by_id_db(
+    db: Session, participant_id: int
 ) -> type(Participant) | None:
-    participant = await db.execute(
-        select(Participant)
+    participant = (
+        db.query(Participant)
         .filter(cast("ColumnElement[bool]", Participant.id == participant_id))
+        .first()
     )
-    return participant.scalars().first()
+    return participant
 
 
-async def get_participants_by_owner_db(
-    db: AsyncSession, offset: int, limit: int, owner_id: int
+def get_participants_by_owner_db(
+    db: Session, offset: int, limit: int, owner_id: int
 ) -> list[type(Participant)] | None:
-    participants_db = await (
-        db.execute(select(Participant)
+    participants_db = (
+        db.query(Participant)
         .order_by(desc(cast("ColumnElement[int]", Participant.id)))
         .filter(cast("ColumnElement[bool]", Participant.creator_id == owner_id))
         .offset(offset)
         .limit(limit)
-        )
+        .all()
     )
-    return participants_db.scalars().all()
+    return participants_db
 
 
-async def get_participant_by_name_db(
-    db: AsyncSession, name: str, offset: int, limit: int, user_id: int = None
+def get_participant_by_name_db(
+    db: Session, name: str, offset: int, limit: int, user_id: int = None
 ) -> list[type(Participant)] | None:
     name_filters = __create_name_filter(name)
 
@@ -81,18 +83,18 @@ async def get_participant_by_name_db(
             cast("ColumnElement[bool]", Participant.creator_id == user_id)
         )
 
-    participants_db = await db.execute( 
-        (select(Participant)
+    participants_db = (
+        db.query(Participant)
         .filter(*name_filters)
         .offset(offset)
         .limit(limit)
-        )
+        .all()
     )
-    return participants_db.scalars().all()
+    return participants_db
 
 
-async def get_participant_by_name_and_team_id_db(
-        db: AsyncSession, team_id: int, name: str | None, offset: int, limit: int, user_id: int = None
+def get_participant_by_name_and_team_id_db(
+        db: Session, team_id: int, name: str | None, offset: int, limit: int, user_id: int = None
 ) -> list[type(Participant)] | None:
     filters = [Participant.teams.any(id=team_id)]  # Фильтр по команде
 
@@ -103,19 +105,20 @@ async def get_participant_by_name_and_team_id_db(
     if user_id is not None:
         filters.append(cast("ColumnElement[bool]", Participant.creator_id == user_id))
 
-    participants_db = await db.execute(
-        select(Participant)
+    participants_db = (
+        db.query(Participant)
         .filter(*filters)
         .offset(offset)
         .limit(limit)
+        .all()
     )
 
-    return participants_db.scalars().all()
+    return participants_db
 
 
-async def get_participant_stats_db(db: AsyncSession, participant_id: int):
-    result = await db.execute(
-        select(
+def get_participant_stats_db(db: Session, participant_id: int):
+    participants_db = (
+        db.query(
             Participant,
             Nomination.name.label("nomination_name"),
             Event.name.label("event_name"),
@@ -127,8 +130,8 @@ async def get_participant_stats_db(db: AsyncSession, participant_id: int):
         .outerjoin(Nomination)
         .outerjoin(Event)
         .filter(Participant.id == participant_id)
+        .all()
     )
-    participants_db = result.all()
 
     response = {}
     if participants_db:
@@ -161,28 +164,28 @@ async def get_participant_stats_db(db: AsyncSession, participant_id: int):
     return response
 
 
-def hide_participant_db(db: AsyncSession, participant_db: type(Participant)):
+def hide_participant_db(db: Session, participant_db: type(Participant)):
     participant_db.hidden = True
     db.add(participant_db)
     db.commit()
 
 
-async def update_participant_db(
-    db: AsyncSession,
+def update_participant_db(
+    db: Session,
     participant_db: type(Participant),
     participant_data: ParticipantUpdateSchema,
     photo_path: str,
 ):
-    result = await db.execute(
-        select(Team)
+    team_db = (
+        db.query(Team)
         .filter(
             cast(
                 "ColumnElement[bool]",
                 Team.name == f"default_team_{participant_db.email}",
-                )
             )
+        )
+        .first()
     )
-    team_db = result.scalars().first()
     team_db.name = (
         f"default_team_{participant_data.email}"
         if participant_data.email is not None
@@ -200,7 +203,7 @@ async def update_participant_db(
 
     db.add(participant_db)
     db.add(team_db)
-    await db.commit()
+    db.commit()
 
 
 def __create_name_filter(name: str):
@@ -218,28 +221,27 @@ def __create_name_filter(name: str):
     
     return name_filters
 
-
-async def set_is_verified_db(
-        db: AsyncSession,
+def set_is_verified_db(
+        db: Session,
         participant_db: Participant
         ):
     participant_db.is_verified = True
-    await db.commit()
+    db.commit()
 
-
-async def get_is_verified(
-        db: AsyncSession,
+def get_is_verified(
+        db: Session,
         participant_id: int):
-    participant = await get_participant_by_id_db(db, participant_id)
+    participant = get_participant_by_id_db(db, participant_id)
     
+
     return participant.is_verified
 
-
-async def get_not_verified(
-        db: AsyncSession,
+def get_not_verified(
+        db: Session,
 ):
-    results = await db.execute(
-        select(Participant)
-        .filter(cast("ColumnElement[bool]", Participant.is_verified == False))
+    participants = (
+        db.query(Participant)
+        .filter(Participant.is_verified == False)
+        .all()
     )
-    return results.scalars().all()
+    return participants

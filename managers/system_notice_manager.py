@@ -13,10 +13,12 @@ from starlette import status
 from starlette.responses import Response
 
 from config import get_settings
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
+from managers.cypher_manager import CypherManager
 from managers.feedback_manager import FeedbackManager
 from managers.mail_manager import MailManager
+from managers.token import TokenManager
 from managers.user import UserManager
 from utils.local_file import LocalFile
 
@@ -25,7 +27,7 @@ settings = get_settings()
 
 class SystemNoticeManager:
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: Session):
         self.__db = db
 
         self.__judges_not_found = "judges not found"
@@ -34,7 +36,7 @@ class SystemNoticeManager:
     async def send_user_registration_notice(self, user_email: str):
         user_manager = UserManager(self.__db)
 
-        await user_manager.get_user_by_email_or_raise_if_not_found(user_email)
+        user_manager.get_user_by_email_or_raise_if_not_found(user_email)
         token = await self.__generate_token(user_email)
 
         await self.__send_token(user_email, token)
@@ -43,8 +45,8 @@ class SystemNoticeManager:
         token_manager = ResetTokenManager(self.__db)
         user_manager = UserManager(self.__db)
 
-        user_id = await token_manager.decode_expired_token(token)
-        user = await user_manager.get_user_by_id_or_raise_if_not_found(user_id)
+        user_id = token_manager.decode_expired_token(token)
+        user = user_manager.get_user_by_id_or_raise_if_not_found(user_id)
         new_token = await self.__generate_token(user.email)
 
         await self.__send_token(user.email, new_token)
@@ -63,7 +65,7 @@ class SystemNoticeManager:
         self, judges_ids: list[int], user_full_name: str, event_name: str, event_id: int, nomination_name: str
     ):
         user_manager = UserManager(self.__db)
-        judges = await user_manager.get_judges_by_ids(judges_ids)
+        judges = user_manager.get_judges_by_ids(judges_ids)
 
         if not judges:
             raise HTTPException(
@@ -116,8 +118,9 @@ class SystemNoticeManager:
         user_manager = UserManager(self.__db)
 
         body = feedback_manager.form_general_message(message_text)
-        receivers = await user_manager.get_user_emails()
-        
+
+        receivers = user_manager.get_user_emails()
+
         await mail_manager.send_general_msg(
             settings.mail_system_sender, receivers, feedback_manager.subject, body, background_tasks
         )
@@ -127,15 +130,15 @@ class SystemNoticeManager:
         participant_manager = ParticipantManager(self.__db)
         file_manager = FileManager()
         
-        certificates_info = await certificate_manager.get_all_certificates_from_event_nomination(event_db.name, nomination_db.name)
+        certificates_info = certificate_manager.get_all_certificates_from_event_nomination(event_db.name, nomination_db.name)
         for certificate in certificates_info:
-            participant_db = await participant_manager.get_by_id_or_raise_if_not_found(certificate.participant_id)
+            participant_db = participant_manager.get_by_id_or_raise_if_not_found(certificate.participant_id)
             if not participant_db.is_verified:
                 continue
 
             file_path = f"certificate_{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S.%f')}.pdf"
             background_tasks.add_task(self.__process_certificate_pdf, file_path, certificate, participant_db.email)
-            await file_manager.delete_file(file_path, background_tasks)
+            file_manager.delete_file(file_path, background_tasks)
         
         return {"message": self.__certificates_sent}
     
@@ -168,7 +171,7 @@ class SystemNoticeManager:
 
     async def __generate_token(self, user_email: str) -> str:
         token_manager = ResetTokenManager(self.__db)
-        return await token_manager.create_reset_token(user_email)
+        return token_manager.create_reset_token(user_email)
 
     async def __process_certificate_pdf(self, file_path: str, certificate: GetCertificateInfoSchema, participant_email: str):
         feedback_manager = FeedbackManager()

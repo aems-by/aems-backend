@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette import status
 
 from db.crud.race_round.race_round import (
@@ -13,18 +13,18 @@ from db.schemas.race_round.race_round_create import RaceRoundSetSchema
 
 class RaceRoundManager:
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: Session):
         self.__db = db
 
         self.__race_round_not_found_error = "race round not found"
 
-    async def get_race_rounds(self, nomination_event_db: type(NominationEvent)):
-        return await get_race_rounds_full_info_db(self.__db, nomination_event_db)
+    def get_race_rounds(self, nomination_event_db: type(NominationEvent)):
+        return get_race_rounds_full_info_db(self.__db, nomination_event_db)
 
-    async def set_race_round(
+    def set_race_round(
         self, race_round_db: type(RaceRound), race_round: RaceRoundSetSchema
     ):
-        await set_race_round_result_db(self.__db, race_round_db, race_round)
+        set_race_round_result_db(self.__db, race_round_db, race_round)
 
     def get_race_round_from_list_or_none(
         self, nomination_event_db: type(NominationEvent), race_round_id: int
