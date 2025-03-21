@@ -197,8 +197,8 @@ class UserManager:
                 detail={"error": self.__email_taken_error},
             )
         
-    async def check_email(self, email: str):
-        user_db = await get_user_by_email_db(self.__db, email)
+    def check_email(self, email: str):
+        user_db = get_user_by_email_db(self.__db, email)
         return user_db is not None
 
     def raise_exception_if_password_incorrect(self, correct: bool):

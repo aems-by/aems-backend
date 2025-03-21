@@ -156,7 +156,7 @@ async def check_email(
     db: Session = Depends(get_db),
 ):
     service = UsersService(db)
-    return await service.check_email(email)
+    return service.check_email(email)
 
     
 

@@ -48,8 +48,8 @@ class UsersService:
         self.__user_manager.create_user(user)
         return {"message": self.__user_created_message}
     
-    async def check_email(self, email: str):
-        return await self.__user_manager.check_email(email)
+    def check_email(self, email: str):
+        return self.__user_manager.check_email(email)
 
     def get_user_data(self, response: Response, token: str) -> UserGetSchema:
         decoded_token = self.__token_manager.decode_token(token, response)
