@@ -224,7 +224,7 @@ class ParticipantManager:
                 detail={"error": self.__participant_not_verified}
             )
 
-    async def check_email(self, email: str):
+    def check_email(self, email: str):
         participant_db = get_participant_by_email_db(self.__db, email)
         return True if participant_db else False
 

@@ -165,5 +165,5 @@ class ParticipantsService:
         self.__token_manager.decode_token(token, response)
         return self.__participant_manager.get_is_verified(participant_id)
     
-    async def check_email(self, email: str):
-        return await self.__participant_manager.check_email(email)
+    def check_email(self, email: str):
+        return self.__participant_manager.check_email(email)
