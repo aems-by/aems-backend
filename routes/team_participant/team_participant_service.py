@@ -43,7 +43,7 @@ class TeamParticipantService:
 
 
     def append_participant_to_team(
-        self, response: Response, token: str, participant_id: int, team_id: int
+        self, response: Response, token: str, participants_ids: int, team_id: int
     ) -> dict[str, str]:
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
@@ -52,21 +52,22 @@ class TeamParticipantService:
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__team_manager.raise_exception_if_team_default(team_db.name)
-        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
-            participant_id
-        )
 
-        self.check_ownership_for_not_admin(
-            decoded_token, participant_db, team_db, user_db
-        )
+        participants_dbs = set()
+        for participant_id in participants_ids:
+            try:
+                participant = self.__get_and_check_participant(participant_id, team_db, user_db)
+            except:
+                continue
+            
+            if participant is not None:
+                participants_dbs.add(participant)
 
-        self.__team_participant_manager.raise_exception_if_participant_already_in_team(
-            participant_db, team_db
-        )
-        self.__team_manager.raise_exception_if_team_default(team_db.name)
-        self.__team_participant_manager.append_participant_to_team(
-            participant_db, team_db
-        )
+        if participants_dbs:
+            self.__team_participant_manager.append_participants_to_team(
+                participants_dbs, team_db
+            )
+
         return {"message": self.__participant_appended_to_team_message}
     
     def check_ownership_for_not_admin(
@@ -139,8 +140,8 @@ class TeamParticipantService:
         self.__team_participant_manager.delete_team_participants(participants_db, team_db)
         return {"message": self.__participant_deleted_team}
 
-    async def __get_and_check_participant(self, participant_id: int, team_db: type(Team), user_db: type(User)):
-        participant_db = await self.__participant_manager.get_by_id_or_raise_if_not_found(
+    def __get_and_check_participant(self, participant_id: int, team_db: type(Team), user_db: type(User)):      
+        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
             participant_id
         )
 
@@ -153,4 +154,3 @@ class TeamParticipantService:
         self.__team_manager.raise_exception_if_team_default(team_db.name)
 
         return participant_db
-
