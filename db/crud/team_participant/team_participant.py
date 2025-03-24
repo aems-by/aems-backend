@@ -53,8 +53,8 @@ def append_participants_to_team_db(
 ):
     for participant_db in participants_dbs:
         participant_db.teams.append(team_db)
-        db.add(participant_db)
-
+    
+    db.add_all(participants_dbs)
     db.commit()
 
 
