@@ -35,7 +35,7 @@ class SystemNoticeService:
         self, participant_email: str, user_full_name: str
     ):
         verification_token_manager = VerificationTokenManager(self.__db)
-        token = await verification_token_manager.create_verification_token(participant_email)
+        token = verification_token_manager.create_verification_token(participant_email)
         
         await self.__system_notice_manager.send_participant_registration_notice(
             participant_email, user_full_name, token
@@ -78,10 +78,10 @@ class SystemNoticeService:
         event_manager = EventManager(self.__db)
         nomination_manager = NominationManager(self.__db)
 
-        decoded_token = await token_manager.decode_token(token, response)
-        event_db = await event_manager.get_by_id_or_raise_if_not_found(event_id)
-        await event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
-        nomination_db = await nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        decoded_token = token_manager.decode_token(token, response)
+        event_db = event_manager.get_by_id_or_raise_if_not_found(event_id)
+        event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        nomination_db = nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
 
         return await self.__system_notice_manager.send_certificates(
             event_db, nomination_db, background_tasks
@@ -95,8 +95,8 @@ class SystemNoticeService:
         nomination_manager = NominationManager(self.__db)
         event_manager = EventManager(self.__db)
         participant_manager = ParticipantManager(self.__db)
-        participant = await participant_manager.get_by_id_or_raise_if_not_found(participant_id)
-        nomination = await nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
-        event = await event_manager.get_by_id_or_raise_if_not_found(event_id)
+        participant = participant_manager.get_by_id_or_raise_if_not_found(participant_id)
+        nomination = nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
+        event = event_manager.get_by_id_or_raise_if_not_found(event_id)
 
         return await self.__system_notice_manager.send_nomination_event_registration_notice(participant.email, event.name, nomination.name)

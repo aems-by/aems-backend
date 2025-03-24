@@ -37,7 +37,7 @@ class SystemNoticeManager:
         user_manager = UserManager(self.__db)
 
         user_manager.get_user_by_email_or_raise_if_not_found(user_email)
-        token = await self.__generate_token(user_email)
+        token = self.__generate_token(user_email)
 
         await self.__send_token(user_email, token)
 
@@ -47,7 +47,7 @@ class SystemNoticeManager:
 
         user_id = token_manager.decode_expired_token(token)
         user = user_manager.get_user_by_id_or_raise_if_not_found(user_id)
-        new_token = await self.__generate_token(user.email)
+        new_token = self.__generate_token(user.email)
 
         await self.__send_token(user.email, new_token)
 
@@ -169,7 +169,7 @@ class SystemNoticeManager:
             settings.mail_system_sender, user_email, subject, body, file
         )
 
-    async def __generate_token(self, user_email: str) -> str:
+    def __generate_token(self, user_email: str) -> str:
         token_manager = ResetTokenManager(self.__db)
         return token_manager.create_reset_token(user_email)
 
