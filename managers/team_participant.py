@@ -44,10 +44,10 @@ class TeamParticipantManager:
     ):
         append_participant_to_team_db(self.__db, participant_db, team_db)
 
-    async def append_participants_to_team(
+    def append_participants_to_team(
         self, participants_dbs: set[type(Participant)], team_db: type(Team)
     ):
-        await append_participants_to_team_db(self.__db, participants_dbs, team_db)
+        append_participants_to_team_db(self.__db, participants_dbs, team_db)
 
 
     def get_participants_by_relation_to_nomination_event_team(
