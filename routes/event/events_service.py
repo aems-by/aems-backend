@@ -115,7 +115,7 @@ class EventsService:
         )
         return events_nominations
 
-    def create(
+    async def create(
         self,
         response: Response,
         token: str,
@@ -127,7 +127,7 @@ class EventsService:
         event = self.__event_manager.parse_create_schema(event_data)
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
-        event_id = self.__event_manager.create(
+        event_id = await self.__event_manager.create(
             event, logo, rules, background_tasks, decoded_token.user_id
         )
         self.__organizer_manager.process_organizers(event.organizers, event_id)

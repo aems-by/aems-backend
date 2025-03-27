@@ -132,7 +132,7 @@ class EventManager:
             self.__db, user_id, published, event_name_chars, levels, offset, limit
         )
 
-    def create(
+    async def create(
         self,
         event: EventCreateSchema,
         logo: UploadFile,
@@ -148,7 +148,7 @@ class EventManager:
             )
 
         logo_file_manager = FileManager()
-        logo_file_manager.get_file_info(logo)
+        await logo_file_manager.get_file_info(logo)
         logo_file_manager.validate_file_extension(
             logo.filename, FileExtensions.IMG.value
         )
@@ -158,7 +158,7 @@ class EventManager:
         )
 
         rules_file_manager = FileManager()
-        rules_file_manager.get_file_info(rules)
+        await rules_file_manager.get_file_info(rules)
         rules_file_manager.validate_file_extension(
             rules.filename, FileExtensions.DOC.value
         )
