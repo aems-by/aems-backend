@@ -158,7 +158,7 @@ async def create_event(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = EventsService(db)
-    return service.create(
+    return await service.create(
         response, token, background_tasks, event_data, logo, rules
     )
 
