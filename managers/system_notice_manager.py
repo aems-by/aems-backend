@@ -129,16 +129,18 @@ class SystemNoticeManager:
         certificate_manager = CertificateManager(self.__db)
         participant_manager = ParticipantManager(self.__db)
         file_manager = FileManager()
-        
+
         certificates_info = certificate_manager.get_all_certificates_from_event_nomination(event_db.name, nomination_db.name)
+        mails = set()
         for certificate in certificates_info:
             participant_db = participant_manager.get_by_id_or_raise_if_not_found(certificate.participant_id)
-            if not participant_db.is_verified:
+            if not participant_db.is_verified or (participant_db.email in mails):
                 continue
 
             file_path = f"certificate_{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S.%f')}.pdf"
             background_tasks.add_task(self.__process_certificate_pdf, file_path, certificate, participant_db.email)
             file_manager.delete_file(file_path, background_tasks)
+            mails.add(participant_db.email)
         
         return {"message": self.__certificates_sent}
     

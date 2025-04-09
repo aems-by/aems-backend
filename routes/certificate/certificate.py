@@ -72,7 +72,8 @@ async def create_certificate(
 @certificate.post(URLs.create_certificate_for_each_participant.value)
 async def create_certificate_for_each_participant(
     nomination_event: NominationEventSchema,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     service = CertificateService(db)
-    return service.create_certificate_for_each_participant(nomination_event)
+    return await service.create_certificate_for_each_participant(nomination_event, background_tasks)
