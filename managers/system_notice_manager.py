@@ -129,7 +129,7 @@ class SystemNoticeManager:
         certificate_manager = CertificateManager(self.__db)
         participant_manager = ParticipantManager(self.__db)
         file_manager = FileManager()
-        
+
         certificates_info = certificate_manager.get_all_certificates_from_event_nomination(event_db.name, nomination_db.name)
         usedEmails = set()
         for certificate in certificates_info:
@@ -141,7 +141,7 @@ class SystemNoticeManager:
             background_tasks.add_task(self.__process_certificate_pdf, file_path, certificate, participant_db.email)
             file_manager.delete_file(file_path, background_tasks)
             usedEmails.add(participant_db.email)
-
+  
         return {"message": self.__certificates_sent}
     
     async def send_nomination_event_registration_notice(

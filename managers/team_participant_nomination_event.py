@@ -83,6 +83,7 @@ class TeamParticipantNominationEventManager:
         tpne_db = get_participants_in_nomination_event(
             self.__db, nomination_event_db
         )
+        self.raise_exception_if_team_participant_not_in_nomination_event(tpne_db)
         return tpne_db
 
     def append_team_participant_nomination_event(
