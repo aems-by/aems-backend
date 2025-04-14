@@ -28,7 +28,7 @@ class FeedbackManager:
 
     def __init__(self):
         self.__env = Environment(loader=FileSystemLoader(settings.template_loader))
-        self.__certificate_template = r"static\images\certificate_template.png"
+        self.__certificate_template = "static/images/certificate_template.png"
         self.subject: str = ""
 
 
@@ -347,9 +347,9 @@ class FeedbackManager:
 
         width = 1920
         height = 1080
-        pdfmetrics.registerFont(TTFont('Montserrat', r'static\fonts\Montserrat-Regular.ttf'))
-        pdfmetrics.registerFont(TTFont('Montserrat-SemiBold', r'static\fonts\Montserrat-SemiBold.ttf'))
-        pdfmetrics.registerFont(TTFont('Montserrat-Medium', r'static\fonts\Montserrat-Medium.ttf'))
+        pdfmetrics.registerFont(TTFont('Montserrat', 'static/fonts/Montserrat-Regular.ttf'))
+        pdfmetrics.registerFont(TTFont('Montserrat-SemiBold', 'static/fonts/Montserrat-SemiBold.ttf'))
+        pdfmetrics.registerFont(TTFont('Montserrat-Medium', 'static/fonts/Montserrat-Medium.ttf'))
 
         c = canvas.Canvas(output_path, pagesize=(width, height))
 
