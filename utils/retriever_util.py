@@ -93,7 +93,7 @@ class Retriever:
                 nomination_event.nomination_id
             )
         )
-        nomination_event_db = self.__nomination_event_manager.get(
+        nomination_event_db = self.__nomination_event_manager.get_nomination_event_or_raise_if_not_found(
             nomination_db, event_db, nomination_event.type
         )
 
