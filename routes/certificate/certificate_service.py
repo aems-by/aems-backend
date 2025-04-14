@@ -92,7 +92,6 @@ class CertificateService():
         )       
 
         mail_amanager = SystemNoticeManager(self.__db)
-        print("        mail_amanager = SystemNoticeManager(self.__db)")
         await mail_amanager.send_certificates(event_db, nomination_db, background_tasks)
 
         return result 
