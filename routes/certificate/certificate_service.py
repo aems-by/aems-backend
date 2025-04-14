@@ -3,8 +3,10 @@ from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from managers.certificate_manager import CertificateManager
 
 from fastapi import BackgroundTasks
+from managers.nomination_event import NominationEventManager
 
 from managers.participant import ParticipantManager
+from managers.system_notice_manager import SystemNoticeManager
 from managers.team_participant_nomination_event import TeamParticipantNominationEventManager
 from utils.retriever_util import Retriever
 
@@ -71,16 +73,25 @@ class CertificateService():
             event_db, nomination_db, participant_db, nomination_participant_db,
         )
     
-    def create_certificate_for_each_participant(
+    async def create_certificate_for_each_participant(
         self,
         nomination_event: NominationEventSchema,
+        background_tasks: BackgroundTasks
     ):
         retriever = Retriever(self.__db)
         tpne_manager = TeamParticipantNominationEventManager(self.__db)
+        nomination_event_manager = NominationEventManager(self.__db)
 
         event_db, nomination_db, nomination_event_db = retriever.get_event_nomination_nomination_event(nomination_event)
+        nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
+
         nomination_participant_db = tpne_manager.get_team_participants_with_participants_in_nomination_event(nomination_event_db)
 
-        return self.__certificate_manager.create_certificate_for_each_participant(
+        result = self.__certificate_manager.create_certificate_for_each_participant(
             event_db, nomination_db, nomination_participant_db
-        )        
+        )       
+
+        mail_amanager = SystemNoticeManager(self.__db)
+        await mail_amanager.send_certificates(event_db, nomination_db, background_tasks)
+
+        return result 
