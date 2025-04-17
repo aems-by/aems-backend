@@ -388,10 +388,11 @@ class FeedbackManager:
     def __add_dynamic_elements(self, c: Canvas, height: int, certificate_info: type(GetCertificateInfoSchema)):
         # id + дата
         try:
-            locale.setlocale(locale.LC_ALL, 'ru_RU.utf8')
+            locale.setlocale(locale.LC_ALL, 'ru_RU.UTF8')
         except locale.Error:
             locale.setlocale(locale.LC_ALL, 'C')
-            
+        
+        print(locale.getlocale())
         current_date = datetime.datetime.now()
         formatted_date = current_date.strftime('%B, %Y')
 

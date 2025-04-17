@@ -65,7 +65,7 @@ class CertificateManager():
         participant_manager = ParticipantManager(self.__db)
         participant_db = participant_manager.get_by_id_or_raise_if_not_found(certificate_db.participant_id)
         participant_name = " ".join(
-            filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
+            filter(None, [participant_db.second_name, participant_db.first_name, participant_db.third_name])
         ).strip()
 
         return certificate_mapper.to_get_info_schema(certificate_db, participant_name, participant_db.id)
@@ -86,7 +86,7 @@ class CertificateManager():
         for certifiacte in certificates_db:
             participant_db = participant_manager.get_by_id_or_raise_if_not_found(certifiacte.participant_id)
             participant_name = " ".join(
-                filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
+                filter(None, [participant_db.second_name, participant_db.first_name, participant_db.third_name])
             ).strip()
 
             certifiacte_schemas.append(
@@ -154,7 +154,7 @@ class CertificateManager():
 
     def __to_get_info_list(self, participant_db: type(Participant), certificates: type(Certificate)):
         participant_name = " ".join(
-            filter(None, [participant_db.first_name, participant_db.second_name, participant_db.third_name])
+            filter(None, [participant_db.second_name, participant_db.first_name, participant_db.third_name])
         ).strip()
 
         certificates_schema = [certificate_mapper.to_get_info_schema(certificate_db, participant_name, participant_db.id) for certificate_db in certificates]
