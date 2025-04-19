@@ -9,6 +9,10 @@ RUN apt-get update && \
 
 RUN apt-get update && apt-get install -y python3-tk
 
+RUN apt-get update && apt-get install -y locales \
+    && echo "ru_RU.UTF-8 UTF-8" >> /etc/locale.gen \
+    && locale-gen
+
 # environment
 ENV APP_SECRET_KEY=
 
