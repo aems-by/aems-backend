@@ -19,6 +19,7 @@ from reportlab.pdfbase import pdfmetrics
 from PIL import Image
 from tkinter import Canvas
 from textwrap import wrap
+from babel.dates import format_date
 
 settings = get_settings()
 
@@ -392,9 +393,15 @@ class FeedbackManager:
         except locale.Error:
             locale.setlocale(locale.LC_ALL, 'C')
         
-        print(locale.getlocale())
-        current_date = datetime.datetime.now()
-        formatted_date = current_date.strftime('%B, %Y')
+        month = ''
+        startMonth = format_date(certificate_info.event_start_date, format="LLLL", locale='ru')
+        month = startMonth[0].upper() + startMonth[1:]
+
+        if certificate_info.event_end_date:
+            endMonth = format_date(certificate_info.event_end_date, format="LLLL", locale='ru')
+            month += f' - {endMonth[0].upper() + endMonth[1:]}'
+
+        formatted_date = month + format_date(certificate_info.event_start_date, ', yyyy', locale='ru') #current_date.strftime('%B, %Y')
 
         c.setFont('Montserrat', 40)
         c.drawCentredString(387 + 1165 / 2, height - 237 - 89 / 2 - 40 / 2, f"№{certificate_info.id}")
