@@ -134,7 +134,8 @@ class FeedbackManager:
         self.subject = f"Оповещение от {settings.domain_url}"
         absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
-            'path_to_logo': absolute_logo_path,
+            "domain_url": settings.domain_url,
+            "path_to_logo": absolute_logo_path,
             "message_text": message_text,
         }
         
