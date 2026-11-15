@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты команд</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+         th {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+        }
+        td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+            word-wrap: break-word;
+        }
+        .participant {
+            text-align: left;
+        }
+        h2, h3 {
+            text-align: center;
+        }
+        .header {
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header img {
+            display: inline-block;
+            vertical-align: middle;
+            max-height: 65px;
+            margin-right: 10px;
+        }
+        .header-text {
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header-text div {
+            margin-bottom: 5px; /* Отступ между строками */
+        }
+        .date {
+            text-align: right;
+            font-weight: bold;
+        }
+        .signature {
+            margin-top: 20px; /* Отступ от таблицы */
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img class="header-image" src="{{ path_to_logo }}" alt="Логотип">
+        <div class="header-text">
+            <div>Автоматизированная система</div>
+            <div>управления мероприятиями</div>
+            <div>(aems.by)</div>
+        </div>
+    </div>
+    <div class="event-details">
+        <h2>Итоговый протокол «{{ event }}»</h2>
+        <h3>в компетенции «{{ nomination }}»</h3>
+        <p class="date">{{ date }}</p>
+    </div>
+    <table>
+        <thead>
+            {% if nomination_event_type == 'criteria' %}
+            <tr>
+                <th rowspan="2">Место</th>
+                <th rowspan="2">Команда</th>
+                <th rowspan="2">Участники</th>
+                <th colspan="{{ headers|length }}">Критерии оценки</th>
+                <th rowspan="2">Итоговый результат</th>
+            </tr>
+            <tr>
+                {% for column in headers %}
+                <th>{{ column }}</th>
+                {% endfor %}
+            </tr>
+            {% endif %}
+            {% if nomination_event_type != 'criteria' %}
+            <tr>
+                <th>Место</th>
+                <th>Команда</th>
+                <th>Участники</th>
+                {% for column in headers %}
+                <th>{{ column }}</th>
+                {% endfor %}
+                <th>Итоговый результат</th>
+            </tr>
+            {% endif %}
+        </thead>
+
+        <tbody>
+

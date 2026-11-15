@@ -1,0 +1,56 @@
+from enum import Enum
+from functools import lru_cache
+from typing import Dict
+
+import rsa
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    app_secret_key: str
+    jwt_token_secret: str
+    jwt_algorithm: str
+    jwt_token_expiration_time_days: int
+    reset_token_expiration_time_days: int
+    verification_token_expiration_time_days: int = 30
+    db: str
+    db_name: str
+    db_user: str
+    db_password: str
+    db_host: str
+    mail_host: str
+    mail_port: str
+    mail_user_sender: Dict[str, str]
+    mail_system_sender: Dict[str, str]
+    path_to_guide: str
+    registration_template: str
+    participant_registration_template: str
+    judge_registration_template: str
+    user_feedback_template: str
+    protocol_template: str
+    password_changed_notice_template: str
+    template_loader: str
+    nomination_event_registration_template: str
+    path_to_wkhtmltopdf: str
+    path_to_logo: str
+    domain_url: str
+    events_url: str
+    first_login_with_token_url: str
+    reset_password_notice_template: str
+    general_msg_template: str
+    telegram_bot_token: str
+    telegram_bot_username: str
+    debug: str = "True"
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
+@lru_cache
+def get_private_key():
+    with open("private.pem", "rb") as f:
+        private_key = rsa.PrivateKey.load_pkcs1(f.read())
+    return private_key
+
+
+@lru_cache
+def get_settings():
+    return Settings()

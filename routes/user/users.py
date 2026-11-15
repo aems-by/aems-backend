@@ -1,0 +1,167 @@
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from sqlalchemy.orm import Session
+from starlette.responses import Response
+
+from db.schemas.user.edit_profile import EditProfileSchema
+from db.schemas.user.edit_user import EditUserSchema
+from db.schemas.user.register import UserRegisterSchema
+from db.schemas.user.user_create import UserCreateSchema
+from db.schemas.user.user_get import UserGetSchema
+from dependencies.dependencies import get_db, authorized_only
+from routes.user.users_service import UsersService
+from urls import URLs
+
+users = APIRouter(prefix=URLs.user_prefix.value, tags=URLs.user_tags.value)
+
+
+@users.get(URLs.profile.value)
+async def get_my_profile(
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> UserGetSchema:
+    service = UsersService(db)
+    return service.get_user_data(response, token)
+
+
+@users.get(URLs.users.value)
+async def list_users(
+    response: Response,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    is_approved: bool = Query(default=True),
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.list(response, token, offset, limit, is_approved)
+
+
+@users.get(URLs.get_judges.value)
+async def list_judges(
+    response: Response,
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.get_judges(response, token, offset, limit)
+
+
+@users.get(URLs.get_users_by_name.value)
+async def get_users_by_name(
+    response: Response,
+    name: Annotated[str, Query()],
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.get_users_by_name(response, token, name, offset, limit)
+
+
+@users.get(URLs.get_judges_full_names_by_name_part.value)
+async def get_judges_full_names_by_name_part(
+    response: Response,
+    name: Annotated[str, Query()],
+    offset: Annotated[int, Query(gte=0)] = 0,
+    limit: Annotated[int, Query(lt=50, gt=0)] = 49,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db)
+    ):
+    service = UsersService(db)
+    return service.get_judges_full_names_by_name_part(response, token, name, offset, limit)
+
+
+@users.patch(URLs.profile.value)
+async def edit_profile(
+    response: Response,
+    user_data: EditProfileSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.edit_profile(response, token, user_data)
+
+
+@users.get(URLs.user_data.value)
+async def get_user_by_id(
+    response: Response,
+    user_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> UserGetSchema:
+    service = UsersService(db)
+    return service.get_user_by_id(response, token, user_id)
+
+
+@users.patch(URLs.user_data.value)
+async def edit_user_by_id(
+    response: Response,
+    user_id: Annotated[int, Query()],
+    user_data: EditUserSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.edit_user_data(response, token, user_data, user_id)
+
+
+@users.post(URLs.create_user.value)
+async def create_user(
+    response: Response,
+    user: UserCreateSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.create_user(response, user, token)
+
+
+@users.post(URLs.register.value)
+async def register(
+    background_tasks: BackgroundTasks,
+    user: UserRegisterSchema,
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.register(user, background_tasks)
+
+
+@users.post(URLs.check_email.value)
+async def check_email(
+    email: str,
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.check_email(email)
+
+    
+
+@users.patch(URLs.user_approve.value)
+async def approve_user_by_id(
+    response: Response,
+    background_tasks: BackgroundTasks,
+    user_id: Annotated[int, Query()],
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.approve_user_by_id(response, token, user_id, background_tasks)
+
+
+@users.delete(URLs.delete_user_not_approved.value)
+async def delete_user_not_approved(
+    response: Response,
+    user_id: int,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = UsersService(db)
+    return service.delete_user_not_approved(
+        response, token, user_id
+    )

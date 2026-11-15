@@ -1,0 +1,27 @@
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+        .content {
+            background-color: #ffffff;
+            margin: 20px;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            font-size: 16px;
+        }
+        .footer { text-align: center; margin-top: 20px; font-size: 14px; color: #666666; }
+    </style>
+</head>
+<body>
+    <div class="content">
+        <p style="font-size: 20px; font-weight: bold;">Здравствуйте, {{ user_email }}!</p>
+        <p>Ваши данные проверены и <b>учётная запись подтверждена</b> администратором портала.</p>
+        <p>Теперь вам доступны все разделы платформы.</p>
+        <p>Войти в свой аккаунт: <a href="{{ login_url }}">{{ login_url }}</a></p>
+        <p>С уважением,<br>Автоматизированная система управления мероприятиями (aems.by),<br><a href="{{ domain_url }}">{{ domain_url }}</a></p>
+    </div>
+    <div class="footer">&copy; Автоматизированная система управления мероприятиями (aems.by)</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+example.env
+*.pem
+*.log
+.git
+.github
+venv
+__pycache__
+generated_code/code
+uvicorn.log

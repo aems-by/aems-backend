@@ -1,0 +1,242 @@
+import asyncio
+import logging
+import os
+import json
+from contextlib import asynccontextmanager
+import time
+import traceback
+from starlette.concurrency import iterate_in_threadpool
+from fastapi import HTTPException
+from fastapi import Response as fastapiResponse
+from starlette import status
+from starlette.staticfiles import StaticFiles
+from starlette.responses import FileResponse, StreamingResponse
+
+from alembic import command
+from alembic.config import Config
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+from telegram_bot.bot import send_message_to_telegram, send_file_to_telegram
+
+from generated_code.generate_helper import generate_request
+
+from config import get_settings
+from db import database
+from routes.annotation.annotation import annotation
+from routes.auth.auth import auth
+from routes.criteria.criteria import criteria
+from routes.equipment.equipment import equipment
+from routes.event.events import events
+from routes.match.match import match
+from routes.nomination.nomination import nominations
+from routes.nomination_event.nomination_event import nomination_event
+from routes.nomination_event_judge.nomination_event_judge import nomination_event_judge
+from routes.participant.participants import participants
+from routes.race_round.race_round import race_rounds
+from routes.software.software import software
+from routes.team.teams import teams
+from routes.team_nomination_event.team_nomination_event import team_nomination_event
+from routes.team_participant.team_participant import team_participant
+from routes.team_participant_nomination_event.team_participant_nomination_event import (
+    team_participant_nomination_event,
+)
+from routes.tournaments.tournaments import tournaments
+from routes.user.users import users
+from routes.feedback.feedback import feedback
+from routes.appeal.appeal import appeal
+from routes.system_notice.system_notice import system_notice
+from routes.organizer.organizer import organizers
+from routes.certificate.certificate import certificate
+
+
+from db.models.annotations import Annotation
+from db.models.bracket import Bracket
+from db.models.bracket_team import BracketTeam
+from db.models.criteria import Criteria
+from db.models.criteria_team import CriteriaTeam
+from db.models.equipment import Equipment
+from db.models.certifiacte import Certificate
+from db.models.organizer import Organizer
+from db.models.event import Event
+from db.models.group import Group
+from db.models.group_team import GroupTeam
+from db.models.match import Match
+from db.models.nomination import Nomination
+from db.models.nomination_event import NominationEvent
+from db.models.certificate_organizers import CertificateOrganizer
+from db.models.event_organizer import EventOrganizer
+from db.models.nominatuin_event_judge import NominationEventJudge
+from db.models.participant import Participant
+from db.models.race_round import RaceRound
+from db.models.software import Software
+from db.models.team import Team
+from db.models.team_participant import TeamParticipant
+from db.models.team_participant_nomination_event import TeamParticipantNominationEvent
+from db.models.team_participant_nomination_event_equipment import (
+    TeamParticipantNominationEventEquipment,
+)
+from db.models.team_participant_nomination_event_software import (
+    TeamParticipantNominationEventSoftware,
+)
+from db.models.token import Token
+from db.models.user import User
+from db.models.requests import Request
+from db.models.responses import Response
+from db.database import SessionLocal
+
+from db.models.reset_token import ResetToken
+from db.models.email_verification_code import EmailVerificationCode
+from db.models.appeal import Appeal, AppealMessage
+
+settings = get_settings()
+
+app = FastAPI()
+
+
+database.Base.metadata.create_all(bind=database.engine)
+
+origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://localhost:3000",
+    "https://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:9000",
+    "https://b-cloud.xyz",
+    "http://b-cloud.xyz",
+    "https://www.b-cloud.xyz",
+    "https://e.catalyst.b-cloud.xyz",
+    "http://e.catalyst.b-cloud.xyz",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/")
+async def main():
+    return {"message": "hello world"}
+
+
+@app.middleware("http")
+async def logging_middleware(request: Request, call_next):
+    if "no_logging" in request.headers or settings.debug == "True":
+        response = await call_next(request)
+        return response
+    with SessionLocal() as db:
+        # Не пишем в лог учётные данные: куки/заголовки авторизации маскируются,
+        # иначе JWT всех пользователей оседают в таблицах requests/responses
+        # и в сгенерированных replay-скриптах (generated_code/).
+        sensitive_headers = {b"cookie", b"authorization", b"set-cookie"}
+        masked_headers = [
+            (key, b"***" if key.lower() in sensitive_headers else value)
+            for key, value in request.headers.raw
+        ]
+        request_log: Request = Request(
+            timestamp=str(time.time()),
+            url=str(request.url),
+            method=request.method,
+            headers=str(masked_headers),
+            query_params=str(request.query_params),
+            path_params=str(request.path_params),
+            body=str(await request.body()),
+        )
+        db.add(request_log)
+        db.commit()
+
+        traceback_: str = ""
+        exception_message = ""
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            traceback_: str = "".join(
+                traceback.format_exception(type(exc), exc, exc.__traceback__)
+            )
+            exception_message = exc
+        finally:
+            response_body = ""
+            status_code = ""
+            try:
+                if not isinstance(response, StreamingResponse):
+                    response_body = [chunk async for chunk in response.body_iterator]
+                    response.body_iterator = iterate_in_threadpool(iter(response_body))
+                    response_body = response_body[0].decode()
+                    status_code = str(response.status_code)
+
+            except Exception as e:
+                response_body = "no body (INTERNAL SERVER ERROR)"
+                status_code = "500"
+            response_log: Response = Response(
+                timestamp=str(time.time()),
+                status=status_code,
+                body=response_body,
+                traceback=traceback_,
+            )
+            db.add(response_log)
+            db.commit()
+
+            request_log.response = response_log
+            request_log.response_id = response_log.id
+
+
+            request_log.filename = generate_request(request_log, exception_message)
+            db.add(request_log)
+            db.commit()
+
+            if status_code == "500":
+                title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
+                request_id = f"request_id :: {str(request_log.id)}\n"
+                url = f"url :: {str(request_log.url)}\n"
+                method = f"method :: {str(request_log.method)}\n"
+                filename = f"filename :: {str(request_log.filename)}\n"
+
+                with open(request_log.filename, "rb") as file:
+                    await send_file_to_telegram(file, f"{title}{request_id}{url}{method}")
+
+                return fastapiResponse(content=json.dumps({"message": "error is logged"}))
+
+            return response
+
+
+app.include_router(auth)
+app.include_router(events)
+app.include_router(nominations)
+app.include_router(participants)
+app.include_router(teams)
+app.include_router(team_nomination_event)
+app.include_router(team_participant)
+app.include_router(team_participant_nomination_event)
+app.include_router(users)
+app.include_router(nomination_event_judge)
+app.include_router(tournaments)
+app.include_router(nomination_event)
+app.include_router(match)
+app.include_router(race_rounds)
+app.include_router(annotation)
+app.include_router(criteria)
+app.include_router(software)
+app.include_router(equipment)
+app.include_router(feedback)
+app.include_router(appeal)
+app.include_router(system_notice)
+app.include_router(organizers)
+app.include_router(certificate)
+
+app.mount(
+    "/static/images", StaticFiles(directory="static/images"), name="static/images"
+)
+app.mount("/static/files", StaticFiles(directory="static/files"), name="static/files")
+
+
+if __name__ == "__main__":
+    # uvicorn.run(app, host="127.0.0.1", port=8000)
+    asyncio.run(send_message_to_telegram("server has been launched"))
+    os.system("alembic upgrade head")
+    os.system("uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /backend")

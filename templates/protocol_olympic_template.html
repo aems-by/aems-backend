@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты команд</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+         th {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+        }
+        td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+            word-wrap: break-word;
+        }
+        .participant {
+            text-align: left;
+        }
+        h2, h3 {
+            text-align: center;
+        }
+        .header {
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header img {
+            display: inline-block;
+            vertical-align: middle;
+            max-height: 65px;
+            margin-right: 10px;
+        }
+        .header-text {
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .header-text div {
+            margin-bottom: 5px;
+        }
+        .date {
+            text-align: right;
+            font-weight: bold;
+        }
+        .signature {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .new-page {
+            page-break-before: always;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img class="header-image" src="{{ path_to_logo }}" alt="Логотип">
+        <div class="header-text">
+            <div>Автоматизированная система</div>
+            <div>управления мероприятиями</div>
+            <div>(aems.by)</div>
+        </div>
+    </div>
+    <div class="event-details">
+        <h2>Итоговый протокол «{{ event }}»</h2>
+        <h3>В компетенции «{{ nomination }}»</h3>
+        <h3>Групповой этап</h3>
+        <h3>Список команд</h3>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Команда</th>
+                <th>Участники</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for team in teams_groups %}
+            <tr>
+                <td>{{ team.name }}</td>
+                <td class="participant">{{ team.participants }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="new-page"></div>
+    <h3>Матчи</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Команда 1</th>
+                <th>Команда 2</th>
+                <th colspan="2">Счет</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for match in groups_matches %}
+                <tr>
+                    <td>{{ match.team1_name }}</td>
+                    <td>{{ match.team2_name }}</td>
+                    <td>{{ match.team1_score }}</td>
+                    <td>{{ match.team2_score }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="signature">
+        <span>Судья   ________________ / _______________________________</span>
+    </div>
+
+    {% if teams_bracket %}
+    <div class="new-page"></div>
+
+    <div class="header">
+        <img class="header-image" src="{{ path_to_logo }}" alt="Логотип">
+        <div class="header-text">
+            <div>Автоматизированная система</div>
+            <div>управления мероприятиями</div>
+            <div>(aems.by)</div>
+        </div>
+    </div>
+    <div class="event-details">
+        <h2>Итоговый протокол «{{ event }}»</h2>
+        <h3>В компетенции «{{ nomination }}»</h3>
+        <h3>Плей-офф</h3>
+        <h3>Список команд</h3>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Место</th>
+                <th>Команда</th>
+                <th>Участники</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for team in teams_bracket %}
+            <tr>
+                <td>{{ team.place }}</td>
+                <td>{{ team.name }}</td>
+                <td class="participant">{{ team.participants }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="new-page"></div>
+    <h3>Матчи</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Команда 1</th>
+                <th>Команда 2</th>
+                <th colspan="2">Счет</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for match in bracket_matches %}
+                <tr>
+                    <td>{{ match.team1_name }}</td>
+                    <td>{{ match.team2_name }}</td>
+                    <td>{{ match.team1_score }}</td>
+                    <td>{{ match.team2_score }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="signature">
+        <span>Судья   ________________ / _______________________________</span>
+    </div>
+    <div class="new-page"></div>
+    <h3>Турнирная сетка</h3>
+    <img src="data:image/png;base64,{{ img_stream_tournament_graph }}" alt="Tournament Graph" style="width: 65%; max-width: 65%;">
+    {% endif %}
