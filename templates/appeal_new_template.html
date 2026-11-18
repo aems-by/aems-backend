@@ -1,39 +1,45 @@
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
-        .content {
-            background-color: #ffffff;
-            margin: 20px;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            font-size: 16px;
-        }
-        .label { font-weight: bold; color: #333333; }
-        .message {
-            background-color: #f6f8fa;
-            border-left: 4px solid #3679FF;
-            padding: 12px;
-            margin-top: 8px;
-            white-space: pre-wrap;
-        }
-        .footer { text-align: center; margin-top: 20px; font-size: 14px; color: #666666; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
 </head>
 <body>
-    <div class="content">
-        <p style="font-size: 20px; font-weight: bold;">Новое обращение №{{ appeal_id }}</p>
-        <p><span class="label">Кому:</span> {{ recipient_label }}{% if event_name %} (мероприятие «{{ event_name }}»){% endif %}</p>
-        <p><span class="label">Тема:</span> {{ topic }}</p>
-        <p><span class="label">Отправитель:</span> {{ full_name }}</p>
-        <p><span class="label">Телефон:</span> {{ phone or "не указан" }}</p>
-        <p><span class="label">Email:</span> {{ email }}</p>
-        <p class="label">Текст обращения:</p>
-        <div class="message">{{ text }}</div>
-        <p>Ответить можно в разделе «Обращения» на платформе: <a href="{{ appeals_url }}">{{ appeals_url }}</a></p>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Новое обращение №" ~ appeal_id) }}
+        <div class="email-body">
+            <table class="key-value">
+                <tr>
+                    <td class="label">Кому</td>
+                    <td><b>{{ recipient_label }}</b>{% if event_name %} (мероприятие «{{ event_name }}»){% endif %}</td>
+                </tr>
+                <tr>
+                    <td class="label">Тема</td>
+                    <td>{{ topic }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Отправитель</td>
+                    <td>{{ full_name }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Телефон</td>
+                    <td>{{ phone or "не указан" }}</td>
+                </tr>
+                <tr>
+                    <td class="label">E-mail</td>
+                    <td><a class="email-link" href="mailto:{{ email }}">{{ email }}</a></td>
+                </tr>
+            </table>
+            <p class="email-text">Текст обращения:</p>
+            <div class="message-box">{{ text }}</div>
+            <p class="email-text">Ответить можно в разделе «Обращения» на платформе:</p>
+            {{ button(appeals_url, "Открыть обращения") }}
+        </div>
+        {{ footer(domain_url) }}
     </div>
-    <div class="footer">&copy; Автоматизированная система управления мероприятиями (aems.by)</div>
+</div>
 </body>
 </html>

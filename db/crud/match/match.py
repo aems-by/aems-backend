@@ -359,6 +359,13 @@ def set_bracket_match_result_db(
     db: Session, judge_db: type(User), match_db: type(Match), winner_team_db: type(Team), team1_score: int, team2_score: int
 ):
     if match_db.winner == winner_team_db:
+        # победитель не изменился — обновляем только счёт и судью,
+        # продвижение по сетке уже выполнено при первом судействе
+        match_db.team1_score = team1_score
+        match_db.team2_score = team2_score
+        match_db.last_result_creator = judge_db
+        db.add(match_db)
+        db.commit()
         return
 
     bracket_id = match_db.bracket_id
@@ -458,10 +465,10 @@ def is_prev_match_was_judged_db(
 
     if len(prev_matches) == 0:
         return True
-    if prev_matches[0].last_result_creator is None and prev_matches[0].winner is None:
-        return False
-    if prev_matches[1].last_result_creator is None and prev_matches[0].winner is None:
-        return False
+    # все предыдущие матчи (обычно два полуфинала) должны быть судействены
+    for prev_match in prev_matches:
+        if prev_match.last_result_creator is None and prev_match.winner is None:
+            return False
     return True
 
 
@@ -474,10 +481,13 @@ def set_zero_score_db(db: Session, matches_db: list[type(Match)]):
 
         next_match = match_db.next_bracket_match
 
-        if next_match.team1_id is None:
-            next_match.team1_id = match_db.winner_id
-        else:
-            next_match.team2_id = match_db.winner_id
+        # матчи-проходы (bye) в первом круге могут не иметь пары в следующем круге
+        if next_match is not None:
+            if next_match.team1_id is None:
+                next_match.team1_id = match_db.winner_id
+            else:
+                next_match.team2_id = match_db.winner_id
+            db.add(next_match)
 
         db.add(match_db)
 

@@ -1,7 +1,26 @@
-<html>
-	<body>
-		Здравствуйте, {{participant_email}}!<br>
-		Вас добавили в мероприятие {{event}} в компетенции «{{nomination}}».
-		Успешного прохождения соревнований!
-	</body>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Добавление участника") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте, {{ participant_email }}!</p>
+            <p class="email-text">
+                Вас добавили в мероприятие <b>«{{ event }}»</b>
+                в компетенции <b>«{{ nomination }}»</b>.
+            </p>
+            <div class="email-hint">Успешного прохождения соревнований!</div>
+            {{ button(domain_url, "Перейти на портал") }}
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
 </html>

@@ -1,35 +1,26 @@
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
-        .content {
-            background-color: #ffffff;
-            margin: 20px;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            font-size: 16px;
-        }
-        .label { font-weight: bold; color: #333333; }
-        .message {
-            background-color: #f6f8fa;
-            border-left: 4px solid #3679FF;
-            padding: 12px;
-            margin-top: 8px;
-            white-space: pre-wrap;
-        }
-        .footer { text-align: center; margin-top: 20px; font-size: 14px; color: #666666; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
 </head>
 <body>
-    <div class="content">
-        <p style="font-size: 20px; font-weight: bold;">{% if closed %}Обращение №{{ appeal_id }} закрыто{% else %}Ответ на обращение №{{ appeal_id }}{% endif %}</p>
-        <p><span class="label">Тема:</span> {{ topic }}</p>
-        <p class="label">Текст ответа:</p>
-        <div class="message">{{ answer }}</div>
-        <p>С уважением,<br>Автоматизированная система управления мероприятиями (aems.by),<br><a href="{{ domain_url }}">{{ domain_url }}</a></p>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Ответ на обращение" if not closed else "Обращение закрыто") }}
+        <div class="email-body">
+            <p class="email-greeting">
+                {% if closed %}Обращение №{{ appeal_id }} закрыто{% else %}Ответ на обращение №{{ appeal_id }}{% endif %}
+            </p>
+            <p class="email-text"><b>Тема:</b> {{ topic }}</p>
+            <p class="email-text">Текст ответа:</p>
+            <div class="message-box">{{ answer }}</div>
+            {{ button(domain_url, "Перейти на портал") }}
+        </div>
+        {{ footer(domain_url) }}
     </div>
-    <div class="footer">&copy; Автоматизированная система управления мероприятиями (aems.by)</div>
+</div>
 </body>
 </html>

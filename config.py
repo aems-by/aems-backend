@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     telegram_bot_token: str
     telegram_bot_username: str
     debug: str = "True"
+    # Дополнительные разрешённые IP/сети для входа (через запятую)
+    allowed_ip_cidrs: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

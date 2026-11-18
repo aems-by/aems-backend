@@ -1,7 +1,33 @@
-<html>
-    <body>
-        <b>Отправитель</b>: {{surname}} {{name}}, {{user_email}}<br><br>
-        <b>Сообщение</b>:<br>
-        {{message}}
-    </body>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Обратная связь") }}
+        <div class="email-body">
+            <p class="email-greeting">Новое сообщение с портала</p>
+            <table class="key-value">
+                <tr>
+                    <td class="label">Отправитель</td>
+                    <td><b>{{ surname }} {{ name }}</b></td>
+                </tr>
+                <tr>
+                    <td class="label">E-mail</td>
+                    <td><a class="email-link" href="mailto:{{ user_email }}">{{ user_email }}</a></td>
+                </tr>
+            </table>
+            <p class="email-text">Сообщение:</p>
+            <div class="message-box">{{ message }}</div>
+            {{ button(domain_url, "Открыть портал") }}
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
 </html>

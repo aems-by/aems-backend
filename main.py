@@ -107,6 +107,9 @@ origins = [
     "https://b-cloud.xyz",
     "http://b-cloud.xyz",
     "https://www.b-cloud.xyz",
+    "https://aems.by",
+    "http://aems.by",
+    "https://www.aems.by",
     "https://e.catalyst.b-cloud.xyz",
     "http://e.catalyst.b-cloud.xyz",
 ]

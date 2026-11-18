@@ -1,86 +1,26 @@
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
-        }
-        .header {
-        display: flex;
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: flex-start; 
-        gap: 20px; 
-        padding: 10px 20px; 
-    }
-
-    .header-image {
-        max-height: 120px; 
-        width: auto;
-    }
-
-    .header-text {
-        font-size: 12px;
-        font-weight: bold;
-        color: #333;
-        line-height: 1.2; 
-        text-align: left;
-        white-space: nowrap; 
-        overflow: hidden; 
-    }
-
-    .header-text div {
-        display: block; 
-    }
-
-    .header-text span {
-        font-size: 16px;
-        font-weight: bold;
-        color: #008cff;
-        margin-right: 5px;
-    }
-        .body-content {
-            padding: 20px;
-            background-color: #ffffff;
-            margin: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            font-size: 16px;
-        }
-        .footer {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 14px;
-            color: #666666;
-        }
-    </style>
+    {% include "_email_styles.html" %}
 </head>
 <body>
-    <div class="header">
-        <img class="header-image" src="{{path_to_logo}}" alt="Логотип">
-        <div class="header-text">
-            <div><span>Р</span>еспубликанская</div>
-            <div><span>Е</span>диная</div>
-            <div><span>С</span>истема</div>
-            <div><span>У</span>даленной</div>
-            <div><span>Р</span>егистрации</div>
-            <div><span>С</span>оревнований</div>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Оповещение") }}
+        <div class="email-body">
+            <p class="email-greeting">Уважаемый пользователь!</p>
+            <div class="message-box">{{ message_text }}</div>
+            <p class="email-text">
+                С уважением,<br>
+                Автоматизированная система управления мероприятиями
+            </p>
+            {{ button(domain_url, "Перейти на портал") }}
         </div>
+        {{ footer(domain_url) }}
     </div>
-
-    <div class="body-content">
-        <p style="font-size: 20px; font-weight: bold;">Уважаемый пользователь!</p>
-        <p style="font-size: 16px;">{{message_text}}</p>
-        <p style="font-size: 18px;font-weight: bold;">С уважением,<br>
-        Автоматизированная система управления мероприятиями (aems.by)</p>
-    </div>
-
-    <div class="footer">
-        &copy; Автоматизированная система управления мероприятиями (aems.by)
-    </div>
+</div>
 </body>
 </html>

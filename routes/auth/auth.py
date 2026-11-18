@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.params import Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
@@ -12,6 +12,8 @@ from urls import URLs
 
 
 auth = APIRouter(prefix=URLs.auth_prefix.value, tags=URLs.auth_tags.value)
+
+# Ограничение входа по IP-адресу (restrict_login_ip) отключено
 
 
 @auth.get(URLs.authenticate.value)
@@ -26,7 +28,9 @@ async def authenticate(
 
 @auth.post(URLs.login.value)
 async def login(
-    response: Response, user: UserLoginSchema, db: Session = Depends(get_db)
+    response: Response,
+    user: UserLoginSchema,
+    db: Session = Depends(get_db),
 ):
     service = AuthService(db)
     return service.login(response, user)
@@ -34,12 +38,13 @@ async def login(
 
 @auth.post(URLs.verify_email_code.value)
 async def verify_email_code(
+    response: Response,
     email: Annotated[str, Query()],
     code: Annotated[str, Query()],
     db: Session = Depends(get_db),
-) -> dict[str, str]:
+) -> dict[str, str | bool]:
     service = AuthService(db)
-    return service.verify_email_code(email, code)
+    return service.verify_email_code(response, email, code)
 
 
 @auth.post(URLs.resend_verification_code.value)
@@ -64,7 +69,9 @@ async def logout(
 
 @auth.get(URLs.first_login.value)
 async def login_by_token(
-    response: Response, token: str, db: Session = Depends(get_db)
+    response: Response,
+    token: str,
+    db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = AuthService(db)
     return service.login_by_token(response, token)

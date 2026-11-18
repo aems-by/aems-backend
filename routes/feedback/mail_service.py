@@ -19,14 +19,14 @@ async def send_mail(
     msg.attach(MIMEText(body, "html", "utf-8"))
 
     if file:
-        __attach_file(file, msg)
+        await __attach_file(file, msg)
 
     with smtplib.SMTP_SSL(settings.mail_host, settings.mail_port) as server:
         server.login(sender["login"], sender["password"])
         server.sendmail(msg["From"], msg["To"], msg.as_string())
 
 
-def __attach_file(file: str, msg: MIMEMultipart):
+async def __attach_file(file: UploadFile, msg: MIMEMultipart):
     file.file.seek(0)
     file_bytes = await file.read()
     mime_type = file.content_type

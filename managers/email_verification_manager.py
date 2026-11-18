@@ -77,8 +77,11 @@ class EmailVerificationManager:
 
         # код сработал — одноразовость: удаляем и подтверждаем почту
         delete_email_verification_code_by_user_id_db(self.__db, user_db.id)
+        # Система одобрения администратором отключена: подтверждение почты
+        # открывает полный доступ (в том числе для ранее созданных
+        # «неодобренных» учётных записей).
         self.__db.query(User).filter(User.id == user_db.id).update(
-            {"email_verified": True}
+            {"email_verified": True, "is_approved": True}
         )
         self.__db.commit()
 

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from pydantic import EmailStr
-from sqlalchemy import Column, Integer, String, Boolean
+from sqlalchemy import Column, DateTime, Integer, String, Boolean
 from sqlalchemy.orm import Mapped, relationship
 
 from db.database import Base
@@ -32,9 +32,15 @@ class User(Base):
     educational_institution: str | None = Column(String, nullable=True)
     role: str = Column(String, nullable=False)
 
-    is_approved: bool = Column(Boolean, default=False, nullable=False)
-    # Пользователь подтвердил почту одноразовым кодом (до одобрения администратором)
+    is_approved: bool = Column(Boolean, default=True, nullable=False)
+    # Пользователь подтвердил почту одноразовым кодом
     email_verified: bool = Column(Boolean, default=False, nullable=False)
+
+    # Юридические согласия (законодательство РБ): обработка персональных
+    # данных и пользовательское соглашение — фиксируются при регистрации.
+    personal_data_consent: bool = Column(Boolean, default=False, nullable=False)
+    user_agreement_accepted: bool = Column(Boolean, default=False, nullable=False)
+    consent_given_at = Column(DateTime, nullable=True)
 
     condemned_matches: Mapped[list["Match"]] = relationship(
         "Match", back_populates="last_result_creator"

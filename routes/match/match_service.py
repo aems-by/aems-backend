@@ -282,6 +282,11 @@ class MatchService:
         valid_pairs = self.__find_valid_pairing(team_ids, standings, swiss_group, current_round, matches_per_round,
                                                 used_teams)
 
+        # не удалось подобрать пары (жёсткие ограничения сетки) —
+        # не роняем запрос с 500, раунд останется незаполненным
+        if not valid_pairs:
+            return
+
         expected_pairs = (len(swiss_group.teams) - has_bye) // 2
         if len(next_round_matches) < expected_pairs + (1 if has_bye else 0):
             return

@@ -1,8 +1,29 @@
-<html>
-	<body>
-		Здравствуйте, {{judge_email}}!<br>
-		{{user_full_name}} добавил(а) Вас в судейский состав мероприятия {{event_name}} в компетенции «{{nomination_name}}». Просмотреть настройки и начать судить мероприятие можно по ссылке:
-		{{event_url}}<br>
-		Успешного проведения соревнований!
-	</body>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Вы добавлены организатором") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте, {{ judge_email }}!</p>
+            <p class="email-text">
+                <b>{{ user_full_name }}</b> добавил(а) вас в судейский состав мероприятия
+                <b>«{{ event_name }}»</b> в компетенции <b>«{{ nomination_name }}»</b>.
+            </p>
+            <p class="email-text">
+                Просмотреть настройки и начать судить мероприятие можно по ссылке:
+            </p>
+            {{ button(event_url, "Открыть мероприятие") }}
+            <div class="email-hint">Успешного проведения соревнований!</div>
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
 </html>

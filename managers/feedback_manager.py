@@ -72,6 +72,7 @@ class FeedbackManager:
             "name": name,
             "user_email": user_email,
             "message": message,
+            "domain_url": self.domain_url,
         }
 
         return self.__render_template(settings.user_feedback_template, context)
@@ -85,6 +86,7 @@ class FeedbackManager:
         context = {
             "user_email": user_email,
             "first_login_url": self._first_login_url(account_link),
+            "domain_url": self.domain_url,
         }
 
         return self.__render_template(settings.registration_template, context)
@@ -148,7 +150,8 @@ class FeedbackManager:
         context = {
             "participant_email": participant_email,
             "event": event,
-            "nomination": nomination
+            "nomination": nomination,
+            "domain_url": self.domain_url,
         }
 
         return self.__render_template(
@@ -236,6 +239,7 @@ class FeedbackManager:
             "email": email,
             "text": text,
             "appeals_url": _join_url(self.domain_url, "appeals/manage"),
+            "domain_url": self.domain_url,
         }
         return self.__render_template("appeal_new_template.html", context)
 

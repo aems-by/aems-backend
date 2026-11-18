@@ -146,6 +146,7 @@ def get_participant_stats_db(db: Session, participant_id: int):
                 "region": participant.region,
                 "birth_date": participant.birth_date,
                 "is_verified": participant.is_verified,
+                "photo_path": participant.photo_path,
             }
         }
 

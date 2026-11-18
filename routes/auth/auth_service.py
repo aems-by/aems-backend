@@ -43,10 +43,9 @@ class AuthService:
         )
         self.__user_manager.check_user_password(user_db, user_login.password)
 
-        # До подтверждения почты одноразовым кодом вход закрыт.
-        # После подтверждения вход разрешён: до одобрения администратором
-        # открыт только личный кабинет (флаг is_approved уходит клиенту).
-        if not user_db.is_approved and not user_db.email_verified:
+        # Система одобрения администратором отключена: доступ открывается
+        # сразу после подтверждения почты одноразовым кодом.
+        if not user_db.email_verified:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__email_not_verified_error},
@@ -60,13 +59,31 @@ class AuthService:
             "email_verified": user_db.email_verified,
         }
 
-    def verify_email_code(self, email: str, code: str) -> dict[str, str]:
-        """Подтверждение почты одноразовым кодом (после регистрации)."""
+    def verify_email_code(self, response: Response, email: str, code: str) -> dict:
+        """Подтверждение почты одноразовым кодом (после регистрации).
+
+        Успех означает полный доступ: флаги обновляются, а клиент
+        сразу авторизуется (JWT в куках) и попадает в личный кабинет.
+        """
         user_db = self.__user_manager.get_user_by_email_or_raise_if_not_found(email)
         verification_manager = EmailVerificationManager(self.__db)
         verification_manager.verify_code(user_db, code)
 
-        return {"message": self.__email_verified_message}
+        # одобрение администратором больше не требуется
+        if not user_db.is_approved:
+            self.__user_manager.approve_user_by_id(user_db.id)
+            user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+                user_db.id
+            )
+
+        self.__create_jwt(response, user_db.id, user_db.role)
+
+        return {
+            "message": self.__email_verified_message,
+            "logged_in": True,
+            "is_approved": user_db.is_approved,
+            "email_verified": True,
+        }
 
     def resend_verification_code(
         self, email: str, background_tasks: BackgroundTasks
@@ -91,9 +108,6 @@ class AuthService:
 
         user_id, token_id = reset_token_manager.validate_reset_token(token)
         user = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
-        # Вход по токену не должен обходить одобрение администратором:
-        # иначе самозарегистрированный пользователь сразу получает JWT.
-        self.__user_manager.raise_exception_if_user_is_not_approved(user.is_approved)
 
         self.__create_jwt(response, user_id, user.role)
         reset_token_manager.delete_users_token(user_id)

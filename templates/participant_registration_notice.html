@@ -1,13 +1,44 @@
-<html>
-    <body>
-        Здравствуйте, {{participant_email}}<br><br>
-
-        {{user_full_name}} зарегистрировал(а) Вас в системе aems.by — Автоматизированной системе управления мероприятиями!<br><br>
-        Для подтверждения почты перейдите по <a href="{{verification_url}}">ссылке.</a><br><br>
-        <small><b style="color:#ff0000">Внимание!</b><br>
-            Это электронное письмо и все прикрепленные к нему файлы являются конфиденциальными и предназначены исключительно для использования лицом (лицами), которому (которым) оно предназначено. Если Вы не являетесь лицом (лицами), которому (которым) предназначено это письмо, не копируйте и не разглашайте его содержимое и удалите это сообщение и все вложения из Вашей почтовой системы. Любое несанкционированное использование, распространение, раскрытие, печать или копирование этого электронного письма и прикрепленных к нему файлов, кроме как лицом (лицами) которому (которым) они предназначены, является незаконным и запрещено. Принимая во внимание, что передача данных посредством Интернет не является безопасной, мы не несем никакой ответственности за любой потенциальный ущерб, причиненный в результате ошибок при передаче данных или этим сообщением и прикрепленными к нему файлами.
-            <br><br><b style="color:#ff0000">Attention!</b><br>
-            This email and all attachments to it are confidential and are intended solely for use by the person (or persons) referred to (mentioned) as the intended recipient (recipients). If you are not the intended recipient of this email, do not copy or disclose its contents and delete the message and any attachments to it from your e-mail system. Any unauthorized use, dissemination, disclosure, printing or copying of this e-mail and files attached to it, except by the intended recipient, is illegal and is prohibited. Taking into account that data transmission via Internet is not secure, we assume no responsibility for any potential damage caused by data transmission errors or this message and the files attached to it.
-        </small>
-    </body>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Регистрация участника") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте, {{ participant_email }}!</p>
+            <p class="email-text">
+                <b>{{ user_full_name }}</b> зарегистрировал(а) вас в системе
+                <b>aems.by — Автоматизированной системе управления мероприятиями</b>.
+            </p>
+            <p class="email-text">
+                Для подтверждения электронной почты перейдите по кнопке ниже:
+            </p>
+            {{ button(verification_url, "Подтвердить почту") }}
+            <hr class="email-divider">
+            <p class="email-text" style="font-size: 13px; line-height: 20px; color: rgba(0,0,0,0.45);">
+                <b>Внимание!</b> Это электронное письмо и все прикреплённые к нему файлы являются
+                конфиденциальными и предназначены исключительно для лица (лиц), которому (которым)
+                они предназначены. Если вы не являетесь таким лицом, не копируйте и не разглашайте
+                содержимое и удалите это сообщение со всеми вложениями. Передача данных посредством
+                Интернет не является безопасной, поэтому мы не несём ответственности за возможный
+                ущерб, причинённый в результате ошибок при передаче данных.
+            </p>
+            <p class="email-text" style="font-size: 13px; line-height: 20px; color: rgba(0,0,0,0.45);">
+                <b>Attention!</b> This email and all attachments are confidential and intended solely
+                for the person(s) named as the intended recipient. If you are not the intended
+                recipient, do not copy or disclose its contents and delete this message and all
+                attachments. Internet data transmission is not secure; we assume no responsibility
+                for any damage caused by transmission errors.
+            </p>
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
 </html>

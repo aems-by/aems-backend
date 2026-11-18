@@ -1,40 +1,34 @@
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
-        .content {
-            background-color: #ffffff;
-            margin: 20px;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            font-size: 16px;
-        }
-        .code {
-            display: inline-block;
-            font-size: 32px;
-            font-weight: bold;
-            letter-spacing: 8px;
-            color: #0075f4;
-            padding: 10px 20px;
-            background-color: #f0f7ff;
-            border-radius: 5px;
-            margin: 10px 0;
-        }
-        .footer { text-align: center; margin-top: 20px; font-size: 14px; color: #666666; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
 </head>
 <body>
-    <div class="content">
-        <p style="font-size: 20px; font-weight: bold;">Здравствуйте!</p>
-        <p>Вы зарегистрировались на платформе по адресу <b>{{ user_email }}</b>.</p>
-        <p>Для подтверждения электронной почты введите на сайте одноразовый код:</p>
-        <p style="text-align: center;"><span class="code">{{ code }}</span></p>
-        <p>Код действует <b>{{ valid_minutes }} минут</b> и может быть использован один раз.</p>
-        <p>Если это были не вы — просто проигнорируйте это письмо.</p>
-        <p>С уважением,<br>Автоматизированная система управления мероприятиями (aems.by),<br><a href="{{ domain_url }}">{{ domain_url }}</a></p>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, footer %}
+        {{ header("Портал aems.by", "Подтверждение электронной почты") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте!</p>
+            <p class="email-text">
+                Вы зарегистрировались на платформе
+                <b>{{ domain_url }}</b> по адресу <b>{{ user_email }}</b>.
+                Для подтверждения электронной почты введите на сайте одноразовый код:
+            </p>
+            <span class="code-box">{{ code }}</span>
+            <div class="email-hint">
+                Код действует <b>{{ valid_minutes }} минут</b> и может быть использован один раз.
+                Если это были не вы — просто проигнорируйте это письмо.
+            </div>
+            <p class="email-text">
+                С уважением,<br>
+                команда Автоматизированной системы управления мероприятиями
+            </p>
+        </div>
+        {{ footer(domain_url) }}
     </div>
-    <div class="footer">&copy; Автоматизированная система управления мероприятиями (aems.by)</div>
+</div>
 </body>
 </html>

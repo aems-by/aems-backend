@@ -1,4 +1,5 @@
 from typing import cast
+from datetime import datetime
 
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
@@ -15,6 +16,9 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def create_user_db(db: Session, user: UserCreateSchema | UserRegisterSchema) -> type(User):
     hashed_password = pwd_context.hash(user.password)
+    # Одобрение администратором отключено: учётная запись активна сразу,
+    # доступ открывается после подтверждения почты одноразовым кодом.
+    consent_given_at = datetime.utcnow() if isinstance(user, UserRegisterSchema) else None
     user_db = User(
         email=user.email,
         hashed_password=hashed_password,
@@ -24,7 +28,11 @@ def create_user_db(db: Session, user: UserCreateSchema | UserRegisterSchema) -> 
         phone=user.phone,
         educational_institution=user.educational_institution,
         role=user.role,
-        is_approved=user.is_approved if hasattr(user, "is_approved") else False,
+        is_approved=True,
+        email_verified=getattr(user, "email_verified", False),
+        personal_data_consent=getattr(user, "personal_data_consent", False),
+        user_agreement_accepted=getattr(user, "user_agreement_accepted", False),
+        consent_given_at=consent_given_at,
     )
     db.add(user_db)
     db.commit()
