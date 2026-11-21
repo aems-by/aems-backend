@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.params import Query
 from sqlalchemy.orm import Session
 from starlette.responses import Response
@@ -9,11 +9,19 @@ from db.schemas.user.user_login import UserLoginSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.auth.auth_service import AuthService
 from urls import URLs
+from utils.captcha import verify_smartcaptcha
+from utils.rate_limit import make_rate_limit
 
 
 auth = APIRouter(prefix=URLs.auth_prefix.value, tags=URLs.auth_tags.value)
 
-# Ограничение входа по IP-адресу (restrict_login_ip) отключено
+# Ограничение входа по IP-адресу (restrict_login_ip) отключено,
+# вместо него — скользящее окно по IP (защита от перебора паролей)
+login_rate_limit = Depends(make_rate_limit("login", limit=10, window_seconds=300))
+code_rate_limit = Depends(make_rate_limit("email_code", limit=10, window_seconds=300))
+resend_rate_limit = Depends(
+    make_rate_limit("resend_code", limit=5, window_seconds=600)
+)
 
 
 @auth.get(URLs.authenticate.value)
@@ -30,8 +38,12 @@ async def authenticate(
 async def login(
     response: Response,
     user: UserLoginSchema,
+    request: Request,
     db: Session = Depends(get_db),
+    _rate_limit=login_rate_limit,
 ):
+    # сначала капча, чтобы не перебирать пароли без прохождения проверки
+    verify_smartcaptcha(user.captcha_token, request)
     service = AuthService(db)
     return service.login(response, user)
 
@@ -42,6 +54,7 @@ async def verify_email_code(
     email: Annotated[str, Query()],
     code: Annotated[str, Query()],
     db: Session = Depends(get_db),
+    _rate_limit=code_rate_limit,
 ) -> dict[str, str | bool]:
     service = AuthService(db)
     return service.verify_email_code(response, email, code)
@@ -52,6 +65,7 @@ async def resend_verification_code(
     background_tasks: BackgroundTasks,
     email: Annotated[str, Query()],
     db: Session = Depends(get_db),
+    _rate_limit=resend_rate_limit,
 ) -> dict[str, str]:
     service = AuthService(db)
     return service.resend_verification_code(email, background_tasks)

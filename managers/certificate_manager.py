@@ -94,6 +94,49 @@ class CertificateManager():
             )
         return certifiacte_schemas
 
+    def get_certificate_pdf_by_id(
+        self,
+        certificate_id: int,
+        background_tasks: BackgroundTasks,
+    ) -> FileResponse:
+        """PDF одного диплома по его номеру (для кнопки «Скачать PDF»
+        на публичной странице проверки)."""
+        certificate_db = get_certificate_by_filter_db(
+            self.__db, id=certificate_id, first=True
+        )
+        self.raise_exception_if_not_found(certificate_db)
+
+        participant_manager = ParticipantManager(self.__db)
+        participant_db = participant_manager.get_by_id_or_raise_if_not_found(
+            certificate_db.participant_id
+        )
+        participant_name = " ".join(
+            filter(
+                None,
+                [
+                    participant_db.second_name,
+                    participant_db.first_name,
+                    participant_db.third_name,
+                ],
+            )
+        ).strip()
+
+        schema = certificate_mapper.to_get_info_schema(
+            certificate_db, participant_name, participant_db.id
+        )
+
+        file_path = (
+            f"certificate_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S-%f')}.pdf"
+        )
+        FeedbackManager().create_certificate_pdf(file_path, schema)
+        FileManager().delete_file(file_path, background_tasks)
+
+        return FileResponse(
+            file_path,
+            media_type="application/pdf",
+            filename=f"diploma_{certificate_id}.pdf",
+        )
+
     def get_certificate_in_pdf(
         self,
         participant_db: type(Participant), 

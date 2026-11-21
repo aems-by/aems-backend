@@ -88,6 +88,18 @@ class UsersService:
 
         return self.__user_manager.get_judges(offset, limit)
 
+    def get_my_analytics(self, response: Response, token: str) -> dict:
+        """Личная аналитика судьи: видит только собственные метрики."""
+        from db.crud.user.analytics import get_judge_analytics_db
+
+        decoded_token = self.__token_manager.decode_token(token, response)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        self.__user_manager.raise_exception_if_user_is_not_judge(user_db)
+
+        return get_judge_analytics_db(self.__db, decoded_token.user_id)
+
     def get_users_by_name(
         self, response: Response, token: str, name: str, offset: int, limit: int
     ) -> builtins.list[UserSchema]:

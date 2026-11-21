@@ -153,6 +153,7 @@ class AuthService:
             value=f"Bearer {token}",
             httponly=True,
             samesite="lax",
-            secure=False,
+            # Только HTTPS (nginx делает 301 на https://aems.by)
+            secure=True,
             expires=expires.strftime("%a, %d %b %Y %H:%M:%S GMT"),
         )

@@ -128,6 +128,53 @@ async def main():
     return {"message": "hello world"}
 
 
+# Ключи, значения которых никогда не пишем в логи/таблицу requests
+SENSITIVE_FIELDS = {
+    "password",
+    "new_password",
+    "new_password_retyped",
+    "hashed_password",
+    "code",
+    "captcha_token",
+    "token",
+    "reset_token",
+    "access_token",
+}
+
+
+def _mask_sensitive_value(key: str, value):
+    if key.lower() in SENSITIVE_FIELDS:
+        return "***"
+    if isinstance(value, dict):
+        return {k: _mask_sensitive_value(k, v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_mask_sensitive_value(key, v) for v in value]
+    return value
+
+
+async def _mask_sensitive_body(request: Request) -> str:
+    """Тело запроса с маскированными паролями/кодами/токенами."""
+    raw = await request.body()
+    if not raw:
+        return ""
+    content_type = request.headers.get("content-type", "")
+    if "json" in content_type:
+        try:
+            data = json.loads(raw)
+            return json.dumps(
+                {k: _mask_sensitive_value(k, v) for k, v in data.items()},
+                ensure_ascii=False,
+            )
+        except (ValueError, AttributeError):
+            pass
+    return "***" if any(s in content_type for s in ("form", "text")) else str(raw[:200])
+
+
+def _mask_sensitive_params(params) -> dict:
+    """Query-параметры без одноразовых кодов и токенов."""
+    return {k: _mask_sensitive_value(k, v) for k, v in params.items()}
+
+
 @app.middleware("http")
 async def logging_middleware(request: Request, call_next):
     if "no_logging" in request.headers or settings.debug == "True":
@@ -142,14 +189,17 @@ async def logging_middleware(request: Request, call_next):
             (key, b"***" if key.lower() in sensitive_headers else value)
             for key, value in request.headers.raw
         ]
+        # Тела запросов тоже маскируем: без этого пароли, одноразовые
+        # коды и токены оседают в таблице requests и в replay-скриптах
+        masked_body = await _mask_sensitive_body(request)
         request_log: Request = Request(
             timestamp=str(time.time()),
             url=str(request.url),
             method=request.method,
             headers=str(masked_headers),
-            query_params=str(request.query_params),
+            query_params=str(_mask_sensitive_params(request.query_params)),
             path_params=str(request.path_params),
-            body=str(await request.body()),
+            body=masked_body,
         )
         db.add(request_log)
         db.commit()

@@ -500,8 +500,14 @@ class FeedbackManager:
 
         c = canvas.Canvas(output_path, pagesize=(width, height))
 
-        background = ImageReader(self.__certificate_template)
-        c.drawImage(background, 0, 0, width, height, mask='auto')
+        # Фон-шаблон: если файла нет (например, на свежем деплое),
+        # рисуем белый фон — PDF всё равно сформируется.
+        try:
+            background = ImageReader(self.__certificate_template)
+            c.drawImage(background, 0, 0, width, height, mask='auto')
+        except Exception:
+            c.setFillColor(HexColor("#FFFFFF"))
+            c.rect(0, 0, width, height, stroke=0, fill=1)
 
         c.setFillColor(HexColor("#3679FF"))
         

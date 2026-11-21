@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     debug: str = "True"
     # Дополнительные разрешённые IP/сети для входа (через запятую)
     allowed_ip_cidrs: str = ""
+    # Серверный ключ Yandex SmartCaptcha (пусто = проверка капчи выключена)
+    smartcaptcha_secret: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

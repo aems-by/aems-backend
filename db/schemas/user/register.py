@@ -16,6 +16,8 @@ class UserRegisterSchema(UserSchema):
     # пользовательское соглашение.
     personal_data_consent: bool = False
     user_agreement_accepted: bool = False
+    # Токен Yandex SmartCaptcha (проверяется на сервере, см. utils/captcha.py)
+    captcha_token: str | None = None
 
     @field_validator("email")
     def validate_email(cls, value: str):

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -12,8 +12,17 @@ from db.schemas.user.user_get import UserGetSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.user.users_service import UsersService
 from urls import URLs
+from utils.captcha import verify_smartcaptcha
+from utils.rate_limit import make_rate_limit
 
 users = APIRouter(prefix=URLs.user_prefix.value, tags=URLs.user_tags.value)
+
+register_rate_limit = Depends(
+    make_rate_limit("register", limit=5, window_seconds=3600)
+)
+check_email_rate_limit = Depends(
+    make_rate_limit("check_email", limit=30, window_seconds=300)
+)
 
 
 @users.get(URLs.profile.value)
@@ -24,6 +33,17 @@ async def get_my_profile(
 ) -> UserGetSchema:
     service = UsersService(db)
     return service.get_user_data(response, token)
+
+
+@users.get(URLs.my_analytics.value)
+async def get_my_analytics(
+    response: Response,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Личная аналитика судьи (видит только свои метрики)."""
+    service = UsersService(db)
+    return service.get_my_analytics(response, token)
 
 
 @users.get(URLs.users.value)
@@ -126,8 +146,11 @@ async def create_user(
 async def register(
     background_tasks: BackgroundTasks,
     user: UserRegisterSchema,
+    request: Request,
     db: Session = Depends(get_db),
+    _rate_limit=register_rate_limit,
 ):
+    verify_smartcaptcha(user.captcha_token, request)
     service = UsersService(db)
     return service.register(user, background_tasks)
 
@@ -136,6 +159,7 @@ async def register(
 async def check_email(
     email: str,
     db: Session = Depends(get_db),
+    _rate_limit=check_email_rate_limit,
 ):
     service = UsersService(db)
     return service.check_email(email)

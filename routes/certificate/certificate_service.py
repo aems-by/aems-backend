@@ -43,6 +43,15 @@ class CertificateService():
     ):
         return self.__certificate_manager.get_certificate_by_id(certificate_id)
 
+    def get_certificate_pdf_by_id(
+        self,
+        certificate_id: int,
+        background_tasks: BackgroundTasks,
+    ):
+        return self.__certificate_manager.get_certificate_pdf_by_id(
+            certificate_id, background_tasks
+        )
+
     def get_certificate_in_pdf(
         self, 
         paricipant_email: str,
