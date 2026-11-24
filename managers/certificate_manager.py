@@ -134,7 +134,7 @@ class CertificateManager():
         return FileResponse(
             file_path,
             media_type="application/pdf",
-            filename=f"diploma_{certificate_id}.pdf",
+            filename=f"certificate_{certificate_id}.pdf",
         )
 
     def get_certificate_in_pdf(

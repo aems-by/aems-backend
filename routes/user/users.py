@@ -12,7 +12,7 @@ from db.schemas.user.user_get import UserGetSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.user.users_service import UsersService
 from urls import URLs
-from utils.captcha import verify_smartcaptcha
+from utils.captcha import verify_turnstile
 from utils.rate_limit import make_rate_limit
 
 users = APIRouter(prefix=URLs.user_prefix.value, tags=URLs.user_tags.value)
@@ -38,12 +38,18 @@ async def get_my_profile(
 @users.get(URLs.my_analytics.value)
 async def get_my_analytics(
     response: Response,
+    period: str = "all",
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Личная аналитика судьи (видит только свои метрики)."""
+    """Личная аналитика судьи (видит только свои метрики).
+
+    period: all | year | month — окна для блока сравнения по срокам.
+    """
+    if period not in ("all", "year", "month"):
+        period = "all"
     service = UsersService(db)
-    return service.get_my_analytics(response, token)
+    return service.get_my_analytics(response, token, period)
 
 
 @users.get(URLs.users.value)
@@ -150,7 +156,7 @@ async def register(
     db: Session = Depends(get_db),
     _rate_limit=register_rate_limit,
 ):
-    verify_smartcaptcha(user.captcha_token, request)
+    verify_turnstile(user.captcha_token, request, expected_action="register")
     service = UsersService(db)
     return service.register(user, background_tasks)
 

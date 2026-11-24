@@ -9,7 +9,7 @@ class EventCreateSchema(BaseModel):
 
     name: str = "string"
 
-    participant_question_email: EmailStr = "info@b-cloud.xyz"
+    participant_question_email: EmailStr = "info@aems.by"
     event_place: str = "Minsk"
 
     registration_start_date: str = "2011-08-12T20:17:46.384Z"

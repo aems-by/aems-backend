@@ -22,7 +22,7 @@ class Event(Base):
 
     logo_path: str = Column(String, nullable=True)
     participant_question_email: EmailStr = Column(
-        String, nullable=False, default="info@b-cloud.xyz"
+        String, nullable=False, default="info@aems.by"
     )
     event_place: str = Column(String, nullable=False, default="Minsk")
     event_rules: str = Column(String, nullable=False, default="not specified")

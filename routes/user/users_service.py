@@ -88,7 +88,9 @@ class UsersService:
 
         return self.__user_manager.get_judges(offset, limit)
 
-    def get_my_analytics(self, response: Response, token: str) -> dict:
+    def get_my_analytics(
+        self, response: Response, token: str, period: str = "all"
+    ) -> dict:
         """Личная аналитика судьи: видит только собственные метрики."""
         from db.crud.user.analytics import get_judge_analytics_db
 
@@ -98,7 +100,7 @@ class UsersService:
         )
         self.__user_manager.raise_exception_if_user_is_not_judge(user_db)
 
-        return get_judge_analytics_db(self.__db, decoded_token.user_id)
+        return get_judge_analytics_db(self.__db, decoded_token.user_id, period)
 
     def get_users_by_name(
         self, response: Response, token: str, name: str, offset: int, limit: int

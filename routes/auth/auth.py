@@ -9,7 +9,7 @@ from db.schemas.user.user_login import UserLoginSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.auth.auth_service import AuthService
 from urls import URLs
-from utils.captcha import verify_smartcaptcha
+from utils.captcha import verify_turnstile
 from utils.rate_limit import make_rate_limit
 
 
@@ -43,7 +43,7 @@ async def login(
     _rate_limit=login_rate_limit,
 ):
     # сначала капча, чтобы не перебирать пароли без прохождения проверки
-    verify_smartcaptcha(user.captcha_token, request)
+    verify_turnstile(user.captcha_token, request, expected_action="login")
     service = AuthService(db)
     return service.login(response, user)
 

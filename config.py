@@ -43,8 +43,10 @@ class Settings(BaseSettings):
     debug: str = "True"
     # Дополнительные разрешённые IP/сети для входа (через запятую)
     allowed_ip_cidrs: str = ""
-    # Серверный ключ Yandex SmartCaptcha (пусто = проверка капчи выключена)
-    smartcaptcha_secret: str = ""
+    # Серверный ключ Cloudflare Turnstile (пусто = проверка капчи выключена)
+    turnstile_secret: str = ""
+    # Ожидаемые hostnames от siteverify через запятую (пусто = не проверять)
+    turnstile_hostnames: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
