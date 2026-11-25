@@ -3,6 +3,7 @@ from fastapi import UploadFile, BackgroundTasks, HTTPException
 from starlette.responses import Response
 
 from db.crud.participant.participant import get_participant_by_email_db
+from db.crud.certificate.certificate import get_certificate_by_filter_db
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
@@ -50,6 +51,46 @@ class ParticipantsService:
         return self.__participant_manager.get_participant_stats(
             participant_id
         )
+
+    def get_public_card(self, token: str | None, participant_id: int) -> dict:
+        """Публичная карточка участника.
+
+        Доступна без авторизации; email отдаётся только авторизованному
+        пользователю.
+        """
+        data = self.__participant_manager.get_participant_stats(participant_id)
+
+        include_email = False
+        if token:
+            try:
+                self.__token_manager.decode_token(token, Response())
+                include_email = True
+            except HTTPException:
+                include_email = False
+
+        participant = data.get("participant") or {}
+        if not include_email:
+            participant.pop("email", None)
+        data["participant"] = participant
+
+        # сертификаты участника (источник блока «Сертификаты»)
+        certificates = get_certificate_by_filter_db(
+            self.__db, participant_id=participant_id
+        )
+        data["certificates"] = [
+            {
+                "id": certificate.id,
+                "event_name": certificate.event_name,
+                "nomination_name": certificate.nomination_name,
+                "event_start_date": certificate.event_start_date,
+                "event_end_date": certificate.event_end_date,
+                "participant_educational_institution": (
+                    certificate.participant_educational_institution
+                ),
+            }
+            for certificate in certificates
+        ]
+        return data
 
     def get_participant_by_name(
         self, response: Response, token: str, name: str, offset: int, limit: int

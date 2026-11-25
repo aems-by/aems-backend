@@ -35,6 +35,11 @@ class Appeal(Base):
     email: str = Column(String, nullable=False)
     text: str = Column(String, nullable=False)
 
+    # владелец-автор (заполняется, если обращение создано авторизованным пользователем)
+    user_id: int = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
     status: str = Column(String, nullable=False, default=STATUS_NEW)
     created_at: datetime = Column(DateTime, nullable=False, default=datetime.utcnow)
 

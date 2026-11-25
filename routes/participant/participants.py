@@ -7,7 +7,7 @@ from starlette.responses import Response
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
-from dependencies.dependencies import get_db, authorized_only
+from dependencies.dependencies import get_db, authorized_only, optional_token
 from routes.participant.participants_service import ParticipantsService
 from urls import URLs
 
@@ -37,6 +37,17 @@ async def get_participant_stats(
 ):
     service = ParticipantsService(db)
     return service.get_participant_stats(response, token, participant_id)
+
+
+# Публичная карточка участника (без авторизации; email — только для своих).
+@participants.get(URLs.get_public_participant_card.value)
+async def get_public_participant_card(
+    participant_id: Annotated[int, Query()],
+    token: Annotated[str | None, Depends(optional_token)] = None,
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.get_public_card(token, participant_id)
 
 
 @participants.get(URLs.get_participant_by_name.value)

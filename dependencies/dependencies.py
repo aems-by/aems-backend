@@ -20,3 +20,10 @@ def authorized_only(Authorization: Annotated[str | None, Cookie()] = None):
         )
     token = Authorization.split()[1]
     return token
+
+
+def optional_token(Authorization: Annotated[str | None, Cookie()] = None):
+    """Токен из cookie, если пользователь авторизован, иначе None (публичные роуты)."""
+    if not Authorization:
+        return None
+    return Authorization.split()[1]
