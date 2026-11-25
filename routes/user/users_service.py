@@ -98,7 +98,7 @@ class UsersService:
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
             decoded_token.user_id
         )
-        self.__user_manager.raise_exception_if_user_is_not_judge(user_db)
+        self.__user_manager.raise_exception_if_user_is_not_judge_or_admin(user_db)
 
         return get_judge_analytics_db(self.__db, decoded_token.user_id, period)
 

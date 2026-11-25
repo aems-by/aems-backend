@@ -213,11 +213,6 @@ class URLs(Enum):
     get_appeal_by_id = "/appeal"
     reply_appeal = "/reply"
     close_appeal = "/close"
-    # «Мои обращения» (автор — обычный пользователь)
-    get_my_appeals = "/my_appeals"
-    get_my_appeal_by_id = "/my_appeal"
-    my_reply_appeal = "/my_reply"
-    my_close_appeal = "/my_close"
 
     # system notice
     system_notice_prefix = "/api/system_notice"

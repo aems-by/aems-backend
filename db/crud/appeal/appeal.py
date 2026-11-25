@@ -18,7 +18,6 @@ def create_appeal_db(
     phone: str | None,
     email: str,
     text: str,
-    user_id: int | None = None,
 ) -> Appeal:
     appeal_db = Appeal(
         recipient=recipient,
@@ -28,7 +27,6 @@ def create_appeal_db(
         phone=phone or "",
         email=email,
         text=text,
-        user_id=user_id,
         status=Appeal.STATUS_NEW,
         created_at=datetime.utcnow(),
     )
@@ -102,31 +100,6 @@ def has_access_to_appeal_db(db: Session, appeal: Appeal, user_id: int, role: str
     if appeal.recipient == Appeal.RECIPIENT_ADMIN:
         return role == "admin"
     return role == "judge" and appeal.event_id in get_user_event_ids_db(db, user_id)
-
-
-def get_my_appeals_db(db: Session, user_id: int) -> list[Appeal]:
-    """Обращения, созданные авторизованным пользователем.
-
-    Основной признак — user_id; обращения, созданные до появления привязки,
-    подхватываются по совпадению email.
-    """
-    user_email = db.query(User.email).filter(User.id == user_id).first()
-    user_email = user_email[0] if user_email else None
-
-    query = db.query(Appeal).filter(Appeal.user_id == user_id)
-    if user_email:
-        legacy = db.query(Appeal).filter(
-            Appeal.user_id.is_(None), Appeal.email == user_email
-        )
-        query = query.union(legacy)
-    return query.order_by(Appeal.created_at.desc()).all()
-
-
-def has_my_access_to_appeal_db(db: Session, appeal: Appeal, user_id: int) -> bool:
-    if appeal.user_id is not None:
-        return appeal.user_id == user_id
-    user_email = db.query(User.email).filter(User.id == user_id).first()
-    return bool(user_email and user_email[0] and appeal.email == user_email[0])
 
 
 def add_appeal_message_db(

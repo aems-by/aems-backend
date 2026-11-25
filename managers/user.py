@@ -222,6 +222,14 @@ class UserManager:
                 detail={"error": self.__access_denied_error},
             )
 
+    def raise_exception_if_user_is_not_judge_or_admin(self, user: UserSchema):
+        """Личная аналитика: пункт меню виден и судье, и админу."""
+        if user.role not in (UserRole.judge, UserRole.admin):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__access_denied_error},
+            )
+
     def raise_exception_if_user_specialist(self, role: str):
         if role == UserRole.specialist:
             raise HTTPException(

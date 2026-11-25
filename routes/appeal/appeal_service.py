@@ -12,11 +12,9 @@ from db.crud.appeal.appeal import (
     get_appeal_by_id_db,
     get_appeal_recipients_emails_db,
     get_event_by_id_db,
-    get_my_appeals_db,
     get_published_events_db,
     get_user_event_ids_db,
     has_access_to_appeal_db,
-    has_my_access_to_appeal_db,
     set_appeal_status_db,
     get_visible_appeals_db,
 )
@@ -42,26 +40,13 @@ class AppealService:
     # --- публичные методы -------------------------------------------------
 
     async def create(
-        self,
-        data: AppealCreateSchema,
-        background_tasks: BackgroundTasks,
-        token: str | None = None,
+        self, data: AppealCreateSchema, background_tasks: BackgroundTasks
     ) -> dict:
         if data.recipient not in RECIPIENTS:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"error": "invalid recipient"},
             )
-
-        # авторизованный автор — привязываем обращение к пользователю,
-        # чтобы он видел его в разделе «Мои обращения»
-        user_id = None
-        if token:
-            try:
-                decoded_token = self.__token_manager.decode_token(token, Response())
-                user_id = decoded_token.user_id
-            except HTTPException:
-                user_id = None
 
         event_db = None
         if data.recipient == Appeal.RECIPIENT_EVENT:
@@ -86,7 +71,6 @@ class AppealService:
             phone=data.phone,
             email=data.email,
             text=data.text,
-            user_id=user_id,
         )
 
         await self.__notify_new_appeal(appeal_db, event_db, background_tasks)
@@ -100,69 +84,6 @@ class AppealService:
             {"id": event.id, "name": event.name}
             for event in get_published_events_db(self.__db)
         ]
-
-    # --- методы автора (обычный пользователь) ------------------------------
-
-    def my_list(self, response: Response, token: str) -> list[dict]:
-        """Обращения, созданные текущим пользователем."""
-        decoded_token = self.__token_manager.decode_token(token, response)
-        appeals = get_my_appeals_db(self.__db, decoded_token.user_id)
-        return [self.__serialize(appeal) for appeal in appeals]
-
-    def my_get(self, response: Response, token: str, appeal_id: int) -> dict:
-        decoded_token = self.__token_manager.decode_token(token, response)
-        appeal_db = self.__get_my_appeal_with_access(appeal_id, decoded_token)
-        return self.__serialize(appeal_db)
-
-    async def my_reply(
-        self,
-        response: Response,
-        token: str,
-        appeal_id: int,
-        text: str,
-        background_tasks: BackgroundTasks,
-    ) -> dict:
-        """Автор дополняет обращение — адресат снова должен ответить."""
-        decoded_token = self.__token_manager.decode_token(token, response)
-        appeal_db = self.__get_my_appeal_with_access(appeal_id, decoded_token)
-
-        if appeal_db.status == Appeal.STATUS_CLOSED:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"error": "appeal is closed"},
-            )
-
-        sender_name = self.__get_user_full_name(decoded_token.user_id)
-        add_appeal_message_db(
-            self.__db,
-            appeal_id=appeal_db.id,
-            sender_role=AppealMessage.SENDER_AUTHOR,
-            sender_name=sender_name,
-            text=text,
-        )
-        set_appeal_status_db(self.__db, appeal_db, Appeal.STATUS_NEW)
-        self.__db.commit()
-        self.__db.refresh(appeal_db)
-
-        await self.__notify_recipients_new_message(
-            appeal_db, text, background_tasks=background_tasks
-        )
-        return self.__serialize(appeal_db)
-
-    def my_close(
-        self,
-        response: Response,
-        token: str,
-        appeal_id: int,
-    ) -> dict:
-        """Автор закрывает своё обращение (вопрос решён)."""
-        decoded_token = self.__token_manager.decode_token(token, response)
-        appeal_db = self.__get_my_appeal_with_access(appeal_id, decoded_token)
-
-        set_appeal_status_db(self.__db, appeal_db, Appeal.STATUS_CLOSED)
-        self.__db.commit()
-        self.__db.refresh(appeal_db)
-        return self.__serialize(appeal_db)
 
     # --- методы для адресатов (админ / судья) -----------------------------
 
@@ -247,25 +168,6 @@ class AppealService:
 
         has_access = has_access_to_appeal_db(
             self.__db, appeal_db, decoded_token.user_id, decoded_token.role
-        )
-        if not has_access:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": "forbidden"},
-            )
-        return appeal_db
-
-    def __get_my_appeal_with_access(self, appeal_id: int, decoded_token) -> Appeal:
-        """Доступ автора: только своё обращение."""
-        appeal_db = get_appeal_by_id_db(self.__db, appeal_id)
-        if not appeal_db:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": "appeal not found"},
-            )
-
-        has_access = has_my_access_to_appeal_db(
-            self.__db, appeal_db, decoded_token.user_id
         )
         if not has_access:
             raise HTTPException(
@@ -368,30 +270,6 @@ class AppealService:
         await MailManager().send_general_msg(
             settings.mail_user_sender,
             [appeal.email],
-            feedback_manager.subject,
-            body,
-            background_tasks,
-        )
-
-    async def __notify_recipients_new_message(
-        self,
-        appeal: Appeal,
-        text: str,
-        background_tasks: BackgroundTasks,
-    ) -> None:
-        """Адресат узнаёт, что автор дополнил обращение."""
-        receivers = self.__get_recipients(appeal)
-        if not receivers:
-            return
-
-        feedback_manager = FeedbackManager()
-        body = feedback_manager.form_general_message(
-            f"Пользователь дополнил обращение №{appeal.id} "
-            f"(«{appeal.topic}») на платформе:\n\n{text}"
-        )
-        await MailManager().send_general_msg(
-            settings.mail_user_sender,
-            receivers,
             feedback_manager.subject,
             body,
             background_tasks,
