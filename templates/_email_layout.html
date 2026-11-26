@@ -18,12 +18,13 @@
 {% endmacro %}
 
 {% macro footer(domain_url) %}
+{% set domain_host = domain_url.split("://")[-1] %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
         <td align="center" style="padding: 16px 32px 32px 32px; font-size: 12px; line-height: 20px; color: rgba(0, 0, 0, 0.45);">
             <p style="margin: 0 0 6px 0;">
                 Автоматизированная система управления мероприятиями
-                &laquo;<a href="{{ domain_url }}" style="color: #1677ff; text-decoration: none;">{{ domain_url }}</a>&raquo;
+                &laquo;<a href="{{ domain_url }}" style="color: #1677ff; text-decoration: none;">{{ domain_host }}</a>&raquo;
             </p>
             <p style="margin: 0 0 6px 0;">
                 Отправляя это письмо, мы обрабатываем ваши персональные данные в соответствии с
@@ -31,7 +32,7 @@
                 и
                 <a href="{{ domain_url }}/agreement" style="color: #1677ff; text-decoration: none;">Пользовательским соглашением</a>.
             </p>
-            <p style="margin: 0;">&copy; {{ domain_url }}. Все права защищены.</p>
+            <p style="margin: 0;">&copy; {{ domain_host }}. Все права защищены.</p>
         </td>
     </tr>
 </table>

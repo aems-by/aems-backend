@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     turnstile_secret: str = ""
     # Ожидаемые hostnames от siteverify через запятую (пусто = не проверять)
     turnstile_hostnames: str = ""
+    # Secure-флаг куки авторизации: True для https (прод),
+    # False — на http-тестовом стенде, иначе браузер не сохранит куку
+    cookie_secure: bool = True
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

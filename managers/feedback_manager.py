@@ -62,11 +62,16 @@ class FeedbackManager:
         """Абсолютный URL фронта/платформы: ровно один https://."""
         return _absolute_url(settings.domain_url)
 
+    @property
+    def domain_host(self) -> str:
+        """Хост без протокола (для текста писем и тем: «aems.by»)."""
+        return _SCHEME_RE.sub("", self.domain_url)
+
 
     def form_user_feedback(
         self, name: str, surname: str, user_email: str, message: str
     ) -> str:
-        self.subject = f"Обратная связь с сайта {self.domain_url}"
+        self.subject = f"Обратная связь с сайта {self.domain_host}"
         context = {
             "surname": surname,
             "name": name,
@@ -82,7 +87,7 @@ class FeedbackManager:
         user_email: str,
         account_link: str,
     ) -> str:
-        self.subject = f"Регистрация на платформе {self.domain_url}"
+        self.subject = f"Регистрация на платформе {self.domain_host}"
         context = {
             "user_email": user_email,
             "first_login_url": self._first_login_url(account_link),
@@ -95,7 +100,7 @@ class FeedbackManager:
 
     def form_email_verification_code(self, user_email: str, code: str) -> str:
         """Одноразовый код подтверждения почты при регистрации."""
-        self.subject = f"Подтверждение электронной почты {self.domain_url}"
+        self.subject = f"Подтверждение электронной почты {self.domain_host}"
         context = {
             "user_email": user_email,
             "code": code,
@@ -106,7 +111,7 @@ class FeedbackManager:
 
     def form_user_approval_notice(self, user_email: str) -> str:
         """Уведомление: администратор подтвердил данные пользователя."""
-        self.subject = f"Учётная запись подтверждена {self.domain_url}"
+        self.subject = f"Учётная запись подтверждена {self.domain_host}"
         context = {
             "user_email": user_email,
             "domain_url": self.domain_url,
@@ -127,7 +132,7 @@ class FeedbackManager:
     def form_participant_registration_notice(
         self, participant_email: str, user_full_name: str, token: str
     ):
-        self.subject = f"Регистрация на платформе {self.domain_url}"
+        self.subject = f"Регистрация на платформе {self.domain_host}"
         verification_url = _join_url(
             settings.domain_url,
             URLs.email_verification.value + "/?verification_token=" + token,
@@ -146,7 +151,7 @@ class FeedbackManager:
     def form_nomination_event_registration_notice(
             self, participant_email: str, event: str, nomination:str
     ):
-        self.subject = f"Вас добавили как участника мероприятия {self.domain_url}"
+        self.subject = f"Вас добавили как участника мероприятия {self.domain_host}"
         context = {
             "participant_email": participant_email,
             "event": event,
@@ -167,7 +172,7 @@ class FeedbackManager:
         nomination_name: str
     ):
         self.subject = (
-            f"Вас добавили как организатора мероприятия {self.domain_url}"
+            f"Вас добавили как организатора мероприятия {self.domain_host}"
         )
         event_url = _join_url(settings.events_url, str(event_id))
         context = {
@@ -182,7 +187,7 @@ class FeedbackManager:
         return self.__render_template(settings.judge_registration_template, context)
 
     def form_password_changed_notice(self, user_email: str):
-        self.subject = f"Изменение пароля учётной записи {self.domain_url}"
+        self.subject = f"Изменение пароля учётной записи {self.domain_host}"
         context = {"user_email": user_email, "domain_url": self.domain_url}
 
         return self.__render_template(
@@ -190,7 +195,7 @@ class FeedbackManager:
         )
 
     def form_reset_password_notice(self, token: str):
-        self.subject = f"Сброс пароля учётной записи {self.domain_url}"
+        self.subject = f"Сброс пароля учётной записи {self.domain_host}"
         reset_url = _join_url(
             settings.domain_url,
             URLs.reset_password.value + "/?reset_token=" + token,
@@ -203,7 +208,7 @@ class FeedbackManager:
         return self.__render_template(settings.reset_password_notice_template, context)
     
     def form_general_message(self, message_text: str):
-        self.subject = f"Оповещение от {self.domain_url}"
+        self.subject = f"Оповещение от {self.domain_host}"
         absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
             "domain_url": self.domain_url,
@@ -228,7 +233,7 @@ class FeedbackManager:
         event_name: str | None = None,
     ) -> str:
         """Уведомление адресату обращения (администрации / организатору)."""
-        self.subject = f"Новое обращение №{appeal_id} на {self.domain_url}"
+        self.subject = f"Новое обращение №{appeal_id} на {self.domain_host}"
         context = {
             "appeal_id": appeal_id,
             "recipient_label": recipient_label,
@@ -252,7 +257,7 @@ class FeedbackManager:
         event_name: str | None = None,
     ) -> str:
         """Подтверждение автору, что обращение принято."""
-        self.subject = f"Обращение №{appeal_id} принято на {self.domain_url}"
+        self.subject = f"Обращение №{appeal_id} принято на {self.domain_host}"
         context = {
             "appeal_id": appeal_id,
             "full_name": full_name,
@@ -272,9 +277,9 @@ class FeedbackManager:
     ) -> str:
         """Ответ автору обращения (или уведомление о закрытии)."""
         self.subject = (
-            f"Обращение №{appeal_id} закрыто на {self.domain_url}"
+            f"Обращение №{appeal_id} закрыто на {self.domain_host}"
             if closed
-            else f"Ответ на обращение №{appeal_id} на {self.domain_url}"
+            else f"Ответ на обращение №{appeal_id} на {self.domain_host}"
         )
         context = {
             "appeal_id": appeal_id,
@@ -605,5 +610,7 @@ class FeedbackManager:
         return len(lines), current_font_size    
 
     def __render_template(self, template: str, context: dict):
+        # domain_host — хост без протокола («aems.by») для текстовых вставок
+        context.setdefault("domain_host", self.domain_host)
         template = self.__env.get_template(template)
         return template.render(context)

@@ -153,7 +153,9 @@ class AuthService:
             value=f"Bearer {token}",
             httponly=True,
             samesite="lax",
-            # Только HTTPS (nginx делает 301 на https://aems.by)
-            secure=True,
+            # True — только HTTPS (nginx делает 301 на https://aems.by);
+            # на http-тестовом стенде (cookie_secure=False) иначе браузер
+            # проигнорирует куку и вход не сохранится
+            secure=settings.cookie_secure,
             expires=expires.strftime("%a, %d %b %Y %H:%M:%S GMT"),
         )
