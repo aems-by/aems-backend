@@ -25,6 +25,7 @@ from config import get_settings
 from db import database
 from routes.annotation.annotation import annotation
 from routes.auth.auth import auth
+from routes.auth.webauthn import webauthn
 from routes.criteria.criteria import criteria
 from routes.equipment.equipment import equipment
 from routes.event.events import events
@@ -88,6 +89,8 @@ from db.database import SessionLocal
 from db.models.reset_token import ResetToken
 from db.models.email_verification_code import EmailVerificationCode
 from db.models.appeal import Appeal, AppealMessage
+# импорт нужен до create_all — иначе таблица ключей WebAuthn не создастся
+from db.models.webauthn_credential import WebauthnCredential
 
 settings = get_settings()
 
@@ -259,6 +262,7 @@ async def logging_middleware(request: Request, call_next):
 
 
 app.include_router(auth)
+app.include_router(webauthn)
 app.include_router(events)
 app.include_router(nominations)
 app.include_router(participants)

@@ -13,6 +13,14 @@ class URLs(Enum):
     verify_email_code = "/verify_email_code"
     resend_verification_code = "/resend_verification_code"
 
+    # webauthn (вход и привязка ключа — Face ID / Touch ID / passkey)
+    webauthn_register_options = "/webauthn/register/options"
+    webauthn_register_verify = "/webauthn/register/verify"
+    webauthn_credentials = "/webauthn/credentials"
+    webauthn_credential_delete = "/webauthn/credential/delete"
+    webauthn_login_options = "/webauthn/login/options"
+    webauthn_login_verify = "/webauthn/login/verify"
+
     # event
     event_prefix = "/api/event"
     event_tags = ["event"]

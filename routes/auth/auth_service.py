@@ -114,6 +114,14 @@ class AuthService:
 
         return {"message": self.__logged_in_message}
 
+    def create_session(self, response: Response, user_id: int, user_role: str):
+        """Публичный вход: выпускает JWT и ставит куку Authorization.
+
+        Используется входом по ключу (WebAuthn), где проверка пароля
+        не выполняется, но остальные проверки аккаунта те же.
+        """
+        self.__create_jwt(response, user_id, user_role)
+
     def logout(self, response: Response, token: str) -> dict[str, str]:
         response.delete_cookie(key="Authorization")
         self.__token_manager.decode_token(token, response)
