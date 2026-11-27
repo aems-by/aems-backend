@@ -4,6 +4,7 @@ from starlette.responses import Response
 
 from db.crud.participant.participant import get_participant_by_email_db
 from db.crud.certificate.certificate import get_certificate_by_filter_db
+from db.models.event import Event
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
@@ -77,10 +78,27 @@ class ParticipantsService:
         certificates = get_certificate_by_filter_db(
             self.__db, participant_id=participant_id
         )
+
+        # id мероприятий по названию — чтобы на карточке название
+        # мероприятия было кликабельной ссылкой
+        certificate_event_names = {
+            certificate.event_name
+            for certificate in certificates
+            if certificate.event_name
+        }
+        event_id_by_name = {}
+        if certificate_event_names:
+            event_id_by_name = dict(
+                self.__db.query(Event.name, Event.id)
+                .filter(Event.name.in_(certificate_event_names))
+                .all()
+            )
+
         data["certificates"] = [
             {
                 "id": certificate.id,
                 "event_name": certificate.event_name,
+                "event_id": event_id_by_name.get(certificate.event_name),
                 "nomination_name": certificate.nomination_name,
                 "event_start_date": certificate.event_start_date,
                 "event_end_date": certificate.event_end_date,

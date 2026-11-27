@@ -122,6 +122,9 @@ def get_participant_stats_db(db: Session, participant_id: int):
             Participant,
             Nomination.name.label("nomination_name"),
             Event.name.label("event_name"),
+            Event.id.label("event_id"),
+            Event.holding_start_date.label("event_start_date"),
+            Event.holding_finish_date.label("event_end_date"),
         )
         .select_from(Participant)
         .outerjoin(TeamParticipant)
@@ -156,6 +159,10 @@ def get_participant_stats_db(db: Session, participant_id: int):
                     {
                         "event_name": nomination_event.event_name,
                         "nomination_name": nomination_event.nomination_name,
+                        # для ссылки на мероприятие и дат проведения
+                        "event_id": nomination_event.event_id,
+                        "event_start_date": nomination_event.event_start_date,
+                        "event_end_date": nomination_event.event_end_date,
                     }
                     for nomination_event in participants_db if nomination_event.event_name
                 ]
