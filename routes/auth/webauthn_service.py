@@ -310,6 +310,9 @@ class WebauthnService:
         # аутентификатор присылает userHandle — сверяем с владельцем ключа
         _verify_user_handle(credential, user_db)
 
+        # блокировка администратором: вход по ключу тоже закрыт
+        self.__user_manager.raise_exception_if_user_is_blocked(user_db.is_blocked)
+
         try:
             verified = _server.authenticate_complete(
                 state,
@@ -348,6 +351,61 @@ class WebauthnService:
             "is_approved": user_db.is_approved,
             "email_verified": user_db.email_verified,
         }
+
+    def reauth_verify(self, user_id: int, credential: dict) -> None:
+        """Повторная аутентификация админа ключом (без выпуска сессии).
+
+        Используется перед блокировкой/разблокировкой пользователя.
+        Challenge выдаёт обычный login/options (ключами админа), здесь
+        проверяется подпись и то, что ключ принадлежит именно админу,
+        совершающему действие.
+        """
+        challenge = _challenge_of(credential)
+        # одноразовый challenge — тот же ключ, что и при входе
+        state = _take_challenge(f"login:{challenge}")
+
+        raw_id = (credential.get("rawId") or credential.get("id") or "").rstrip(
+            "="
+        )
+        if not raw_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "webauthn verification failed"},
+            )
+
+        credential_db = get_credential_by_credential_id_db(self.__db, raw_id)
+        if credential_db is None or credential_db.user_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": "you are not allowed to perform this action"},
+            )
+
+        user_db = get_user_by_id_db(self.__db, credential_db.user_id)
+        if user_db is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error": "webauthn not available"},
+            )
+
+        _verify_user_handle(credential, user_db)
+
+        try:
+            verified = _server.authenticate_complete(
+                state,
+                [_to_credential(credential_db.public_key)],
+                credential,
+            )
+        except HTTPException:
+            raise
+        except (ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "webauthn verification failed"},
+            ) from exc
+
+        new_counter = getattr(verified, "counter", None) or 0
+        if new_counter > credential_db.sign_count:
+            update_sign_count_db(self.__db, credential_db, new_counter)
 
     @staticmethod
     def __serialize(credential_db: WebauthnCredential) -> dict:

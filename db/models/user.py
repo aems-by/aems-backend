@@ -42,6 +42,17 @@ class User(Base):
     user_agreement_accepted: bool = Column(Boolean, default=False, nullable=False)
     consent_given_at = Column(DateTime, nullable=True)
 
+    # Блокировка администратором: заблокированный не может войти ни по
+    # паролю, ни по ключу; в профиле видно, кто и почему заблокировал.
+    is_blocked: bool = Column(Boolean, default=False, nullable=False)
+    blocked_reason: str | None = Column(String, nullable=True)
+    blocked_by: int | None = Column(Integer, nullable=True)
+    # имя блокирующего админа храним дублирующим полем — в списке
+    # пользователей оно отдаётся без join'а и не меняется при
+    # переименовании админа (историческая запись о блокировке)
+    blocked_by_name: str | None = Column(String, nullable=True)
+    blocked_at = Column(DateTime, nullable=True)
+
     condemned_matches: Mapped[list["Match"]] = relationship(
         "Match", back_populates="last_result_creator"
     )

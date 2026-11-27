@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, validator, field_validator
 
@@ -17,6 +18,13 @@ class UserGetSchema(BaseModel):
     # флаги доступа: до одобрения администратором открыт только личный кабинет
     is_approved: bool = False
     email_verified: bool = False
+
+    # блокировка администратором: в профиле видно, кто и почему
+    is_blocked: bool = False
+    blocked_reason: str | None = None
+    blocked_by: int | None = None
+    blocked_by_name: str | None = None
+    blocked_at: datetime | None = None
 
     class Config:
         from_attributes = True

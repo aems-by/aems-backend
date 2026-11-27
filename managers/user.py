@@ -2,6 +2,8 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from starlette import status
 
+from datetime import datetime
+
 from db.crud.user.user import (
     get_users_db,
     get_user_by_id_db,
@@ -53,6 +55,9 @@ class UserManager:
         )
         self.__user_not_confirmed_error = "your account is not confirmed"
         self.__user_confirmed_error = "user account is already confirmed"
+        self.__user_blocked_error = "user is blocked"
+        self.__user_already_blocked_error = "user is already blocked"
+        self.__user_not_blocked_error = "user is not blocked"
 
     def list(self, offset: int, limit: int, is_approved: bool):
         users_db = get_users_db(self.__db, offset, limit, is_approved)
@@ -250,3 +255,51 @@ class UserManager:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__user_confirmed_error},
             )
+
+    # ------------------------------------------------------------------
+    # блокировка администратором
+    # ------------------------------------------------------------------
+    def raise_exception_if_user_is_blocked(self, is_blocked: bool):
+        if is_blocked:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": self.__user_blocked_error},
+            )
+
+    def raise_exception_if_already_blocked(self, is_blocked: bool):
+        if is_blocked:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__user_already_blocked_error},
+            )
+
+    def raise_exception_if_not_blocked(self, is_blocked: bool):
+        if not is_blocked:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"error": self.__user_not_blocked_error},
+            )
+
+    def block_user(self, user_db: User, reason: str, admin_db: User):
+        user_db.is_blocked = True
+        user_db.blocked_reason = reason
+        user_db.blocked_by = admin_db.id
+        user_db.blocked_by_name = " ".join(
+            part
+            for part in (
+                admin_db.first_name,
+                admin_db.second_name,
+                admin_db.third_name,
+            )
+            if part
+        )
+        user_db.blocked_at = datetime.utcnow()
+        self.__db.commit()
+
+    def unblock_user(self, user_db: User):
+        user_db.is_blocked = False
+        user_db.blocked_reason = None
+        user_db.blocked_by = None
+        user_db.blocked_by_name = None
+        user_db.blocked_at = None
+        self.__db.commit()

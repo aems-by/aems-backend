@@ -26,3 +26,11 @@ def get_token_db(db: Session, token: str) -> type(Token):
         .first()
     )
     return token_db
+
+
+def delete_tokens_by_user_id_db(db: Session, user_id: int) -> None:
+    """Удаляет все активные сессии пользователя (например, при блокировке)."""
+    db.query(Token).filter(Token.owner_id == user_id).delete(
+        synchronize_session=False
+    )
+    db.commit()

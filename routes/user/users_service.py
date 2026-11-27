@@ -1,18 +1,23 @@
 import builtins
 
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
+from starlette import status
 from starlette.responses import Response
 
+from db.crud.token.token import delete_tokens_by_user_id_db
 from db.crud.organizer.organizer import get_organizer_by_name_db
+from db.models.user import User
 from db.schemas.organizer.organizer_create import OrganizerCreateSchema
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user import UserSchema
+from db.schemas.user.user_block import UserBlockSchema, UserUnblockSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_full_name import UserFullNameSchema
+from managers.cypher_manager import CypherManager
 from managers.email_verification_manager import EmailVerificationManager
 from managers.organizer import OrganizerManager
 from managers.system_notice_manager import SystemNoticeManager
@@ -32,6 +37,8 @@ class UsersService:
         self.__profile_updated_message = "profile updated"
         self.__user_data_updated_message = "user data updated"
         self.__user_deleted_message = "user deleted"
+        self.__user_blocked_message = "user blocked"
+        self.__user_unblocked_message = "user unblocked"
 
     def create_user(
         self, response: Response, user: UserCreateSchema, token: str
@@ -168,6 +175,11 @@ class UsersService:
             educational_institution=user_db.educational_institution,
             is_approved=user_db.is_approved,
             email_verified=user_db.email_verified,
+            is_blocked=user_db.is_blocked,
+            blocked_reason=user_db.blocked_reason,
+            blocked_by=user_db.blocked_by,
+            blocked_by_name=user_db.blocked_by_name,
+            blocked_at=user_db.blocked_at,
         )
         return user
 
@@ -185,3 +197,84 @@ class UsersService:
 
         self.__user_manager.delete_user_not_approved(user_to_delete_db)
         return {"message": self.__user_deleted_message}
+
+    # ------------------------------------------------------------------
+    # блокировка/разблокировка администратором
+    # ------------------------------------------------------------------
+    def block_user(self, response: Response, token: str, data: UserBlockSchema):
+        admin_db = self.__require_admin(response, token)
+
+        # сначала дешёвые проверки, потом повторная аутентификация
+        reason = (data.reason or "").strip()
+        if not reason:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "block reason is required"},
+            )
+
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            data.user_id
+        )
+        if user_db.id == admin_db.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "cannot block yourself"},
+            )
+        self.__user_manager.raise_exception_if_already_blocked(user_db.is_blocked)
+
+        self.__verify_reauth(admin_db, data.reauth)
+
+        self.__user_manager.block_user(user_db, reason, admin_db)
+        # активные сессии заблокированного — закрываем
+        delete_tokens_by_user_id_db(self.__db, user_db.id)
+        return {"message": self.__user_blocked_message}
+
+    def unblock_user(self, response: Response, token: str, data: UserUnblockSchema):
+        admin_db = self.__require_admin(response, token)
+
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            data.user_id
+        )
+        self.__user_manager.raise_exception_if_not_blocked(user_db.is_blocked)
+
+        self.__verify_reauth(admin_db, data.reauth)
+
+        self.__user_manager.unblock_user(user_db)
+        return {"message": self.__user_unblocked_message}
+
+    def __require_admin(self, response: Response, token: str) -> User:
+        decoded_token = self.__token_manager.decode_token(token, response)
+        admin_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        self.__user_manager.raise_exception_if_user_is_not_admin(admin_db.role)
+        return admin_db
+
+    def __verify_reauth(self, admin_db: User, reauth) -> None:
+        """Повторная аутентификация админа: пароль ЛИБО ключ WebAuthn."""
+        if reauth.type == "password":
+            if not reauth.password:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"error": "reauth password is required"},
+                )
+            password = CypherManager().decrypt_password(reauth.password)
+            self.__user_manager.check_user_password(admin_db, password)
+            return
+
+        if reauth.type == "webauthn":
+            if not reauth.response:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"error": "reauth credential is required"},
+                )
+            # ленивый импорт — webauthn_service тянет auth_service
+            from routes.auth.webauthn_service import WebauthnService
+
+            WebauthnService(self.__db).reauth_verify(admin_db.id, reauth.response)
+            return
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error": "invalid reauth type"},
+        )

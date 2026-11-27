@@ -186,6 +186,8 @@ class URLs(Enum):
     get_users_by_name = "/get_users_by_name"
     get_judges_full_names_by_name_part = "/get_judges_full_names_by_name_part"
     delete_user_not_approved = "/delete_user_not_approved"
+    block_user = "/block_user"
+    unblock_user = "/unblock_user"
 
     # criteria
     criteria = "/api/criteria"

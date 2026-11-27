@@ -7,6 +7,7 @@ from starlette.responses import Response
 from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.register import UserRegisterSchema
+from db.schemas.user.user_block import UserBlockSchema, UserUnblockSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from dependencies.dependencies import get_db, authorized_only
@@ -22,6 +23,10 @@ register_rate_limit = Depends(
 )
 check_email_rate_limit = Depends(
     make_rate_limit("check_email", limit=30, window_seconds=300)
+)
+# перебор пароля/ключа при повторной аутентификации блокировки
+block_reauth_rate_limit = Depends(
+    make_rate_limit("user_block_reauth", limit=10, window_seconds=300)
 )
 
 
@@ -195,3 +200,28 @@ async def delete_user_not_approved(
     return service.delete_user_not_approved(
         response, token, user_id
     )
+
+
+@users.post(URLs.block_user.value)
+async def block_user(
+    response: Response,
+    data: UserBlockSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+    _rate_limit=block_reauth_rate_limit,
+):
+    """Блокировка пользователя: причина + повторная аутентификация админа."""
+    service = UsersService(db)
+    return service.block_user(response, token, data)
+
+
+@users.post(URLs.unblock_user.value)
+async def unblock_user(
+    response: Response,
+    data: UserUnblockSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+    _rate_limit=block_reauth_rate_limit,
+):
+    service = UsersService(db)
+    return service.unblock_user(response, token, data)

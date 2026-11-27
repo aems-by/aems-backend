@@ -43,6 +43,9 @@ class AuthService:
         )
         self.__user_manager.check_user_password(user_db, user_login.password)
 
+        # блокировка администратором: вход по паролю закрыт
+        self.__user_manager.raise_exception_if_user_is_blocked(user_db.is_blocked)
+
         # Система одобрения администратором отключена: доступ открывается
         # сразу после подтверждения почты одноразовым кодом.
         if not user_db.email_verified:
