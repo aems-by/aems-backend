@@ -150,10 +150,11 @@ async def get_event_with_team_participants(
 @events.post(URLs.event.value)
 async def create_event(
     response: Response,
-    logo: UploadFile,
-    rules: UploadFile,
     background_tasks: BackgroundTasks,
+    logo: UploadFile,
     event_data: str = Form(...),
+    # положение не нужно для мероприятия (event_type == "registration")
+    rules: UploadFile | None = None,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:

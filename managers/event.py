@@ -136,7 +136,7 @@ class EventManager:
         self,
         event: EventCreateSchema,
         logo: UploadFile,
-        rules: UploadFile,
+        rules: UploadFile | None,
         background_tasks,
         owner_id: int,
     ):
@@ -158,14 +158,18 @@ class EventManager:
         )
 
         rules_file_manager = FileManager()
-        await rules_file_manager.get_file_info(rules)
-        rules_file_manager.validate_file_extension(
-            rules.filename, FileExtensions.DOC.value
-        )
-        rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
-        rule_path = rules_file_manager.save_file(
-            FileSavePath.DOC.value, background_tasks
-        )
+        if rules is not None:
+            await rules_file_manager.get_file_info(rules)
+            rules_file_manager.validate_file_extension(
+                rules.filename, FileExtensions.DOC.value
+            )
+            rules_file_manager.validate_file_size(FileSizeLimitBytes.DOC_limit.value)
+            rule_path = rules_file_manager.save_file(
+                FileSavePath.DOC.value, background_tasks
+            )
+        else:
+            # у мероприятия (event_type == "registration") положения нет
+            rule_path = "/"
 
         return create_event_db(self.__db, event, logo_path, rule_path, owner_id)
 

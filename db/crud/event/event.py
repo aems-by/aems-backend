@@ -358,6 +358,19 @@ def get_event_by_id_db(db: Session, event_id: int) -> type(Event) | None:
     return event_db
 
 
+def get_published_registration_events_db(
+    db: Session,
+) -> list[type(Event)]:
+    """Опубликованные мероприятия (только регистрация) — для публичной
+    страницы «Проверка регистрации»."""
+    return (
+        db.query(Event)
+        .filter(Event.event_type == "registration", Event.published.is_(True))
+        .order_by(Event.holding_start_date)
+        .all()
+    )
+
+
 def get_event_by_id_with_nominations_db(db: Session, event_db: type(Event)):
     educational_institution = event_db.owner.educational_institution
     event_schema = EventGetSchema.from_orm(event_db)

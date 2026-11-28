@@ -21,6 +21,11 @@ class EventUpdateSchema(BaseModel):
 
     published: bool | None = None
 
+    event_type: str | None = None
+    registration_mode: str | None = None
+    capacity_limit: int | None = None
+    show_registration_tag: bool | None = None
+
     event_level: str | None = None
 
     description: str | None = None

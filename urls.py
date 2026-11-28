@@ -224,6 +224,25 @@ class URLs(Enum):
     reply_appeal = "/reply"
     close_appeal = "/close"
 
+    # event_registration (мероприятие: форма регистрации + заявки)
+    event_registration_prefix = "/api/event_registration"
+    event_registration_tags = ["event_registration"]
+    get_form_fields = "/form_fields"
+    create_form_field = "/form_field"
+    update_form_field = "/form_field"
+    update_fields_order = "/fields_order"
+    delete_form_field = "/form_field"
+    create_registration = "/registration"
+    get_registrations = "/registrations"
+    update_registration_status = "/registration_status"
+    delete_registration = "/registration"
+    # публичная проверка статуса заявки (без входа) и список мероприятий
+    # с открытой регистрацией — для страницы «Проверка регистрации»
+    check_registration_status = "/check_status"
+    public_registration_events = "/public_events"
+    # выгрузка заявок в Excel (для организатора)
+    export_registrations = "/export"
+
     # system notice
     system_notice_prefix = "/api/system_notice"
     system_notice_tag = ["system_notice"]

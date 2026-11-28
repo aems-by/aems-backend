@@ -290,6 +290,55 @@ class FeedbackManager:
         }
         return self.__render_template("appeal_answer_template.html", context)
 
+    def form_event_registration_received(
+        self,
+        event_name: str,
+        full_name: str,
+        email: str,
+        auto: bool,
+    ) -> str:
+        """Подтверждение гостю о принятии заявки на мероприятие."""
+        self.subject = (
+            f"Регистрация на мероприятие «{event_name}» подтверждена"
+            if auto
+            else f"Заявка на мероприятие «{event_name}» принята"
+        )
+        context = {
+            "event_name": event_name,
+            "full_name": full_name,
+            "email": email,
+            "auto": auto,
+            "event_url": _join_url(self.domain_url, "events"),
+            "domain_url": self.domain_url,
+        }
+        return self.__render_template(
+            "event_registration_received_template.html", context
+        )
+
+    def form_event_registration_status(
+        self,
+        event_name: str,
+        full_name: str,
+        email: str,
+        confirmed: bool,
+    ) -> str:
+        """Уведомление гостю о решении организатора по заявке."""
+        self.subject = (
+            f"Регистрация на мероприятие «{event_name}» подтверждена"
+            if confirmed
+            else f"Заявка на мероприятие «{event_name}» отклонена"
+        )
+        context = {
+            "event_name": event_name,
+            "full_name": full_name,
+            "email": email,
+            "confirmed": confirmed,
+            "event_url": _join_url(self.domain_url, "events"),
+            "domain_url": self.domain_url,
+        }
+        return self.__render_template(
+            "event_registration_status_template.html", context
+        )
 
     def create_final_protocol(
             self,

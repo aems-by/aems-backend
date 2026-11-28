@@ -49,6 +49,7 @@ from routes.appeal.appeal import appeal
 from routes.system_notice.system_notice import system_notice
 from routes.organizer.organizer import organizers
 from routes.certificate.certificate import certificate
+from routes.event_registration.event_registration import event_registration
 
 
 from db.models.annotations import Annotation
@@ -89,6 +90,8 @@ from db.database import SessionLocal
 from db.models.reset_token import ResetToken
 from db.models.email_verification_code import EmailVerificationCode
 from db.models.appeal import Appeal, AppealMessage
+from db.models.event_form_field import EventFormField
+from db.models.event_registration import EventRegistration
 # импорт нужен до create_all — иначе таблица ключей WebAuthn не создастся
 from db.models.webauthn_credential import WebauthnCredential
 
@@ -285,6 +288,7 @@ app.include_router(appeal)
 app.include_router(system_notice)
 app.include_router(organizers)
 app.include_router(certificate)
+app.include_router(event_registration)
 
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"

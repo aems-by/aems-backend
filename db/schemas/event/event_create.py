@@ -20,6 +20,15 @@ class EventCreateSchema(BaseModel):
 
     published: bool = True
 
+    # "competition" (по умолчанию) | "registration" (мероприятие без компетенций)
+    event_type: str = "competition"
+    # для event_type == "registration": "auto" | "manual"
+    registration_mode: str = "auto"
+    # лимит мест; None/отсутствие — без лимита
+    capacity_limit: int | None = None
+    # бейдж «Публичная регистрация» на карточке (выбор создателя)
+    show_registration_tag: bool = True
+
     event_level: str = EventLevel.other.value
 
     description: str = "no description"

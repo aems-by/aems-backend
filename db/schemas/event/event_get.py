@@ -20,6 +20,11 @@ class EventGetSchema(BaseModel):
 
     published: bool
 
+    event_type: str = "competition"
+    registration_mode: str = "auto"
+    capacity_limit: int | None = None
+    show_registration_tag: bool = True
+
     event_level: str
 
     description: str

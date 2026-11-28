@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from db.models.user import User
     from db.models.organizer import Organizer
     from db.models.nomination import Nomination
+    from db.models.event_form_field import EventFormField
+    from db.models.event_registration import EventRegistration
 
 
 class Event(Base):
@@ -43,6 +45,21 @@ class Event(Base):
 
     published: bool = Column(Boolean, nullable=False, default=True)
 
+    # тип события: "competition" (соревнование, есть компетенции) |
+    # "registration" (мероприятие — только регистрация участников)
+    event_type: str = Column(String, nullable=False, default="competition")
+
+    # для event_type == "registration": как принимать заявки —
+    # "auto" (подтверждать сразу) | "manual" (организатор подтверждает сам)
+    registration_mode: str = Column(String, nullable=False, default="auto")
+
+    # лимит мест на мероприятии; None — без лимита
+    capacity_limit: int = Column(Integer, nullable=True, default=None)
+
+    # показывать ли на карточке бейдж «Публичная регистрация»
+    # (только для event_type == "registration"; выбор создателя)
+    show_registration_tag: bool = Column(Boolean, nullable=False, default=True)
+
     event_level: str = Column(String, nullable=False, default=EventLevel.other)
 
     description: str = Column(String, nullable=False, default="no description")
@@ -60,6 +77,19 @@ class Event(Base):
         "Nomination",
         back_populates="events",
         secondary="nomination_event",
+        cascade="all, delete",
+        passive_deletes=True,
+    )
+    form_fields: Mapped[list["EventFormField"]] = relationship(
+        "EventFormField",
+        back_populates="event",
+        cascade="all, delete",
+        passive_deletes=True,
+        order_by="EventFormField.sort_order",
+    )
+    registrations: Mapped[list["EventRegistration"]] = relationship(
+        "EventRegistration",
+        back_populates="event",
         cascade="all, delete",
         passive_deletes=True,
     )

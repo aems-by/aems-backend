@@ -1,5 +1,6 @@
-from fastapi import UploadFile, BackgroundTasks
+from fastapi import UploadFile, BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
+from starlette import status
 from starlette.responses import Response
 
 from db.schemas.event.event_by_id import EventWithNominationsSchema
@@ -7,6 +8,9 @@ from managers.event import EventManager
 from managers.organizer import OrganizerManager
 from managers.token import TokenManager
 from managers.user import UserManager
+from routes.event_registration.event_registration_service import (
+    EventRegistrationService,
+)
 
 
 class EventsService:
@@ -122,15 +126,47 @@ class EventsService:
         background_tasks: BackgroundTasks,
         event_data: str,
         logo: UploadFile,
-        rules: UploadFile,
+        rules: UploadFile | None,
     ) -> dict[str, str]:
         event = self.__event_manager.parse_create_schema(event_data)
         decoded_token = self.__token_manager.decode_token(token, response)
         self.__user_manager.raise_exception_if_user_specialist(decoded_token.role)
+
+        if event.event_type not in {"competition", "registration"}:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "invalid event type"},
+            )
+        if event.registration_mode not in {"auto", "manual"}:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "invalid registration mode"},
+            )
+        if (
+            event.capacity_limit is not None
+            and event.capacity_limit < 1
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "capacity limit must be positive"},
+            )
+
+        # Мероприятие (только регистрация) создаётся без положения и без
+        # компетенций; для соревнования PDF-положение обязательно.
+        if event.event_type != "registration" and rules is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "regulation file is required"},
+            )
+
         event_id = await self.__event_manager.create(
             event, logo, rules, background_tasks, decoded_token.user_id
         )
         self.__organizer_manager.process_organizers(event.organizers, event_id)
+
+        # системные поля формы регистрации (Фамилия/Имя/Отчество/Почта)
+        if event.event_type == "registration":
+            EventRegistrationService(self.__db).seed_system_fields(event_id)
 
         return {"message": self.__event_created_message}
 

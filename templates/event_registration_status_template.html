@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, button, footer %}
+        {{ header("Портал aems.by", "Решение по заявке") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте, {{ full_name }}!</p>
+            {% if confirmed %}
+            <p class="email-text">
+                Ваша заявка на мероприятие <b>«{{ event_name }}»</b>
+                подтверждена. Вы в списке участников.
+            </p>
+            {% else %}
+            <p class="email-text">
+                К сожалению, ваша заявка на мероприятие
+                <b>«{{ event_name }}»</b> отклонена организатором.
+            </p>
+            {% endif %}
+            <div class="email-hint">
+                Это письмо отправлено автоматически на адрес
+                <b>{{ email }}</b>.
+            </div>
+            {{ button(event_url, "Перейти к мероприятиям") }}
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
+</html>
