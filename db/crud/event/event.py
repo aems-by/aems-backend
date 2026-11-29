@@ -616,3 +616,25 @@ def get_event_teams_not_related_db(
 def delete_event_db(db: Session, event_db: Event):
     db.delete(event_db)
     db.commit()
+
+
+def get_events_for_api_user_db(db: Session) -> list[type(Event)]:
+    """Все мероприятия — для администратора в открытом API."""
+    return db.query(Event).order_by(Event.id).all()
+
+
+def get_events_by_owner_or_ids_db(
+    db: Session, owner_id: int, event_ids: list[int]
+) -> list[type(Event)]:
+    """Мероприятия пользователя открытого API: свои + где он в жюри."""
+    return (
+        db.query(Event)
+        .filter(
+            cast(
+                "ColumnElement[bool]",
+                or_(Event.owner_id == owner_id, Event.id.in_(event_ids)),
+            )
+        )
+        .order_by(Event.id)
+        .all()
+    )

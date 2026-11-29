@@ -285,3 +285,45 @@ class URLs(Enum):
     create_certificate = "/create_certificate"
     create_certificate_for_each_participant = "/create_certificate_for_each_participant"
     get_certificate_in_pdf = "/get_certificate_in_pdf"
+    # api key — персональный ключ пользователя (настройки, перевыпуск)
+    api_key_prefix = "/api/api_key"
+    api_key_tags = ["api_key"]
+    get_api_key = "/key"
+    regenerate_api_key = "/key/regenerate"
+
+    # open api — открытые API по заголовку X-API-Key (документация: /api-docs)
+    open_api_prefix = "/api/open"
+    open_api_tags = ["open_api"]
+    # служебное
+    open_me = "/me"
+    open_meta = "/meta"
+    open_stats = "/stats"
+    # мероприятия
+    open_events = "/events"
+    open_event_by_id = "/events/{event_id}"
+    open_event_nominations = "/events/{event_id}/nominations"
+    open_event_teams = "/events/{event_id}/teams"
+    open_event_participants = "/events/{event_id}/participants"
+    open_event_standings = "/events/{event_id}/standings"
+    # заявки на регистрацию (событие без компетенций)
+    open_event_registrations = "/events/{event_id}/registrations"
+    open_registrations = "/registrations"
+    open_registration_by_id = "/registrations/{registration_id}"
+    open_registration_status = "/registrations/{registration_id}/status"
+    # участники и сертификаты
+    open_participants = "/participants"
+    open_participant_by_id = "/participants/{participant_id}"
+    open_participant_certificates = "/participants/{participant_id}/certificates"
+    open_certificates = "/certificates"
+    # вебхуки: управление подписками по API-ключу (для автоматизации)
+    open_webhooks = "/webhooks"
+    open_webhook_by_id = "/webhooks/{webhook_id}"
+    open_webhook_rotate = "/webhooks/{webhook_id}/rotate"
+
+    # webhooks — подписки пользователя на события портала
+    webhook_prefix = "/api/webhook"
+    webhook_tags = ["webhook"]
+    webhook_list = "/webhooks"
+    webhook_create = "/webhooks"
+    webhook_item = "/webhooks/{webhook_id}"
+    webhook_rotate = "/webhooks/{webhook_id}/rotate"

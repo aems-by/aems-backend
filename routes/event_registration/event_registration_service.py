@@ -55,6 +55,7 @@ from managers.event import EventManager
 from managers.feedback_manager import FeedbackManager
 from managers.mail_manager import MailManager
 from managers.token import TokenManager
+from managers.webhook_manager import WebhookManager
 from utils.captcha import verify_turnstile
 
 settings = get_settings()
@@ -380,6 +381,19 @@ class EventRegistrationService:
         event_db = self.__get_event_or_404(registration_db.event_id)
         self.__check_owner(response, token, event_db)
 
+        return await self.change_status(
+            registration_db, event_db, reg_status, background_tasks
+        )
+
+    async def change_status(
+        self,
+        registration_db: EventRegistration,
+        event_db: Event,
+        reg_status: str,
+        background_tasks: BackgroundTasks,
+    ) -> dict:
+        """Ядро смены статуса (без проверки владельца) — используется
+        организатором и открытым API по API-ключу."""
         if reg_status not in {
             EventRegistration.STATUS_NEW,
             EventRegistration.STATUS_CONFIRMED,
@@ -392,6 +406,15 @@ class EventRegistrationService:
 
         previous_status = registration_db.status
         updated = set_registration_status_db(self.__db, registration_db, reg_status)
+
+        # вебхук организатора: статус заявки изменился
+        if reg_status != previous_status:
+            WebhookManager(self.__db).dispatch(
+                event_db.owner_id,
+                "registration.status_changed",
+                self.__serialize_registration(updated),
+                background_tasks,
+            )
 
         # письмо гостю о решении организатора (подтверждение / отказ)
         if (
@@ -514,6 +537,18 @@ class EventRegistrationService:
             data.captcha_token, request, expected_action="event_register"
         )
 
+        return await self.create_registration(
+            event_db, data, background_tasks
+        )
+
+    async def create_registration(
+        self,
+        event_db: Event,
+        data: EventRegistrationCreateSchema,
+        background_tasks: BackgroundTasks,
+    ) -> dict:
+        """Ядро приёма заявки (без капчи) — используется публичной
+        формой и открытым API по API-ключу организатора."""
         # дубликат почты на этом мероприятии
         if get_registration_db(self.__db, event_db.id, data.email):
             raise HTTPException(
@@ -547,6 +582,14 @@ class EventRegistrationService:
             event_db,
             registration_db,
             status_value == EventRegistration.STATUS_CONFIRMED,
+            background_tasks,
+        )
+
+        # вебхук организатора: пришла новая заявка
+        WebhookManager(self.__db).dispatch(
+            event_db.owner_id,
+            "registration.created",
+            self.__serialize_registration(registration_db),
             background_tasks,
         )
 

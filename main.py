@@ -50,6 +50,9 @@ from routes.system_notice.system_notice import system_notice
 from routes.organizer.organizer import organizers
 from routes.certificate.certificate import certificate
 from routes.event_registration.event_registration import event_registration
+from routes.api_key.api_key import api_key
+from routes.open_api.open_api import open_api
+from routes.webhook.webhook import webhook
 
 
 from db.models.annotations import Annotation
@@ -92,6 +95,9 @@ from db.models.email_verification_code import EmailVerificationCode
 from db.models.appeal import Appeal, AppealMessage
 from db.models.event_form_field import EventFormField
 from db.models.event_registration import EventRegistration
+# таблицы открытых API: ключи пользователей и их вебхуки (нужны до create_all)
+from db.models.api_key import ApiKey
+from db.models.webhook import Webhook
 # импорт нужен до create_all — иначе таблица ключей WebAuthn не создастся
 from db.models.webauthn_credential import WebauthnCredential
 
@@ -145,6 +151,9 @@ SENSITIVE_FIELDS = {
     "token",
     "reset_token",
     "access_token",
+    # персональный API-ключ и секрет подписи вебхука
+    "api_key",
+    "secret",
 }
 
 
@@ -181,6 +190,24 @@ def _mask_sensitive_params(params) -> dict:
     return {k: _mask_sensitive_value(k, v) for k, v in params.items()}
 
 
+def _mask_sensitive_response(body: str) -> str:
+    """Тело ответа без API-ключей, секретов вебхуков и кодов.
+
+    Без этого персональный ключ оседал бы в таблице responses и в
+    сгенерированных replay-скриптах (generated_code/).
+    """
+    try:
+        data = json.loads(body)
+    except (ValueError, TypeError):
+        return body
+    if not isinstance(data, dict):
+        return body
+    return json.dumps(
+        {k: _mask_sensitive_value(k, v) for k, v in data.items()},
+        ensure_ascii=False,
+    )
+
+
 @app.middleware("http")
 async def logging_middleware(request: Request, call_next):
     if "no_logging" in request.headers or settings.debug == "True":
@@ -190,7 +217,12 @@ async def logging_middleware(request: Request, call_next):
         # Не пишем в лог учётные данные: куки/заголовки авторизации маскируются,
         # иначе JWT всех пользователей оседают в таблицах requests/responses
         # и в сгенерированных replay-скриптах (generated_code/).
-        sensitive_headers = {b"cookie", b"authorization", b"set-cookie"}
+        sensitive_headers = {
+            b"cookie",
+            b"authorization",
+            b"set-cookie",
+            b"x-api-key",
+        }
         masked_headers = [
             (key, b"***" if key.lower() in sensitive_headers else value)
             for key, value in request.headers.raw
@@ -227,6 +259,7 @@ async def logging_middleware(request: Request, call_next):
                     response_body = [chunk async for chunk in response.body_iterator]
                     response.body_iterator = iterate_in_threadpool(iter(response_body))
                     response_body = response_body[0].decode()
+                    response_body = _mask_sensitive_response(response_body)
                     status_code = str(response.status_code)
 
             except Exception as e:
@@ -289,6 +322,9 @@ app.include_router(system_notice)
 app.include_router(organizers)
 app.include_router(certificate)
 app.include_router(event_registration)
+app.include_router(api_key)
+app.include_router(open_api)
+app.include_router(webhook)
 
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"

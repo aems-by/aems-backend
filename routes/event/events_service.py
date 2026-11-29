@@ -8,6 +8,7 @@ from managers.event import EventManager
 from managers.organizer import OrganizerManager
 from managers.token import TokenManager
 from managers.user import UserManager
+from managers.webhook_manager import WebhookManager
 from routes.event_registration.event_registration_service import (
     EventRegistrationService,
 )
@@ -163,6 +164,19 @@ class EventsService:
             event, logo, rules, background_tasks, decoded_token.user_id
         )
         self.__organizer_manager.process_organizers(event.organizers, event_id)
+
+        # вебхук: новое мероприятие создано
+        WebhookManager(self.__db).dispatch(
+            decoded_token.user_id,
+            "event.created",
+            {
+                "id": event_id,
+                "name": event.name,
+                "event_type": event.event_type,
+                "url": f"https://aems.by/events/{event_id}",
+            },
+            background_tasks,
+        )
 
         # системные поля формы регистрации (Фамилия/Имя/Отчество/Почта)
         if event.event_type == "registration":

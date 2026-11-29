@@ -44,6 +44,9 @@ from db.models.certificate_organizers import CertificateOrganizer
 
 from db.models.reset_token import ResetToken
 from db.models.verification_token import VerificationToken
+# открытые API: персональные ключи и вебхуки пользователей
+from db.models.api_key import ApiKey
+from db.models.webhook import Webhook
 
 
 from db.database import Base
