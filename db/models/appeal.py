@@ -22,8 +22,9 @@ class Appeal(Base):
 
     id: int = Column(Integer, primary_key=True, autoincrement=True)
 
-    # куда обращение: "admin" (администрация портала) | "event" (организатор мероприятия)
-    recipient: str = Column(String, nullable=False, default=RECIPIENT_ADMIN)
+    # куда обращение: "event" (организатор мероприятия); "admin" —
+    # исторические строки, канал обращений к администрации закрыт
+    recipient: str = Column(String, nullable=False, default=RECIPIENT_EVENT)
     # заполнено только для recipient == "event"
     event_id: int = Column(
         Integer, ForeignKey("event.id", ondelete="SET NULL"), nullable=True

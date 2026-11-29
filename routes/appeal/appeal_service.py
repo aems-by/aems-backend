@@ -27,7 +27,9 @@ from managers.token import TokenManager
 
 settings = get_settings()
 
-RECIPIENTS = {Appeal.RECIPIENT_ADMIN, Appeal.RECIPIENT_EVENT}
+# Обращения к администрации закрыты: связь с администрацией портала
+# только по почте info@aems.by. Принимаем только обращения организаторам.
+RECIPIENTS = {Appeal.RECIPIENT_EVENT}
 
 
 class AppealService:
@@ -212,10 +214,7 @@ class AppealService:
     # внутри класса имя `list` затеняет встроенный список (метод list) —
     # аннотации после него пишем через builtins.list, как в users_service
     def __get_recipients(self, appeal: Appeal) -> builtins.list[str]:
-        """Обращение к администрации -> info@ поддержки, к мероприятию -> владелец + судьи."""
-        if appeal.recipient == Appeal.RECIPIENT_ADMIN:
-            return [settings.mail_user_sender["login"]]
-
+        """К уведомлению о новом обращении — владелец мероприятия и судьи."""
         receivers = get_appeal_recipients_emails_db(self.__db, appeal)
         return receivers or [settings.mail_user_sender["login"]]
 
@@ -230,11 +229,9 @@ class AppealService:
             return
 
         feedback_manager = FeedbackManager()
-        recipient_label = (
-            "Администрация портала"
-            if appeal.recipient == Appeal.RECIPIENT_ADMIN
-            else "Организатор мероприятия"
-        )
+        # адресат только один — организатор мероприятия (обращения
+        # к администрации закрыты, связь с ней — по почте)
+        recipient_label = "Организатор мероприятия"
         body = feedback_manager.form_appeal_notice(
             appeal_id=appeal.id,
             recipient_label=recipient_label,

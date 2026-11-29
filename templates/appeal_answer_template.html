@@ -9,7 +9,7 @@
 <div class="email-wrapper">
     <div class="email-card">
         {% from "_email_layout.html" import header, button, footer %}
-        {{ header("Портал aems.by", "Ответ на обращение" if not closed else "Обращение закрыто") }}
+        {{ header("AEMS.BY", "Ответ на обращение" if not closed else "Обращение закрыто") }}
         <div class="email-body">
             <p class="email-greeting">
                 {% if closed %}Обращение №{{ appeal_id }} закрыто{% else %}Ответ на обращение №{{ appeal_id }}{% endif %}
