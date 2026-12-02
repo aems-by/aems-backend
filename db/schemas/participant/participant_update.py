@@ -13,7 +13,7 @@ class ParticipantUpdateSchema(BaseModel):
     region: str | None = None
     birth_date: str | None = None
     # служебные бейджи: список из bug | team | code | heart |
-    # security | lead | trophy | star; [] — снять. Ставятся только
+    # security | lead | trophy | star | meh; [] — снять. Ставятся только
     # администратором с адресом полного доступа (ParticipantsService.update)
     badges: list[str] | None = None
 
@@ -24,7 +24,17 @@ class ParticipantUpdateSchema(BaseModel):
     def validate_badges(cls, value: list[str] | None) -> list[str] | None:
         if value is None:
             return value
-        allowed = ("bug", "team", "code", "heart", "security", "lead", "trophy", "star")
+        allowed = (
+            "bug",
+            "team",
+            "code",
+            "heart",
+            "security",
+            "lead",
+            "trophy",
+            "star",
+            "meh",
+        )
         invalid = [badge for badge in value if badge not in allowed]
         if invalid:
             raise ValueError(f"badges must be a subset of {allowed}")

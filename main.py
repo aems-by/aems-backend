@@ -103,6 +103,8 @@ from db.models.webhook import Webhook
 from db.models.webauthn_credential import WebauthnCredential
 # публичные профили участников (aems.by/{slug}) — нужны до create_all
 from db.models.public_profile import PublicProfile
+# токен Яндекс Музыки блока профиля — до create_all
+from db.models.yandex_music import YandexMusicToken
 
 settings = get_settings()
 
@@ -301,9 +303,26 @@ async def logging_middleware(request: Request, call_next):
                         first_chunk = chunk
                         break
                     if first_chunk is not None:
-                        response_body = _mask_sensitive_response(
-                            first_chunk.decode(errors="replace")
-                        )
+                        media_type = (response.media_type or "").lower()
+                        if media_type.startswith(
+                            ("image/", "audio/", "video/", "font/")
+                        ) or media_type in (
+                            "application/octet-stream",
+                            "application/pdf",
+                            "application/zip",
+                        ):
+                            # бинарные ответы (обложки, файлы) в журнал
+                            # не пишем: NUL-байты не проходят в PostgreSQL,
+                            # а мусор из картинок в логах не нужен
+                            response_body = f"<binary: {media_type or 'unknown'}>"
+                        else:
+                            # текст: убираем NUL — PostgreSQL не принимает
+                            # строковые литералы с \x00
+                            response_body = _mask_sensitive_response(
+                                first_chunk.decode(errors="replace").replace(
+                                    "\x00", ""
+                                )
+                            )
 
                         async def _rechain(first, rest):
                             yield first

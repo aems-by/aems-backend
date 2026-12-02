@@ -103,3 +103,5 @@ networkx==3.4.2
 tk==0.1.0
 matplotlib==3.10.0
 aiofiles==24.1.0
+# блок «Яндекс Музыка» в публичном профиле (Ynison-состояние плеера)
+yandex-music[ynison]==3.2.2

@@ -131,6 +131,10 @@ class URLs(Enum):
     public_profile_photos = "/{profile_id}/photos"
     public_profile_update = "/{profile_id}"
     public_profile_delete = "/{profile_id}"
+    # блок «Яндекс Музыка»: токен (только админ) и данные трека (публично)
+    public_profile_yandex_token = "/{profile_id}/yandex_music/token"
+    public_profile_yandex_track = "/{profile_id}/yandex_music/track"
+    public_profile_yandex_cover = "/{profile_id}/yandex_music/cover"
 
     # race_round
     race_round_prefix = "/api/race_round"

@@ -4,7 +4,17 @@ from typing import Annotated, Literal, Union
 from pydantic import BaseModel, Field, field_validator
 
 # допустимые бейджи (те же, что у участников)
-ALLOWED_BADGES = ("bug", "team", "code", "heart", "security", "lead", "trophy", "star")
+ALLOWED_BADGES = (
+    "bug",
+    "team",
+    "code",
+    "heart",
+    "security",
+    "lead",
+    "trophy",
+    "star",
+    "meh",
+)
 
 
 def _validate_badges(value: list[str] | None) -> list[str] | None:
@@ -60,6 +70,17 @@ class ProfileAchievementSchema(BaseModel):
 
 
 # ── контент-блоки публичного профиля ─────────────────────────
+
+class ProfileYandexMusicBlock(BaseModel):
+    """Блок «Яндекс Музыка»: текущий трек с обложкой и автором.
+
+    Токен в блоке не хранится — content публичный, а токен живёт в
+    отдельной таблице yandex_music_tokens и на страницу не попадает.
+    """
+
+    type: Literal["yandex_music"]
+    title: str = ""
+
 
 class ProfileTextBlock(BaseModel):
     """Текстовый блок: заголовок + абзацы."""
@@ -127,6 +148,7 @@ ProfileBlockSchema = Annotated[
         ProfileTableBlock,
         ProfilePhotosBlock,
         ProfileAchievementsBlock,
+        ProfileYandexMusicBlock,
     ],
     Field(discriminator="type"),
 ]
