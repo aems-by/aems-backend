@@ -19,6 +19,7 @@ from managers.team import TeamManager
 from managers.team_participant import TeamParticipantManager
 from managers.token import TokenManager
 from managers.user import UserManager
+from utils.ip_access import has_foreign_access
 from utils.validation_util import Validator
 
 
@@ -76,13 +77,22 @@ class TeamParticipantService:
         team_db: type(Team),
         user_db: type(User),
     ):
-        if user_db.role != UserRole.admin:
-            self.__team_manager.raise_exception_if_owner_wrong(
-                team_db, user_db.id
-            )
-            self.__participant_manager.raise_exception_if_owner_wrong(
-                participant_db, user_db
-            )
+        is_owner = (
+            team_db.creator_id == user_db.id
+            and participant_db.creator_id == user_db.id
+        )
+        if is_owner:
+            return
+        # чужие команды и участники — только администратору
+        # с адреса полного доступа (201.58.181.127)
+        if user_db.role == UserRole.admin and has_foreign_access(
+            None, user_db.role
+        ):
+            return
+        self.__team_manager.raise_exception_if_owner_wrong(team_db, user_db.id)
+        self.__participant_manager.raise_exception_if_owner_wrong(
+            participant_db, user_db
+        )
 
     def get_participants_by_relation_to_nomination_event_team(
         self,
@@ -112,7 +122,9 @@ class TeamParticipantService:
         )
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db, user_db
+            nomination_event_db,
+            user_db,
+            has_foreign_access(None, user_db.role),
         )
         return self.__team_participant_manager.get_participants_by_relation_to_nomination_event_team(
             nomination_event_db, team_db, related
@@ -129,9 +141,20 @@ class TeamParticipantService:
         self.__user_manager.get_user_by_id_or_raise_if_not_found(decoded_token.user_id)
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
-        self.__team_manager.raise_exception_if_owner_wrong(
-            team_db, decoded_token.user_id
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
         )
+        # чужую команду участники покидают только с адреса полного доступа
+        if not (
+            team_db.creator_id == decoded_token.user_id
+            or (
+                user_db.role == UserRole.admin
+                and has_foreign_access(None, user_db.role)
+            )
+        ):
+            self.__team_manager.raise_exception_if_owner_wrong(
+                team_db, decoded_token.user_id
+            )
 
         participants_db = []
         for id in participants_ids:

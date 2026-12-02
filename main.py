@@ -53,6 +53,7 @@ from routes.event_registration.event_registration import event_registration
 from routes.api_key.api_key import api_key
 from routes.open_api.open_api import open_api
 from routes.webhook.webhook import webhook
+from routes.public_profile.public_profile import public_profiles
 
 
 from db.models.annotations import Annotation
@@ -100,10 +101,29 @@ from db.models.api_key import ApiKey
 from db.models.webhook import Webhook
 # импорт нужен до create_all — иначе таблица ключей WebAuthn не создастся
 from db.models.webauthn_credential import WebauthnCredential
+# публичные профили участников (aems.by/{slug}) — нужны до create_all
+from db.models.public_profile import PublicProfile
 
 settings = get_settings()
 
 app = FastAPI()
+
+
+@app.middleware("http")
+async def client_ip_context_middleware(request, call_next):
+    """Сохраняет IP клиента в контексте выполнения.
+
+    Нужно для проверки адреса полного доступа администратора
+    (201.58.181.127) в сервисах, куда Request не проброшен:
+    см. utils.ip_access.set_current_client_ip / has_foreign_access.
+    """
+    from utils.ip_access import get_client_ip, set_current_client_ip
+
+    set_current_client_ip(get_client_ip(request))
+    try:
+        return await call_next(request)
+    finally:
+        set_current_client_ip("")
 
 
 database.Base.metadata.create_all(bind=database.engine)
@@ -325,6 +345,7 @@ app.include_router(event_registration)
 app.include_router(api_key)
 app.include_router(open_api)
 app.include_router(webhook)
+app.include_router(public_profiles)
 
 app.mount(
     "/static/images", StaticFiles(directory="static/images"), name="static/images"

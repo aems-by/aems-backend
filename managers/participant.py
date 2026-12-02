@@ -11,6 +11,7 @@ from starlette import status
 
 from db.crud.participant.participant import (
     get_participants_by_owner_db,
+    get_participants_db,
     create_participant_db,
     get_participant_by_email_db,
     hide_participant_db,
@@ -87,6 +88,15 @@ class ParticipantManager:
         ]
         return participants
 
+    def list_all(self, offset: int, limit: int) -> list[ParticipantGetSchema]:
+        """Все участники системы — для администратора с адреса полного доступа."""
+        participants_db = get_participants_db(self.__db, offset, limit)
+        participants = [
+            ParticipantGetSchema.from_orm(participant_db)
+            for participant_db in participants_db
+        ]
+        return participants
+
     def get_participant_stats(
         self, participant_id: int
     ) -> dict[str, str]:
@@ -110,9 +120,11 @@ class ParticipantManager:
         ]
         return participants
     
-    def get_participants_in_system(self, name: str, offset: int, limit: int) -> list[ParticipantSearchResultSchema]:
+    def get_participants_in_system(
+        self, name: str, offset: int, limit: int, user_id: int | None = None
+    ) -> list[ParticipantSearchResultSchema]:
         participants_db = get_participant_by_name_db(
-            self.__db, name, offset, limit
+            self.__db, name, offset, limit, user_id
         )
         participants = [
             ParticipantSearchResultSchema.from_orm(participant_db)
@@ -164,9 +176,17 @@ class ParticipantManager:
         update_participant_db(self.__db, participant_db, participant_data, photo_path)
 
     def raise_exception_if_owner_wrong(
-        self, participant_db: type(Participant), user_db: type(User)
+        self,
+        participant_db: type(Participant),
+        user_db: type(User),
+        foreign_access: bool = False,
     ):
-        if user_db.role != UserRole.admin and participant_db.creator_id != user_db.id:
+        # foreign_access — администратор с адреса полного доступа:
+        # ему разрешены чужие участники; без него админ видит и
+        # редактирует только собственные записи
+        is_owner = participant_db.creator_id == user_db.id
+        is_admin_full = user_db.role == UserRole.admin and foreign_access
+        if not is_owner and not is_admin_full:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_participant_owner_error},

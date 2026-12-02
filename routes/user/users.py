@@ -8,12 +8,14 @@ from db.schemas.user.edit_profile import EditProfileSchema
 from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user_block import UserBlockSchema, UserUnblockSchema
+from db.schemas.user.user_role_change import UserRoleChangeSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from dependencies.dependencies import get_db, authorized_only
 from routes.user.users_service import UsersService
 from urls import URLs
 from utils.captcha import verify_turnstile
+from utils.ip_access import get_client_ip, is_admin_full_access_ip
 from utils.rate_limit import make_rate_limit
 
 users = APIRouter(prefix=URLs.user_prefix.value, tags=URLs.user_tags.value)
@@ -106,6 +108,22 @@ async def get_judges_full_names_by_name_part(
     ):
     service = UsersService(db)
     return service.get_judges_full_names_by_name_part(response, token, name, offset, limit)
+
+
+@users.get(URLs.my_ip.value)
+def get_my_ip(
+    request: Request,
+    token: str = Depends(authorized_only),
+):
+    """IP текущего запроса и признак адреса полного доступа.
+
+    Показывается пользователю в скрытом меню настроек:
+    для адреса полного доступа фронт отображает «localhost».
+    """
+    return {
+        "ip": get_client_ip(request),
+        "is_full_access": is_admin_full_access_ip(request),
+    }
 
 
 @users.patch(URLs.profile.value)
@@ -225,3 +243,18 @@ async def unblock_user(
 ):
     service = UsersService(db)
     return service.unblock_user(response, token, data)
+
+
+@users.post(URLs.change_user_role.value)
+async def change_user_role(
+    response: Response,
+    data: UserRoleChangeSchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    """Смена ранга (роли) пользователя: admin / judge / specialist.
+
+    Только для администратора; подтверждение выполняется на клиенте.
+    """
+    service = UsersService(db)
+    return service.change_user_role(response, token, data)

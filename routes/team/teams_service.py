@@ -10,6 +10,7 @@ from managers.team import TeamManager
 from managers.team_participant import TeamParticipantManager
 from managers.token import TokenManager
 from managers.user import UserManager
+from utils.ip_access import has_foreign_access
 from utils.validation_util import Validator
 
 
@@ -45,7 +46,10 @@ class TeamsService:
         self, response: Response, token: str, team_id: int
     ) -> list[TeamParticipantsSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        if decoded_token.role == UserRole.admin:
+        # чужая команда администратору — только с адреса полного доступа
+        if decoded_token.role == UserRole.admin and has_foreign_access(
+            None, decoded_token.role
+        ):
             decoded_token.user_id = None
         return self.__team_manager.get_by_id_and_owner_id(
             team_id, decoded_token.user_id
@@ -55,7 +59,11 @@ class TeamsService:
         self, response: Response, token: str, offset: int, limit: int
     ) -> list[TeamParticipantsSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        if decoded_token.role == UserRole.admin:
+        # все команды системы — только администратору с адреса
+        # полного доступа (201.58.181.127)
+        if decoded_token.role == UserRole.admin and has_foreign_access(
+            None, decoded_token.role
+        ):
             return self.__team_manager.list(offset, limit)
         return self.__team_manager.list_by_owner(offset, limit, decoded_token.user_id)
 
@@ -65,7 +73,9 @@ class TeamsService:
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_data.id)
         self.__team_manager.raise_exception_if_owner_wrong(
-            team_db, decoded_token.user_id
+            team_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
         )
         self.__team_manager.raise_exception_if_team_default(team_db.name)
 
@@ -81,7 +91,12 @@ class TeamsService:
 
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(team_id)
 
-        self.__team_manager.raise_exception_if_not_owner_or_admin(team_db, decoded_token.user_id, decoded_token.role)
+        self.__team_manager.raise_exception_if_not_owner_or_admin(
+            team_db,
+            decoded_token.user_id,
+            decoded_token.role,
+            has_foreign_access(None, decoded_token.role),
+        )
 
         self.__team_manager.raise_exception_if_team_participants_in_nomination_event(team_db)
 

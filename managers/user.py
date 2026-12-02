@@ -303,3 +303,8 @@ class UserManager:
         user_db.blocked_by_name = None
         user_db.blocked_at = None
         self.__db.commit()
+
+    def change_user_role(self, user_db: User, role: str):
+        """Смена ранга (роли) пользователя; role — значение UserRole."""
+        user_db.role = role
+        self.__db.commit()

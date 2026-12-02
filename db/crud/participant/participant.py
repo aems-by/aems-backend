@@ -72,6 +72,24 @@ def get_participants_by_owner_db(
     return participants_db
 
 
+def get_participants_db(
+    db: Session, offset: int, limit: int
+) -> list[type(Participant)] | None:
+    """Все участники системы (без фильтра по создателю).
+
+    Используется администратором с адреса полного доступа: чужие
+    участники видны только с этого адреса.
+    """
+    participants_db = (
+        db.query(Participant)
+        .order_by(desc(cast("ColumnElement[int]", Participant.id)))
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return participants_db
+
+
 def get_participant_by_name_db(
     db: Session, name: str, offset: int, limit: int, user_id: int = None
 ) -> list[type(Participant)] | None:
@@ -150,6 +168,12 @@ def get_participant_stats_db(db: Session, participant_id: int):
                 "birth_date": participant.birth_date,
                 "is_verified": participant.is_verified,
                 "photo_path": participant.photo_path,
+                # создатель записи: фронт показывает бейдж
+                # «Создан другим пользователем» на чужой карточке
+                "creator_id": participant.creator_id,
+                # служебные бейджи-иконки (видны администратору
+                # с адресом полного доступа)
+                "badges": participant.badges or [],
             }
         }
 

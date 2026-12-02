@@ -26,6 +26,7 @@ from managers.token import TokenManager
 from managers.user import UserManager
 from utils.retriever_util import Retriever
 from utils.validation_util import Validator
+from utils.ip_access import has_foreign_access
 
 
 class TeamParticipantNominationEventService:
@@ -77,8 +78,12 @@ class TeamParticipantNominationEventService:
         )
         self.__nomination_event_manager.raise_exception_if_not_found(nomination_event_db)
 
-        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(decoded_token.user_id,
-                                                                                   nomination_event_db, event_db)
+        self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
+            decoded_token.user_id,
+            nomination_event_db,
+            event_db,
+            has_foreign_access(None, decoded_token.role),
+        )
 
         team_participant_nomination_event = self.__team_participant_nomination_event_manager.get_team_participant_nomination_event(
             nomination_event_db
@@ -154,7 +159,10 @@ class TeamParticipantNominationEventService:
             team_participant_nomination_event.team_id
         )
         self.__team_manager.raise_exception_if_user_not_owner_or_judge(
-            team_db, nomination_event_db, decoded_token.user_id
+            team_db,
+            nomination_event_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
         )
         
         self.__nomination_event_manager.raise_exception_if_participant_not_in_nomination_event(
@@ -211,7 +219,11 @@ class TeamParticipantNominationEventService:
             team_participant.team_id
         )
         self.__team_participant_nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
-            user_db, participant_db, nomination_event_db, team_db
+            user_db,
+            participant_db,
+            nomination_event_db,
+            team_db,
+            has_foreign_access(None, user_db.role),
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(
             nomination_event_db

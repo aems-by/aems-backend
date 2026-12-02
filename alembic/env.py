@@ -24,6 +24,7 @@ from db.models.event_organizer import EventOrganizer
 from db.models.nomination import Nomination
 from db.models.nominatuin_event_judge import NominationEventJudge
 from db.models.participant import Participant
+from db.models.public_profile import PublicProfile
 from db.models.race_round import RaceRound
 from db.models.software import Software
 from db.models.team import Team

@@ -49,47 +49,51 @@ def get_form_fields(
 @event_registration.post(URLs.create_form_field.value)
 def create_form_field(
     response: Response,
+    request: Request,
     data: EventFormFieldCreateSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    return service.create_field(response, token, data)
+    return service.create_field(response, token, data, request)
 
 
 @event_registration.patch(URLs.update_form_field.value)
 def update_form_field(
     response: Response,
+    request: Request,
     data: EventFormFieldCreateSchema,
     field_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    return service.update_field(response, token, data, field_id)
+    return service.update_field(response, token, data, field_id, request)
 
 
 @event_registration.delete(URLs.delete_form_field.value)
 def delete_form_field(
     response: Response,
+    request: Request,
     field_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    return service.delete_field(response, token, field_id)
+    return service.delete_field(response, token, field_id, request)
 
 
 # порядок полей: перетаскивание стрелками в конструкторе формы
 @event_registration.patch(URLs.update_fields_order.value)
 def update_fields_order(
     response: Response,
+    request: Request,
     data: EventFieldsOrderSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    return service.reorder_fields(response, token, data)
+    return service.reorder_fields(response, token, data, request)
 
 
 # --- заявки ---------------------------------------------------------------
@@ -110,18 +114,20 @@ async def create_registration(
 @event_registration.get(URLs.get_registrations.value)
 def get_registrations(
     response: Response,
+    request: Request,
     event_id: Annotated[int, Query()],
     status: Annotated[str | None, Query()] = None,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    return service.list_registrations(response, token, event_id, status)
+    return service.list_registrations(response, token, event_id, status, request)
 
 
 @event_registration.patch(URLs.update_registration_status.value)
 async def update_registration_status(
     response: Response,
+    request: Request,
     registration_id: Annotated[int, Query()],
     status: Annotated[str, Query()],
     background_tasks: BackgroundTasks,
@@ -130,32 +136,41 @@ async def update_registration_status(
 ):
     service = EventRegistrationService(db)
     return await service.set_status(
-        response, token, registration_id, status, background_tasks
+        response, token, registration_id, status, background_tasks, request
     )
 
 
 @event_registration.delete(URLs.delete_registration.value)
 def delete_registration(
     response: Response,
+    request: Request,
     registration_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    return service.delete_registration(response, token, registration_id)
+    return service.delete_registration(response, token, registration_id, request)
 
 
 # выгрузка заявок в Excel (по умолчанию — только подтверждённые)
+# status — повторяемый query-параметр (несколько статусов), fields —
+# повторяемый список ключей доп. полей формы (системные колонки всегда)
 @event_registration.get(URLs.export_registrations.value)
 def export_registrations(
     response: Response,
+    request: Request,
     event_id: Annotated[int, Query()],
-    status: Annotated[str | None, Query()] = "confirmed",
+    status: Annotated[list[str] | None, Query()] = None,
+    fields: Annotated[list[str] | None, Query()] = None,
+    # «украсить» таблицу: шапка с данными мероприятия + оформление
+    decorate: bool = False,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventRegistrationService(db)
-    payload = service.export_registrations(response, token, event_id, status)
+    payload = service.export_registrations(
+        response, token, event_id, status, fields, decorate, request
+    )
 
     export = Response(
         content=payload,
@@ -197,3 +212,19 @@ def check_registration_status(
 ):
     service = EventRegistrationService(db)
     return service.check_status(event_id, email)
+
+
+# Отмена заявки участником: та же модель доступа, что и проверка статуса
+# (событие + почта), поэтому rate-limit — общий «проверочный».
+@event_registration.post(
+    URLs.cancel_registration.value,
+    dependencies=[registration_check_rate_limit],
+)
+async def cancel_registration(
+    event_id: Annotated[int, Query()],
+    email: Annotated[str, Query()],
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    service = EventRegistrationService(db)
+    return await service.cancel_by_participant(event_id, email, background_tasks)

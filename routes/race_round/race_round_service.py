@@ -13,6 +13,7 @@ from managers.team import TeamManager
 from managers.team_nomination_event import TeamNominationEventManager
 from managers.team_participant import TeamParticipantManager
 from utils.retriever_util import Retriever
+from utils.ip_access import has_foreign_access
 
 
 class RaceRoundService:
@@ -63,7 +64,9 @@ class RaceRoundService:
             )
         )
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db, user_db
+            nomination_event_db,
+            user_db,
+            has_foreign_access(None, user_db.role),
         )
 
         time_since_finish = self.__nomination_event_manager.get_adjusted_time_difference(nomination_event_db.stage_finished_datetime)

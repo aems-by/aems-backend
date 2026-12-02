@@ -13,6 +13,11 @@ class ParticipantGetSchema(BaseModel):
     region: str
     birth_date: str
     is_verified: bool
+    # создатель записи: по нему фронт отличает своих участников
+    # от чужих (бейдж «Создан другим пользователем»)
+    creator_id: int | None = None
+    # служебные бейджи (иконки на карточке): список из bug | team | code | heart
+    badges: list[str] | None = None
 
     class Config:
         from_attributes = True

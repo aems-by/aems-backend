@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from pydantic import EmailStr
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, Date, ForeignKey, Boolean, JSON
 from sqlalchemy.orm import relationship, Mapped
 
 from db.database import Base
@@ -25,6 +25,10 @@ class Participant(Base):
     birth_date: str = Column(String, nullable=False)
     photo_path: str = Column(String, nullable=True)
     is_verified: bool = Column(Boolean, nullable=False, server_default='False')
+    # служебные бейджи участника (иконки после отчества на карточке):
+    # список из bug | team | code | heart; [] — без бейджей.
+    # Ставятся и меняются только администратором с адресом полного доступа
+    badges: list = Column(JSON, nullable=False, server_default="[]")
 
     creator_id: int = Column(Integer, ForeignKey("users.id"), nullable=False)
 

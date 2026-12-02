@@ -40,6 +40,7 @@ from managers.nomination_event_judge import NominationEventJudgeManager
 from managers.team_nomination_event import TeamNominationEventManager
 from managers.token import TokenManager
 from managers.user import UserManager
+from utils.ip_access import has_foreign_access
 from utils.retriever_util import Retriever
 from utils.validation_util import Validator
 
@@ -97,7 +98,7 @@ class NominationEventService:
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
-            event_id, nomination_id, decoded_token.user_id
+            event_id, nomination_id, decoded_token.user_id, decoded_token.role
         )
 
         self.__nomination_event_manager.update_criteria_in_nomination(
@@ -116,7 +117,7 @@ class NominationEventService:
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         nomination_event_db = self.__get_nomination_event_or_raise_if_no_acces(
-            event_id, nomination_id, decoded_token.user_id
+            event_id, nomination_id, decoded_token.user_id, decoded_token.role
         )
 
         self.__nomination_event_manager.edit_number_of_race_rounds(
@@ -170,7 +171,10 @@ class NominationEventService:
             )
         )
         self.__nomination_event_manager.raise_exception_if_nomination_owner_or_event_owner_wrong(
-            event_db, nomination_db, decoded_token.user_id
+            event_db,
+            nomination_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
@@ -190,7 +194,9 @@ class NominationEventService:
             nomination_event_db
         )
         self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
         )
         self.__nomination_event_manager.close_registration(nomination_event_db)
         return {"message": self.__registration_closed_message}
@@ -204,7 +210,9 @@ class NominationEventService:
             )
         )
         self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
         )
         self.__nomination_event_manager.raise_exception_if_not_found(
             nomination_event_db
@@ -296,7 +304,10 @@ class NominationEventService:
         )
 
         self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
-            decoded_token.user_id, nomination_event_db, event_db
+            decoded_token.user_id,
+            nomination_event_db,
+            event_db,
+            has_foreign_access(None, decoded_token.role),
         )
 
         self.__nomination_event_manager.update_nomination_event_info(
@@ -367,7 +378,7 @@ class NominationEventService:
         return nomination_event_db
 
     def __get_nomination_event_or_raise_if_no_acces(
-        self, event_id: int, nomination_id: int, user_id: int
+        self, event_id: int, nomination_id: int, user_id: int, role: str = ""
     ):
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         nomination_db = (
@@ -383,7 +394,10 @@ class NominationEventService:
         )
 
         self.__nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
-            user_id, nomination_event_db, event_db
+            user_id,
+            nomination_event_db,
+            event_db,
+            has_foreign_access(None, role),
         )
 
         return nomination_event_db

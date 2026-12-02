@@ -11,6 +11,10 @@ class EventRegistrationCreateSchema(BaseModel):
     # ответы на кастомные поля формы: {"key": "value"}
     answers: dict[str, str | bool | None] = {}
     captcha_token: str | None = None
+    # обязательные согласия при публичной регистрации (проверяются только
+    # формой на сайте; открытый API работает под ключом организатора)
+    personal_data_consent: bool = False
+    portal_rules_consent: bool = False
 
     class Config:
         from_attributes = True

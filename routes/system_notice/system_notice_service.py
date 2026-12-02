@@ -17,6 +17,7 @@ from managers.user import UserManager
 from managers.verification_token_manager import VerificationTokenManager
 
 import asyncio
+from utils.ip_access import has_foreign_access
 
 
 class SystemNoticeService:
@@ -117,7 +118,11 @@ class SystemNoticeService:
 
         decoded_token = token_manager.decode_token(token, response)
         event_db = event_manager.get_by_id_or_raise_if_not_found(event_id)
-        event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        event_manager.raise_exception_if_user_not_judge_or_owner(
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
+        )
         nomination_db = nomination_manager.get_by_id_or_raise_exception_if_not_found(nomination_id)
 
         return await self.__system_notice_manager.send_certificates(

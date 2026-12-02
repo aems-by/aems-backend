@@ -138,17 +138,28 @@ class TeamManager:
                 detail={"error": self.__team_not_found_error},
             )
 
-    def raise_exception_if_owner_wrong(self, team_db: type(Team), user_id: int):
-        if team_db.creator_id != user_id:
+    def raise_exception_if_owner_wrong(
+        self, team_db: type(Team), user_id: int, foreign_access: bool = False
+    ):
+        # foreign_access — администратор с адреса полного доступа:
+        # ему разрешены чужие команды
+        if team_db.creator_id != user_id and not foreign_access:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_team_owner_error},
             )
 
-    def raise_exception_if_user_not_owner_or_judge(self, team_db: type(Team), nomination_event: type(NominationEvent), user_id: int):
+    def raise_exception_if_user_not_owner_or_judge(
+        self,
+        team_db: type(Team),
+        nomination_event: type(NominationEvent),
+        user_id: int,
+        foreign_access: bool = False,
+    ):
         judge_command_ids = get_judge_command_ids_db(nomination_event)
 
-        if team_db.creator_id != user_id and user_id not in judge_command_ids:
+        # foreign_access — администратор с адреса полного доступа
+        if team_db.creator_id != user_id and user_id not in judge_command_ids and not foreign_access:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_team_owner_error},
@@ -180,8 +191,17 @@ class TeamManager:
                 detail={"error": self.__default_team_error},
             )
 
-    def raise_exception_if_not_owner_or_admin(self, team_db: Team, user_id: int, role: str):
-        if user_id != team_db.creator_id and role != "admin":
+    def raise_exception_if_not_owner_or_admin(
+        self,
+        team_db: Team,
+        user_id: int,
+        role: str,
+        foreign_access: bool = False,
+    ):
+        # admin чужую команду удаляет только с адреса полного доступа
+        if user_id != team_db.creator_id and not (
+            role == "admin" and foreign_access
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__user_has_no_access}

@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from fastapi import Request
 from db.crud.nomination_event_judge.nomination_event_judge import user_in_judge_team_db
 from starlette.responses import Response
 
@@ -15,6 +16,7 @@ from managers.nomination_event_judge import NominationEventJudgeManager
 from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
+from utils.ip_access import has_foreign_access
 
 
 class NominationEventJudgeService:
@@ -40,6 +42,7 @@ class NominationEventJudgeService:
         response: Response,
         token: str,
         nomination_event_judge: NominationEventJudgeDataSchema,
+        request: Request,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.get_decoded_token_user_event_nomination_nomination_event(
@@ -47,7 +50,9 @@ class NominationEventJudgeService:
             )
         )
         self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
         )
         self.__user_manager.raise_exception_if_user_specialist(user_db.role)
         judge_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
@@ -79,6 +84,7 @@ class NominationEventJudgeService:
         response: Response,
         token: str,
         nomination_event_judge: NominationEventJudgeDataSchema,
+        request: Request,
     ):
         decoded_token, user_db, event_db, nomination_db, nomination_event_db = (
             self.get_decoded_token_user_event_nomination_nomination_event(
@@ -86,7 +92,9 @@ class NominationEventJudgeService:
             )
         )
         self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
         )
         # self.__nomination_event_judge_manager.raise_exception_if_user_is_owner(
         #     decoded_token.user_id, nomination_event_judge.judge_id

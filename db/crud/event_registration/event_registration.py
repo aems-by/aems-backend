@@ -39,12 +39,15 @@ def get_registration_by_email_ci_db(
 
 
 def count_registrations_db(db: Session, event_id: int) -> int:
-    """Занятые места: новые и подтверждённые заявки (отклоненные не считаем)."""
+    """Занятые места: новые и подтверждённые заявки (отклонённые и
+    отменённые участником не считаем — место освобождается)."""
     return (
         db.query(func.count(EventRegistration.id))
         .filter(
             EventRegistration.event_id == event_id,
-            EventRegistration.status != EventRegistration.STATUS_REJECTED,
+            EventRegistration.status.in_(
+                [EventRegistration.STATUS_NEW, EventRegistration.STATUS_CONFIRMED]
+            ),
         )
         .scalar()
         or 0
@@ -58,6 +61,8 @@ def create_registration_db(
     email: str,
     answers: str,
     status: str,
+    personal_data_consent: bool = False,
+    portal_rules_consent: bool = False,
 ) -> EventRegistration:
     registration_db = EventRegistration(
         event_id=event_id,
@@ -65,6 +70,8 @@ def create_registration_db(
         email=email,
         answers=answers,
         status=status,
+        personal_data_consent=personal_data_consent,
+        portal_rules_consent=portal_rules_consent,
         created_at=datetime.utcnow(),
         updated_at=datetime.utcnow(),
     )
@@ -75,13 +82,17 @@ def create_registration_db(
 
 
 def get_registrations_by_event_db(
-    db: Session, event_id: int, status: str | None = None
+    db: Session, event_id: int, status: str | list[str] | None = None
 ) -> list[EventRegistration]:
     query = db.query(EventRegistration).filter(
         EventRegistration.event_id == event_id
     )
     if status:
-        query = query.filter(EventRegistration.status == status)
+        # строка → равенство, список → IN
+        if isinstance(status, str):
+            query = query.filter(EventRegistration.status == status)
+        else:
+            query = query.filter(EventRegistration.status.in_(status))
     return query.order_by(EventRegistration.created_at.desc()).all()
 
 

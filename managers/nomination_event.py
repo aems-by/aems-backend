@@ -333,9 +333,16 @@ class NominationEventManager:
             )
 
     def raise_exception_if_user_not_in_judge_command(
-        self, nomination_event_db: type(NominationEvent), user_db: type(User)
+        self,
+        nomination_event_db: type(NominationEvent),
+        user_db: type(User),
+        foreign_access: bool = False,
     ):
         judge_command_ids = get_judge_command_ids_db(nomination_event_db)
+        # администратор с адреса полного доступа проходит в любую
+        # судейскую команду чужого мероприятия
+        if user_db.role == "admin" and foreign_access:
+            return
         if user_db.id not in judge_command_ids:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -399,24 +406,39 @@ class NominationEventManager:
             )
 
     def raise_exception_if_user_not_owner_or_judge(
-        self, user_id: int, nomination_event_db: NominationEvent, event_db: Event
+        self,
+        user_id: int,
+        nomination_event_db: NominationEvent,
+        event_db: Event,
+        foreign_access: bool = False,
     ):
-        judge_command_ids = get_judge_command_ids_db(nomination_event_db)
-
-        if user_id not in judge_command_ids and event_db.owner_id != user_id:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"error": self.__user_not_judge_or_owner},
-            )
+        # foreign_access — администратор с адреса полного доступа
+        if (
+            user_id in get_judge_command_ids_db(nomination_event_db)
+            or event_db.owner_id == user_id
+            or foreign_access
+        ):
+            return
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": self.__user_not_judge_or_owner},
+        )
 
     def raise_exception_if_nomination_owner_or_event_owner_wrong(
             self,
             event_db: type(Event),
             nomination_db: type(Nomination),
-            user_id: int
+            user_id: int,
+            foreign_access: bool = False,
     ):
-        if event_db.owner_id != user_id and nomination_db.owner_id != user_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"error": self.__wrong_owner_error},
-            )
+        # foreign_access — администратор с адреса полного доступа
+        if (
+            event_db.owner_id == user_id
+            or nomination_db.owner_id == user_id
+            or foreign_access
+        ):
+            return
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": self.__wrong_owner_error},
+        )

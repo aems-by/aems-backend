@@ -7,7 +7,24 @@ allowed_ip_cidrs через запятую, например:
     allowed_ip_cidrs="203.0.113.7,198.51.100.0/24"
 """
 
+import contextvars
 import ipaddress
+
+# IP текущего запроса (кладёт middleware в main.py). Позволяет проверять
+# адрес полного доступа администратора там, куда Request не проброшен.
+_client_ip: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "client_ip", default=""
+)
+
+
+def set_current_client_ip(ip: str | None) -> None:
+    """Сохраняет IP текущего запроса в контексте выполнения."""
+    _client_ip.set(normalize_ip(ip) if ip else "")
+
+
+def get_current_client_ip() -> str:
+    """IP текущего запроса из контекста выполнения ("" если нет)."""
+    return _client_ip.get()
 
 # Сети, выделенные Republic of Belarus (IPv4)
 BELARUS_IPV4_NETWORKS = (
@@ -155,3 +172,57 @@ def _is_valid_ip(value: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+# Адрес, с которого администратору показываются чужие участники и
+# мероприятия. Задаётся в .env ключом admin_full_access_ip;
+# если запрос приходит с другого адреса — чужие данные не отдаются.
+ADMIN_FULL_ACCESS_IP = "201.58.181.127"
+
+
+def get_admin_full_access_ip() -> str:
+    """Адрес полного доступа администратора (настройка или значение по умолчанию)."""
+    try:
+        from config import get_settings
+
+        raw = getattr(get_settings(), "admin_full_access_ip", "") or ""
+    except Exception:  # noqa: BLE001 - настройки могут отсутствовать в тестах
+        raw = ""
+    return (raw or ADMIN_FULL_ACCESS_IP).strip()
+
+
+def normalize_ip(ip: str | None) -> str:
+    """Нормализует адрес вида ::ffff:127.0.0.1 к 127.0.0.1."""
+    if not ip:
+        return ""
+    ip = ip.strip()
+    if ip.startswith("::ffff:"):
+        ip = ip[7:]
+    return ip
+
+
+def is_admin_full_access_ip(request) -> bool:
+    """True, если запрос пришёл с адреса полного доступа администратора.
+
+    Если request не передан (сервисный вызов), берётся IP текущего
+    запроса из контекста, сохранённый middleware.
+    """
+    if request is not None:
+        ip = normalize_ip(get_client_ip(request))
+    else:
+        ip = get_current_client_ip()
+    expected = normalize_ip(get_admin_full_access_ip())
+    return bool(ip) and ip == expected
+
+
+def has_foreign_access(request, role: str | None) -> bool:
+    """Доступ к чужим данным (участники и мероприятия других пользователей).
+
+    Только администратор и только с адреса полного доступа
+    (201.58.181.127); для остальных адресов чужие данные не
+    отображаются и не редактируются. request=None — используется IP
+    текущего запроса из контекста (см. set_current_client_ip).
+    """
+    if role != "admin":
+        return False
+    return is_admin_full_access_ip(request)

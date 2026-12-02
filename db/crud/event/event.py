@@ -267,21 +267,24 @@ def get_events_with_nominations(
 
 
 def get_events_judged_nominations_db(
-    db: Session, event_db: Event, user_id: int
+    db: Session, event_db: Event, user_id: int, foreign_access: bool = False
 ) -> list:
-    nominations_db = (
-        db.query(NominationEvent, Nomination)
-        .join(Nomination, Nomination.id == NominationEvent.nomination_id)
-        .filter(
+    query = db.query(NominationEvent, Nomination).join(
+        Nomination, Nomination.id == NominationEvent.nomination_id
+    )
+    if foreign_access:
+        # администратор с адреса полного доступа — все номинации
+        # чужого мероприятия
+        query = query.filter(NominationEvent.event_id == event_db.id)
+    else:
+        query = query.filter(
             NominationEvent.event_id == event_db.id,
             or_(
                 NominationEvent.judges.any(User.id == user_id),
-                event_db.owner_id == user_id
-            )
+                event_db.owner_id == user_id,
+            ),
         )
-        .all()
-    )
-    return nominations_db
+    return query.all()
 
 
 def check_if_user_judge_in_event_db(db: Session, event_id: int, user_id: int):
@@ -500,7 +503,7 @@ def update_rules_db(db: Session, event_db: type(Event), rules_path: str):
 
 
 def get_event_with_nominations_and_team_participants_db(
-    db: Session, user_id: int, event_db: type(Event)
+    db: Session, user_id: int, event_db: type(Event), foreign_access: bool = False
 ):
     nomination_events_db = (
         db.query(NominationEvent).filter(NominationEvent.event_id == event_db.id).all()
@@ -517,12 +520,21 @@ def get_event_with_nominations_and_team_participants_db(
         nomination_db.id: nomination_db for nomination_db in nominations_db
     }
 
-    nomination_event_ids_with_user_in_judge_command = set(
-        x[0]
-        for x in db.query(NominationEventJudge.nomination_event_id)
-        .filter(cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id))
-        .all()
-    )
+    if foreign_access:
+        # администратор с адреса полного доступа — доступ ко всем
+        # номинациям мероприятия
+        nomination_event_ids_with_user_in_judge_command = {
+            nomination_event_db.id for nomination_event_db in nomination_events_db
+        }
+    else:
+        nomination_event_ids_with_user_in_judge_command = set(
+            x[0]
+            for x in db.query(NominationEventJudge.nomination_event_id)
+            .filter(
+                cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id)
+            )
+            .all()
+        )
 
     result = []
     for nomination_event_db in nomination_events_db:
@@ -539,7 +551,11 @@ def get_event_with_nominations_and_team_participants_db(
                     else False
                 ),
                 "team_participants": teams_participants_by_nomination_event_id_db(
-                    db, True, nomination_event_db, user_id
+                    db,
+                    True,
+                    nomination_event_db,
+                    user_id,
+                    foreign_access=foreign_access,
                 ),
             }
         )
@@ -547,21 +563,32 @@ def get_event_with_nominations_and_team_participants_db(
 
 
 def get_event_with_team_participants_db(
-    db: Session, user_id: int, event_db: type(Event)
+    db: Session, user_id: int, event_db: type(Event), foreign_access: bool = False
 ):
-    nomination_events_db = (
-        db.query(NominationEvent)
-        .filter(
-            NominationEvent.event_id == event_db.id
-            and cast("ColumnElement[bool]", NominationEventJudge.judge_id == user_id)
+    if foreign_access:
+        # администратор с адреса полного доступа — все номинации
+        # и все команды мероприятия
+        nomination_events_db = (
+            db.query(NominationEvent)
+            .filter(NominationEvent.event_id == event_db.id)
+            .all()
         )
-        .all()
-    )
+    else:
+        nomination_events_db = (
+            db.query(NominationEvent)
+            .filter(
+                NominationEvent.event_id == event_db.id
+                and cast(
+                    "ColumnElement[bool]", NominationEventJudge.judge_id == user_id
+                )
+            )
+            .all()
+        )
 
     result = []
     for nomination_event_db in nomination_events_db:
         team_data = teams_participants_by_nomination_event_id_db(
-            db, True, nomination_event_db, user_id
+            db, True, nomination_event_db, user_id, foreign_access=foreign_access
         )
         if team_data:
             result.append(team_data)
@@ -569,8 +596,13 @@ def get_event_with_team_participants_db(
 
 
 def get_event_teams_not_related_db(
-        db: Session, event_db: Event, offset: int, limit: int, user_id: int
+        db: Session, event_db: Event, offset: int, limit: int, user_id: int | None
 ):
+    """Команды, ещё не привязанные к мероприятию.
+
+    user_id=None — все команды системы (администратор с адреса
+    полного доступа); иначе только команды пользователя.
+    """
     related_teams_subquery = (
         db.query(TeamParticipant.team_id, TeamParticipant.participant_id)
         .join(TeamParticipantNominationEvent, TeamParticipantNominationEvent.team_participant_id == TeamParticipant.id)
@@ -579,11 +611,12 @@ def get_event_teams_not_related_db(
         .subquery()
     )
 
-    user_teams_subquery = (
-        db.query(Team.id, Team.name)
-        .where(and_(Team.creator_id == user_id, not_(Team.name.like("%default_team%"))))
-        .subquery()
+    teams_query = db.query(Team.id, Team.name).where(
+        not_(Team.name.like("%default_team%"))
     )
+    if user_id is not None:
+        teams_query = teams_query.where(Team.creator_id == user_id)
+    user_teams_subquery = teams_query.subquery()
 
     query = (
         db.query(Team.id, Team.name, Participant)

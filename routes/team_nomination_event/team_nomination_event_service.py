@@ -11,6 +11,7 @@ from managers.team_nomination_event import TeamNominationEventManager
 from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
+from utils.ip_access import has_foreign_access
 
 
 class TeamNominationEventService:
@@ -83,7 +84,11 @@ class TeamNominationEventService:
             decoded_token.user_id
         )
         self.__team_nomination_event_manager.raise_exception_if_user_not_owner_or_judge(
-            user_db, team_db, nomination_event_db, event_db
+            user_db,
+            team_db,
+            nomination_event_db,
+            event_db,
+            has_foreign_access(None, decoded_token.role),
         )
         self.__nomination_event_manager.raise_exception_if_tournament_started(nomination_event_db)
 

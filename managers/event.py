@@ -76,9 +76,11 @@ class EventManager:
         )
 
     def get_all_events_judged_nominations(
-        self, event_db: Event, user_id: int
+        self, event_db: Event, user_id: int, foreign_access: bool = False
     ) -> EventWithNominationsSchema:
-        nominations_db = get_events_judged_nominations_db(self.__db, event_db, user_id)
+        nominations_db = get_events_judged_nominations_db(
+            self.__db, event_db, user_id, foreign_access
+        )
 
         event_schema = EventGetSchema.from_orm(event_db)
         nominations_schema = [
@@ -302,14 +304,25 @@ class EventManager:
                 detail={"error": self.__event_does_not_exist_error},
             )
 
-    def raise_exception_if_owner_wrong(self, event_db: type(Event), user_id: int):
-        if event_db.owner_id != user_id:
+    def raise_exception_if_owner_wrong(
+        self,
+        event_db: type(Event),
+        user_id: int,
+        foreign_access: bool = False,
+    ):
+        # foreign_access — администратор с адреса полного доступа:
+        # ему разрешено чужое мероприятие
+        if event_db.owner_id != user_id and not foreign_access:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__wrong_event_owner_error},
             )
 
-    def raise_exception_if_user_not_judge_or_owner(self, event_db: Event, user_id: int):
+    def raise_exception_if_user_not_judge_or_owner(
+        self, event_db: Event, user_id: int, foreign_access: bool = False
+    ):
+        if foreign_access:
+            return
         is_judge = check_if_user_judge_in_event_db(self.__db, event_db.id, user_id)
         if not is_judge and event_db.owner_id != user_id:
             raise HTTPException(
@@ -325,26 +338,38 @@ class EventManager:
             )
 
     def raise_exception_if_not_owner_or_admin(
-        self, event_db: Event, user_id: int, role: str
+        self,
+        event_db: Event,
+        user_id: int,
+        role: str,
+        foreign_access: bool = False,
     ):
-        if user_id != event_db.owner_id and role != "admin":
+        # admin без адреса полного доступа чужие мероприятия не видит
+        if (
+            user_id != event_db.owner_id
+            and not (role == "admin" and foreign_access)
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"error": self.__user_has_no_access},
             )
 
     def get_event_with_nominations_and_team_participants(
-        self, user_id: int, event_db: type(Event)
+        self, user_id: int, event_db: type(Event), foreign_access: bool = False
     ):
         return get_event_with_nominations_and_team_participants_db(
-            self.__db, user_id, event_db
+            self.__db, user_id, event_db, foreign_access
         )
 
-    def get_event_with_team_participants(self, user_id: int, event_db: type(Event)):
-        return get_event_with_team_participants_db(self.__db, user_id, event_db)
+    def get_event_with_team_participants(
+        self, user_id: int, event_db: type(Event), foreign_access: bool = False
+    ):
+        return get_event_with_team_participants_db(
+            self.__db, user_id, event_db, foreign_access
+        )
 
     def get_event_teams_not_related(
-        self, event_db: type(Event), offset: int, limit: int, user_id: int
+        self, event_db: type(Event), offset: int, limit: int, user_id: int | None
     ):
         return get_event_teams_not_related_db(
             self.__db, event_db, offset, limit, user_id

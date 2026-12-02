@@ -122,6 +122,16 @@ class URLs(Enum):
     email_verification = "/email_verification"
     get_is_verified = "/get_is_verified"
 
+    # public profile (публичные профили aems.by/{slug} — отдельная сущность)
+    public_profile_prefix = "/api/public_profile"
+    public_profile_tags = ["public_profile"]
+    public_profile = "/"
+    public_profile_item = "/{profile_id}"
+    public_profile_by_slug = "/slug/{slug}"
+    public_profile_photos = "/{profile_id}/photos"
+    public_profile_update = "/{profile_id}"
+    public_profile_delete = "/{profile_id}"
+
     # race_round
     race_round_prefix = "/api/race_round"
     race_round_tags = ["race_round"]
@@ -185,9 +195,12 @@ class URLs(Enum):
     my_analytics = "/my_analytics"
     get_users_by_name = "/get_users_by_name"
     get_judges_full_names_by_name_part = "/get_judges_full_names_by_name_part"
+    # IP текущего запроса — показывается пользователю в настройках
+    my_ip = "/my_ip"
     delete_user_not_approved = "/delete_user_not_approved"
     block_user = "/block_user"
     unblock_user = "/unblock_user"
+    change_user_role = "/change_role"
 
     # criteria
     criteria = "/api/criteria"
@@ -240,6 +253,9 @@ class URLs(Enum):
     # с открытой регистрацией — для страницы «Проверка регистрации»
     check_registration_status = "/check_status"
     public_registration_events = "/public_events"
+    # отмена заявки самим участником (тот же ключ доступа, что и у
+    # проверки статуса: почта, к которой привязана заявка)
+    cancel_registration = "/cancel_registration"
     # выгрузка заявок в Excel (для организатора)
     export_registrations = "/export"
 

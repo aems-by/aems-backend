@@ -12,6 +12,7 @@ from managers.nomination_event import NominationEventManager
 from urls import URLs
 from utils.rate_limit import make_rate_limit
 from utils.retriever_util import Retriever
+from utils.ip_access import has_foreign_access
 
 certificate = APIRouter(prefix=URLs.certificate_prefix.value, tags=URLs.certificate_tags.value)
 
@@ -104,7 +105,10 @@ async def create_certificate(
         response, token, nomination_event
     )
     NominationEventManager(db).raise_exception_if_user_not_owner_or_judge(
-        decoded_token.user_id, nomination_event_db, event_db
+        decoded_token.user_id,
+        nomination_event_db,
+        event_db,
+        has_foreign_access(None, decoded_token.role),
     )
 
     service = CertificateService(db)
@@ -133,7 +137,10 @@ async def create_certificate_for_each_participant(
         response, token, nomination_event
     )
     NominationEventManager(db).raise_exception_if_user_not_owner_or_judge(
-        decoded_token.user_id, nomination_event_db, event_db
+        decoded_token.user_id,
+        nomination_event_db,
+        event_db,
+        has_foreign_access(None, decoded_token.role),
     )
 
     service = CertificateService(db)

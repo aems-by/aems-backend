@@ -57,11 +57,14 @@ class TeamNominationEventManager:
         team_db: type(Team),
         nomination_event:
         type(NominationEvent),
-        event_db: type(Event)
+        event_db: type(Event),
+        foreign_access: bool = False
     ):
+        # foreign_access — администратор с адреса полного доступа
         if team_db.creator_id is not user.id \
                 and user not in nomination_event.judges \
-                and event_db.owner_id is not user.id:
+                and event_db.owner_id is not user.id \
+                and not foreign_access:
 
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

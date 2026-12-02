@@ -185,3 +185,6 @@ main.py.bak
 # editors
 .vscode/
 
+
+# macOS
+.DS_Store

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, UploadFile, Form, BackgroundTasks
+from fastapi import APIRouter, Depends, Query, Request, UploadFile, Form, BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -74,6 +74,7 @@ async def get_events_related_to_date(
 )
 async def get_event_with_nominations_by_owner(
     response: Response,
+    request: Request,
     levels: Annotated[list[str], Query()],
     event_name_chars: Annotated[str | None, Query()] = None,
     is_owner: Annotated[bool | None, Query()] = None,
@@ -85,7 +86,15 @@ async def get_event_with_nominations_by_owner(
 ) -> list[EventWithNominationsSchema]:
     service = EventsService(db)
     return service.get_with_nominations_by_owner(
-        response, token, is_owner, published, event_name_chars, levels, offset, limit
+        response,
+        token,
+        request,
+        is_owner,
+        published,
+        event_name_chars,
+        levels,
+        offset,
+        limit,
     )
 
 
@@ -167,17 +176,19 @@ async def create_event(
 @events.patch(URLs.event.value)
 async def update_event(
     response: Response,
+    request: Request,
     event_data: str = Form(...),
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     service = EventsService(db)
-    return service.update(response, token, event_data)
+    return service.update(response, token, event_data, request)
 
 
 @events.post(URLs.update_logo.value)
 def update_logo(
     response: Response,
+    request: Request,
     logo: UploadFile,
     background_tasks: BackgroundTasks,
     event_id: str = Form(...),
@@ -185,12 +196,15 @@ def update_logo(
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
-    return service.update_logo(response, token, event_id, logo, background_tasks)
+    return service.update_logo(
+        response, token, event_id, logo, background_tasks, request
+    )
 
 
 @events.post(URLs.update_rules.value)
 async def update_rules(
     response: Response,
+    request: Request,
     rules: UploadFile,
     background_tasks: BackgroundTasks,
     event_id: str = Form(...),
@@ -199,13 +213,14 @@ async def update_rules(
 ):
     service = EventsService(db)
     return await service.update_rules(
-        response, token, event_id, rules, background_tasks
+        response, token, event_id, rules, background_tasks, request
     )
 
 
 @events.post(URLs.upload_event_photos.value)
 async def upload_event_photos(
     response: Response,
+    request: Request,
     photos: list[UploadFile],
     event_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -213,7 +228,7 @@ async def upload_event_photos(
 ):
     service = EventsService(db)
     return await service.upload_event_photos(
-        response, token, event_id, photos
+        response, token, event_id, photos, request
     )
 
 
@@ -229,6 +244,7 @@ async def get_event_photos(
 @events.delete(URLs.delete_event_photos.value)
 async def delete_event_photos(
     response: Response,
+    request: Request,
     background_tasks: BackgroundTasks,
     photos: Annotated[list[str], Query()],
     event_id: Annotated[int, Query()],
@@ -236,15 +252,18 @@ async def delete_event_photos(
     db: Session = Depends(get_db)    
 ):
     service = EventsService(db)
-    return service.delete_event_photos(response, token, event_id, photos, background_tasks)
+    return service.delete_event_photos(
+        response, token, event_id, photos, background_tasks, request
+    )
 
 
 @events.delete(URLs.delete_event.value)
 async def delete_event(
     response: Response,
+    request: Request,
     event_id: int,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = EventsService(db)
-    return service.delete_event(response, token, event_id)
+    return service.delete_event(response, token, event_id, request)

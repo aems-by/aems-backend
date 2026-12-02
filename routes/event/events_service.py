@@ -1,4 +1,4 @@
-from fastapi import UploadFile, BackgroundTasks, HTTPException
+from fastapi import UploadFile, BackgroundTasks, HTTPException, Request
 from sqlalchemy.orm import Session
 from starlette import status
 from starlette.responses import Response
@@ -12,6 +12,7 @@ from managers.webhook_manager import WebhookManager
 from routes.event_registration.event_registration_service import (
     EventRegistrationService,
 )
+from utils.ip_access import has_foreign_access
 
 
 class EventsService:
@@ -55,7 +56,9 @@ class EventsService:
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
 
         return self.__event_manager.get_all_events_judged_nominations(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(None, decoded_token.role),
         )
 
     def get_events_related_to_date(
@@ -78,6 +81,7 @@ class EventsService:
         self,
         response: Response,
         token: str,
+        request: Request,
         is_owner: bool | None,
         published: bool | None,
         event_name_chars: str | None,
@@ -86,6 +90,15 @@ class EventsService:
         limit: int,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
+
+        # чужие мероприятия администратору отдаются только с адреса
+        # полного доступа (201.58.181.127) — иначе видно лишь своё
+        foreign_access = has_foreign_access(request, decoded_token.role)
+        if is_owner is False and not foreign_access:
+            return []
+        if is_owner is True and foreign_access:
+            is_owner = None
+
         events_nominations = self.__event_manager.get_events_with_nominations_by_owner(
             is_owner,
             decoded_token.user_id,
@@ -189,12 +202,17 @@ class EventsService:
         response: Response,
         token: str,
         event_data: str,
+        request: Request,
     ) -> dict[str, str]:
         event = self.__event_manager.parse_update_schema(event_data)
         decoded_token = self.__token_manager.decode_token(token, response)
 
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event.id)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
+        )
 
         self.__event_manager.update_event_organizers(event_db, event)
         self.__event_manager.update(event)
@@ -207,12 +225,15 @@ class EventsService:
         event_id: str,
         logo: UploadFile,
         background_tasks: BackgroundTasks,
+        request: Request,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_id = self.__event_manager.parse_event_id(event_id)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
         )
         self.__event_manager.update_logo(event_db, logo, background_tasks)
         return {"message": self.__logo_updated_message}
@@ -224,22 +245,34 @@ class EventsService:
         event_id: str,
         rules: UploadFile,
         background_tasks: BackgroundTasks,
+        request: Request,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_id = self.__event_manager.parse_event_id(event_id)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         self.__event_manager.raise_exception_if_owner_wrong(
-            event_db, decoded_token.user_id
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
         )
         await self.__event_manager.update_rules(event_db, rules, background_tasks)
         return {"message": self.__rules_updated_message}
 
     async def upload_event_photos(
-        self, response: Response, token: str, event_id: int, photos: list[UploadFile]
+        self,
+        response: Response,
+        token: str,
+        event_id: int,
+        photos: list[UploadFile],
+        request: Request,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
+        )
 
         return await self.__event_manager.upload_event_photos(event_id, photos)
 
@@ -247,11 +280,21 @@ class EventsService:
         return self.__event_manager.get_event_photos(event_id)
 
     def delete_event_photos(
-        self, response: Response, token: str, event_id: int, photos: list[str], background_tasks: BackgroundTasks
+        self,
+        response: Response,
+        token: str,
+        event_id: int,
+        photos: list[str],
+        background_tasks: BackgroundTasks,
+        request: Request,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, decoded_token.user_id)
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(
+            event_db,
+            decoded_token.user_id,
+            has_foreign_access(request, decoded_token.role),
+        )
 
         return self.__event_manager.delete_event_photos(event_id, photos, background_tasks)
 
@@ -261,7 +304,9 @@ class EventsService:
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__event_manager.get_event_with_nominations_and_team_participants(
-            decoded_token.user_id, event_db
+            decoded_token.user_id,
+            event_db,
+            has_foreign_access(None, decoded_token.role),
         )
 
     def get_event_with_team_participants(
@@ -270,7 +315,9 @@ class EventsService:
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
         return self.__event_manager.get_event_with_team_participants(
-            decoded_token.user_id, event_db
+            decoded_token.user_id,
+            event_db,
+            has_foreign_access(None, decoded_token.role),
         )
 
     def get_event_teams_not_related(
@@ -278,16 +325,27 @@ class EventsService:
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
+        # администратор с адреса полного доступа видит все команды системы
+        teams_user_id: int | None = decoded_token.user_id
+        if decoded_token.role == "admin" and has_foreign_access(
+            None, decoded_token.role
+        ):
+            teams_user_id = None
         return self.__event_manager.get_event_teams_not_related(
-            event_db, offset, limit, decoded_token.user_id
+            event_db, offset, limit, teams_user_id
         )
 
-    def delete_event(self, response: Response, token: str, event_id: int):
+    def delete_event(
+        self, response: Response, token: str, event_id: int, request: Request
+    ):
         decoded_token = self.__token_manager.decode_token(token, response)
         event_db = self.__event_manager.get_by_id_or_raise_if_not_found(event_id)
 
         self.__event_manager.raise_exception_if_not_owner_or_admin(
-            event_db, decoded_token.user_id, decoded_token.role
+            event_db,
+            decoded_token.user_id,
+            decoded_token.role,
+            has_foreign_access(request, decoded_token.role),
         )
 
         self.__event_manager.delete_event(event_db)

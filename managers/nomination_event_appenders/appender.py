@@ -15,6 +15,7 @@ from managers.nomination import NominationManager
 from managers.nomination_event import NominationEventManager
 from managers.token import TokenManager
 from managers.user import UserManager
+from utils.ip_access import has_foreign_access
 
 
 class NominationEventAppender:
@@ -47,7 +48,13 @@ class NominationEventAppender:
         self.__user_manager.raise_exception_if_judges_not_found(
             judges_db, nomination_event.append_nomination_event_data.judges_ids
         )
-        self.__event_manager.raise_exception_if_user_not_judge_or_owner(event_db, user_db.id)
+        # администратор с адреса полного доступа может добавлять
+        # номинации и в чужое мероприятие
+        self.__event_manager.raise_exception_if_user_not_judge_or_owner(
+            event_db,
+            user_db.id,
+            has_foreign_access(None, decoded_token.role),
+        )
 
     def init_validated_entities(
             self,

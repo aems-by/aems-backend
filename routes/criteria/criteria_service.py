@@ -14,6 +14,7 @@ from managers.team import TeamManager
 from managers.team_nomination_event import TeamNominationEventManager
 from managers.tournament import TournamentManager
 from utils.retriever_util import Retriever
+from utils.ip_access import has_foreign_access
 
 
 class CriteriaService:
@@ -81,7 +82,9 @@ class CriteriaService:
             )
         )
         self.__nomination_event_manager.raise_exception_if_user_not_in_judge_command(
-            nomination_event_db, user_db
+            nomination_event_db,
+            user_db,
+            has_foreign_access(None, user_db.role),
         )
         team_db = self.__team_manager.get_by_id_or_raise_if_not_found(
             nomination_event_criteria.team_id

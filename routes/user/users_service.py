@@ -14,6 +14,8 @@ from db.schemas.user.edit_user import EditUserSchema
 from db.schemas.user.register import UserRegisterSchema
 from db.schemas.user.user import UserSchema
 from db.schemas.user.user_block import UserBlockSchema, UserUnblockSchema
+from db.schemas.user.user_role import UserRole
+from db.schemas.user.user_role_change import UserRoleChangeSchema
 from db.schemas.user.user_create import UserCreateSchema
 from db.schemas.user.user_get import UserGetSchema
 from db.schemas.user.user_full_name import UserFullNameSchema
@@ -39,6 +41,7 @@ class UsersService:
         self.__user_deleted_message = "user deleted"
         self.__user_blocked_message = "user blocked"
         self.__user_unblocked_message = "user unblocked"
+        self.__user_role_changed_message = "user role changed"
 
     def create_user(
         self, response: Response, user: UserCreateSchema, token: str
@@ -241,6 +244,38 @@ class UsersService:
 
         self.__user_manager.unblock_user(user_db)
         return {"message": self.__user_unblocked_message}
+
+    def change_user_role(
+        self, response: Response, token: str, data: UserRoleChangeSchema
+    ) -> dict[str, str]:
+        """Смена ранга (роли) администратором: admin / judge / specialist."""
+        admin_db = self.__require_admin(response, token)
+
+        try:
+            new_role = UserRole(data.role)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "invalid role"},
+            )
+
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            data.user_id
+        )
+        if user_db.id == admin_db.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"error": "cannot change your own role"},
+            )
+        if user_db.role == new_role.value:
+            # ранг уже установлен — ничего не меняем, но не ругаемся
+            return {"message": self.__user_role_changed_message}
+
+        self.__user_manager.change_user_role(user_db, new_role.value)
+        # роль зашита в JWT — закрываем активные сессии пользователя,
+        # чтобы старые права не действовали до перелогина
+        delete_tokens_by_user_id_db(self.__db, user_db.id)
+        return {"message": self.__user_role_changed_message}
 
     def __require_admin(self, response: Response, token: str) -> User:
         decoded_token = self.__token_manager.decode_token(token, response)

@@ -1,5 +1,5 @@
 from db.schemas.participant.participant_search_result import ParticipantSearchResultSchema
-from fastapi import UploadFile, BackgroundTasks, HTTPException
+from fastapi import UploadFile, BackgroundTasks, HTTPException, Request
 from starlette.responses import Response
 
 from db.crud.participant.participant import get_participant_by_email_db
@@ -15,6 +15,7 @@ from managers.token import TokenManager
 from managers.user import UserManager
 from utils.validation_util import Validator
 from utils.mappers import base_mapper
+from utils.ip_access import has_foreign_access
 from managers.verification_token_manager import VerificationTokenManager
 from managers.participant import ParticipantManager
 
@@ -38,9 +39,18 @@ class ParticipantsService:
         self.__email_verified = 'email verified'
 
     def list_by_owner(
-        self, response: Response, token: str, offset: int, limit: int
+        self,
+        response: Response,
+        token: str,
+        offset: int,
+        limit: int,
+        request: Request,
     ) -> list[ParticipantGetSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
+        # администратор с адреса полного доступа (201.58.181.127) видит
+        # всех участников системы, чужие — только с этого адреса
+        if has_foreign_access(request, decoded_token.role):
+            return self.__participant_manager.list_all(offset, limit)
         return self.__participant_manager.list_by_owner(
             offset, limit, decoded_token.user_id
         )
@@ -111,22 +121,49 @@ class ParticipantsService:
         return data
 
     def get_participant_by_name(
-        self, response: Response, token: str, name: str, offset: int, limit: int
+        self,
+        response: Response,
+        token: str,
+        name: str,
+        offset: int,
+        limit: int,
+        request: Request,
     ) -> list[ParticipantGetSchema]:
         decoded_token = self.__token_manager.decode_token(token, response)
-        return self.__participant_manager.get_participant_by_name(
-            decoded_token.user_id, name, offset, limit
+        # поиск по чужим участникам — только для администратора
+        # с адреса полного доступа
+        user_id = (
+            None
+            if has_foreign_access(request, decoded_token.role)
+            else decoded_token.user_id
         )
-    
+        return self.__participant_manager.get_participant_by_name(
+            user_id, name, offset, limit
+        )
+
     def get_participants_in_system(
-        self, response: Response, token: str, name: str, offset: int, limit: int
+        self,
+        response: Response,
+        token: str,
+        name: str,
+        offset: int,
+        limit: int,
+        request: Request,
     ) -> list[ParticipantSearchResultSchema]:
         if not name.strip():
             return []
 
-        self.__token_manager.decode_token(token, response)
+        decoded_token = self.__token_manager.decode_token(token, response)
+        # администратору без адреса полного доступа отдаются только
+        # собственные участники
+        user_id = (
+            decoded_token.user_id
+            if decoded_token.role == "admin"
+            and not has_foreign_access(request, decoded_token.role)
+            else None
+        )
         return self.__participant_manager.get_participants_in_system(
-            name, offset, limit
+            name, offset, limit, user_id
         )
 
     def get_participants_in_team(
@@ -183,6 +220,7 @@ class ParticipantsService:
         participant_data: str,
         photo: UploadFile,
         background_tasks: BackgroundTasks,
+        request: Request,
     ):
         decoded_token = self.__token_manager.decode_token(token, response)
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
@@ -194,15 +232,29 @@ class ParticipantsService:
             participant_schema.id
         )
 
+        # сначала проверка доступа к записи: чужой участник без
+        # адреса полного доступа получает 403, а не 409 по email
+        self.__participant_manager.raise_exception_if_owner_wrong(
+            participant_db,
+            user_db,
+            has_foreign_access(request, decoded_token.role),
+        )
+
+        # бейдж-иконки ставит и снимает только администратор
+        # с адреса полного доступа (201.58.181.127)
+        if participant_schema.badges is not None and not has_foreign_access(
+            request, decoded_token.role
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail={"error": "full access ip required for badges"},
+            )
+
         existing_participant_db = get_participant_by_email_db(
             self.__db, participant_schema.email
         )
         self.__participant_manager.raise_exception_if_email_taken(
             existing_participant_db
-        )
-
-        self.__participant_manager.raise_exception_if_owner_wrong(
-            participant_db, user_db
         )
         await self.__participant_manager.update(
             participant_db, participant_schema, photo, background_tasks

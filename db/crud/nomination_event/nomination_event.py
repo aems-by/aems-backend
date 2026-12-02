@@ -463,6 +463,7 @@ def teams_participants_by_nomination_event_id_db(
     nomination_event_db: type(NominationEvent),
     user_id: int,
     team_id: int = None,
+    foreign_access: bool = False,
 ):
     team_participants = []
     if related:
@@ -535,7 +536,11 @@ def teams_participants_by_nomination_event_id_db(
     judge_ids = [judge.id for judge in nomination_event_db.judges]
 
     for team_id in team_id_to_participant_ids.keys():
-        if "default_team" in teams_db[team_id].name or (
+        if "default_team" in teams_db[team_id].name:
+            continue
+        # чужие команды видит только администратор с адреса
+        # полного доступа (foreign_access)
+        if not foreign_access and (
             teams_db[team_id].creator_id != user_id and user_id not in judge_ids
         ):
             continue

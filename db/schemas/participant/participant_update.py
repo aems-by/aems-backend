@@ -12,9 +12,24 @@ class ParticipantUpdateSchema(BaseModel):
     third_name: str | None = None
     region: str | None = None
     birth_date: str | None = None
+    # служебные бейджи: список из bug | team | code | heart |
+    # security | lead | trophy | star; [] — снять. Ставятся только
+    # администратором с адресом полного доступа (ParticipantsService.update)
+    badges: list[str] | None = None
 
     class Config:
         from_attributes = True
+
+    @field_validator("badges")
+    def validate_badges(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return value
+        allowed = ("bug", "team", "code", "heart", "security", "lead", "trophy", "star")
+        invalid = [badge for badge in value if badge not in allowed]
+        if invalid:
+            raise ValueError(f"badges must be a subset of {allowed}")
+        # без дублей, порядок сохраняется
+        return list(dict.fromkeys(value))
 
     @field_validator("birth_date")
     def validate_birth_date(cls, value: str):

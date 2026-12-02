@@ -32,6 +32,10 @@ class EventGetSchema(BaseModel):
 
     educational_institution: str | None = None
 
+    # владелец мероприятия: по нему фронт отличает чужие мероприятия
+    # (бейдж «Создан другим пользователем»)
+    owner_id: int | None = None
+
     class Config:
         from_attributes = True
 

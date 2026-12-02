@@ -1,6 +1,6 @@
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, Query, UploadFile, BackgroundTasks, File, Form
+from fastapi import APIRouter, Depends, Query, Request, UploadFile, BackgroundTasks, File, Form
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -19,13 +19,14 @@ participants = APIRouter(
 @participants.get(URLs.participant.value)
 async def get_my_participants(
     response: Response,
+    request: Request,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ) -> list[ParticipantGetSchema]:
     service = ParticipantsService(db)
-    return service.list_by_owner(response, token, offset, limit)
+    return service.list_by_owner(response, token, offset, limit, request)
 
 
 @participants.get(URLs.get_participant_stats.value)
@@ -53,6 +54,7 @@ async def get_public_participant_card(
 @participants.get(URLs.get_participant_by_name.value)
 async def get_participant_by_name(
     response: Response,
+    request: Request,
     name: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -60,12 +62,15 @@ async def get_participant_by_name(
     db: Session = Depends(get_db),
 ):
     service = ParticipantsService(db)
-    return service.get_participant_by_name(response, token, name, offset, limit)
+    return service.get_participant_by_name(
+        response, token, name, offset, limit, request
+    )
 
 
 @participants.get(URLs.get_participants_in_system.value)
 async def get_participants_in_system(
     response: Response,
+    request: Request,
     name: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
@@ -73,7 +78,9 @@ async def get_participants_in_system(
     db: Session = Depends(get_db),
 ):
     service = ParticipantsService(db)
-    return service.get_participants_in_system(response, token, name, offset, limit)
+    return service.get_participants_in_system(
+        response, token, name, offset, limit, request
+    )
 
 
 @participants.get(URLs.get_participants_in_team.value)
@@ -118,6 +125,7 @@ def create_excel_participants(
 @participants.patch(URLs.participant.value)
 async def update_participant(
     response: Response,
+    request: Request,
     background_tasks: BackgroundTasks,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -125,7 +133,9 @@ async def update_participant(
     participant_data: str = Form(...),
 ):
     service = ParticipantsService(db)
-    return await service.update(response, token, participant_data, photo, background_tasks)
+    return await service.update(
+        response, token, participant_data, photo, background_tasks, request
+    )
 
 
 @participants.post(URLs.email_verification.value)

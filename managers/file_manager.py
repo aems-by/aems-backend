@@ -27,7 +27,7 @@ class FileManager:
         self.__file_extension = None
 
     def validate_file_extension(self, filename: str, file_extensions: list[str]):
-        if filename.split(".")[-1] not in file_extensions:
+        if filename.split(".")[-1].lower() not in file_extensions:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={

@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -24,12 +24,13 @@ nomination_event_judge = APIRouter(
 @nomination_event_judge.post(URLs.nomination_event_judge.value)
 async def crete_nomination_event_judge(
     response: Response,
+    request: Request,
     data: NominationEventJudgeDataSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = NominationEventJudgeService(db)
-    return service.append_judge_to_nomination_event(response, token, data)
+    return service.append_judge_to_nomination_event(response, token, data, request)
 
 
 @nomination_event_judge.get(URLs.nomination_event_judge.value)
@@ -46,12 +47,13 @@ async def get_nomination_event_judges(
 @nomination_event_judge.delete(URLs.nomination_event_judge.value)
 async def delete_nomination_event_judge(
     response: Response,
+    request: Request,
     data: NominationEventJudgeDataSchema,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
 ):
     service = NominationEventJudgeService(db)
-    return service.delete_judge_from_nomination_event(response, token, data)
+    return service.delete_judge_from_nomination_event(response, token, data, request)
 
 
 @nomination_event_judge.get(URLs.check_if_user_is_judge.value)
