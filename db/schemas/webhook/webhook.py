@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
+from utils.ssrf import safe_url_error
+
 # типы событий, на которые можно подписаться
 WEBHOOK_EVENT_TYPES = (
     "registration.created",
@@ -24,6 +26,10 @@ class WebhookCreateSchema(BaseModel):
             raise ValueError("url must start with http:// or https://")
         if any(char.isspace() for char in value):
             raise ValueError("url must not contain whitespace")
+        # SSRF: без loopback/private/metadata-адресов
+        error = safe_url_error(value)
+        if error:
+            raise ValueError(error)
         return value
 
     @field_validator("events")
@@ -72,6 +78,10 @@ class WebhookUpdateSchema(BaseModel):
             raise ValueError("url must start with http:// or https://")
         if any(char.isspace() for char in value):
             raise ValueError("url must not contain whitespace")
+        # SSRF: без loopback/private/metadata-адресов
+        error = safe_url_error(value)
+        if error:
+            raise ValueError(error)
         return value
 
     @field_validator("events")

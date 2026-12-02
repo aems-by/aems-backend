@@ -165,7 +165,16 @@ class UsersService:
         return {"message": self.__user_data_updated_message}
 
     def get_user_by_id(self, response: Response, token: str, user_id: int):
-        self.__token_manager.decode_token(token, response)
+        decoded_token = self.__token_manager.decode_token(token, response)
+        # IDOR-фикс: чужие данные (PII) видит только администратор;
+        # обычный пользователь — только свой профиль.
+        if decoded_token.user_id != user_id:
+            current_user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+                decoded_token.user_id
+            )
+            self.__user_manager.raise_exception_if_user_is_not_admin(
+                current_user_db.role
+            )
         user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(user_id)
         user = UserGetSchema(
             id=user_db.id,

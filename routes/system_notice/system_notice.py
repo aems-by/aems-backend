@@ -6,9 +6,15 @@ from routes.system_notice.system_notice_service import SystemNoticeService
 from managers.participant import ParticipantManager
 from urls import URLs
 from fastapi import APIRouter, Depends, Response, Query, BackgroundTasks
+from utils.rate_limit import make_rate_limit
 
 system_notice = APIRouter(
     prefix=URLs.system_notice_prefix.value, tags=URLs.system_notice_tag.value
+)
+
+# защита от email-бомбинга: reset-ссылка — публичный endpoint
+reset_link_rate_limit = Depends(
+    make_rate_limit("reset_password", limit=5, window_seconds=600)
 )
 
 
@@ -84,9 +90,13 @@ async def send_user_password_changed_notice(
 
 # Публичный endpoint: восстановление пароля ("забыли пароль").
 # Оставлен без auth, т.к. вызывается неаутентифицированным пользователем;
-# токен валидируется и одноразов. Для защиты от бомбинга нужен rate limit.
+# токен валидируется и одноразов. Rate limit — от email-бомбинга.
 @system_notice.post(URLs.send_reset_password_link.value)
-async def send_reset_password_link(user_email: str, db: Session = Depends(get_db)):
+async def send_reset_password_link(
+    user_email: str,
+    _rate_limit=reset_link_rate_limit,
+    db: Session = Depends(get_db),
+):
     service = SystemNoticeService(db)
     return await service.send_reset_password_link(user_email)
 

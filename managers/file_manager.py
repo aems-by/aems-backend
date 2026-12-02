@@ -57,24 +57,21 @@ class FileManager:
         return file_path_name
 
     def create_final_protocol(self, file_path: str, html_data: str, num_columns: int):
+        # enable-local-file-access НЕ включаем: с ним wkhtmltopdf читает
+        # любые локальные файлы по URL из HTML протокола (LFI: имена
+        # участников подставляются в шаблон без экранирования -> можно
+        # выгрузить .env с JWT-секретом). Логотип в шаблонах подаётся
+        # как data:URI, локальный доступ ему не нужен.
         if num_columns <= 8:
-            options = {
-                'page-size': 'A4',
-                'orientation': 'Landscape',
-                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
-            }
+            page_size = 'A4'
         elif num_columns <= 12:
-            options = {
-                'page-size': 'A3',
-                'orientation': 'Landscape',
-                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
-            }
+            page_size = 'A3'
         else:
-            options = {
-                'page-size': 'A2',
-                'orientation': 'Landscape',
-                'enable-local-file-access': True,  # Разрешает доступ к локальным файлам
-            }
+            page_size = 'A2'
+        options = {
+            'page-size': page_size,
+            'orientation': 'Landscape',
+        }
 
         pdfkit.from_string(
             html_data,

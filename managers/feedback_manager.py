@@ -1,5 +1,8 @@
 import os
 import re
+import base64
+import html as html_mod
+import mimetypes
 
 from db.schemas.certificate.get_certificate_info import GetCertificateInfoSchema
 
@@ -47,6 +50,22 @@ def _join_url(base: str, *parts: str) -> str:
     for part in parts:
         result += "/" + str(part).lstrip("/")
     return result
+
+
+def _logo_data_uri() -> str:
+    """Логотип как data:URI для PDF (wkhtmltopdf без enable-local-file-access).
+
+    Если файл недоступен — возвращается пустая строка, PDF собирается
+    без логотипа, но не падает.
+    """
+    try:
+        path = os.path.abspath(settings.path_to_logo)
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return ""
+    mime = mimetypes.guess_type(path)[0] or "image/png"
+    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
 
 
 class FeedbackManager:
@@ -209,10 +228,9 @@ class FeedbackManager:
     
     def form_general_message(self, message_text: str):
         self.subject = f"Оповещение от {self.domain_host}"
-        absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
             "domain_url": self.domain_url,
-            "path_to_logo": absolute_logo_path,
+            "path_to_logo": _logo_data_uri(),
             "message_text": message_text,
         }
         
@@ -377,12 +395,11 @@ class FeedbackManager:
             nomination_results: dict,
             date: str,
     ) -> str:
-        absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
             'event': event_name,
             'nomination': nomination_name,
             'date': date,
-            'path_to_logo': absolute_logo_path,
+            'path_to_logo': _logo_data_uri(),
             'img_stream_tournament_graph': nomination_results['img_stream_tournament_graph'],
             'teams_groups': [],
             'groups_matches': [],
@@ -406,10 +423,10 @@ class FeedbackManager:
                             if team_identifier not in unique_teams:
                                 unique_teams.add(team_identifier)
 
-                                participants_str = "<br>".join([f"{p.second_name} {p.first_name} {p.third_name}".strip()
+                                participants_str = "<br>".join([html_mod.escape(f"{p.second_name} {p.first_name} {p.third_name}".strip())
                                                                 for p in team["participants"]])
 
-                                context['teams_groups'].append({'name': team["name"], 'participants': participants_str})
+                                context['teams_groups'].append({'name': html_mod.escape(team["name"]), 'participants': participants_str})
 
         if "groups_matches" in nomination_results:
             for group in nomination_results["groups_matches"]:
@@ -422,8 +439,8 @@ class FeedbackManager:
                     team2_score = match.team2_score
 
                     context['groups_matches'].append({
-                        "team1_name": team1_name,
-                        "team2_name": team2_name,
+                        "team1_name": html_mod.escape(str(team1_name)),
+                        "team2_name": html_mod.escape(str(team2_name)),
                         "team1_score": team1_score,
                         "team2_score": team2_score
                     })
@@ -441,10 +458,10 @@ class FeedbackManager:
                         if team_identifier not in unique_teams:
                             unique_teams.add(team_identifier)
 
-                            participants_str = "<br>".join([f"{p.second_name} {p.first_name} {p.third_name}".strip()
+                            participants_str = "<br>".join([html_mod.escape(f"{p.second_name} {p.first_name} {p.third_name}".strip())
                                                             for p in team["participants"]])
 
-                            context['teams_bracket'].append({'name': team["name"], 'participants': participants_str})
+                            context['teams_bracket'].append({'name': html_mod.escape(team["name"]), 'participants': participants_str})
 
             for match in nomination_results["bracket_matches"]:
                 team1_name = match.team1["name"] if match.team1 else "—"
@@ -453,8 +470,8 @@ class FeedbackManager:
                 team2_score = match.team2_score if match.team2 else "—"
 
                 context['bracket_matches'].append({
-                    "team1_name": team1_name,
-                    "team2_name": team2_name,
+                    "team1_name": html_mod.escape(str(team1_name)),
+                    "team2_name": html_mod.escape(str(team2_name)),
                     "team1_score": team1_score,
                     "team2_score": team2_score
                 })
@@ -486,12 +503,11 @@ class FeedbackManager:
             date: str,
             nomination_event_type: str
     ) -> str:
-        absolute_logo_path = os.path.abspath(settings.path_to_logo)
         context = {
             'event': event_name,
             'nomination': nomination_name,
             'date': date,
-            'path_to_logo': absolute_logo_path,
+            'path_to_logo': _logo_data_uri(),
             'headers': nomination_results.get("column", []),
             'nomination_event_type': nomination_event_type
         }
@@ -506,9 +522,10 @@ class FeedbackManager:
             stages = nomination_results['stages']
 
             participants_str = "<br>".join([
-                f"{p.get('second_name', '')} {p.get('first_name', '')} {p.get('third_name', '')}".strip()
+                html_mod.escape(f"{p.get('second_name', '')} {p.get('first_name', '')} {p.get('third_name', '')}".strip())
                 for p in participants
             ])
+            team_name = html_mod.escape(str(team_name))
 
             html_content += f'''
             <tr>
@@ -520,9 +537,9 @@ class FeedbackManager:
             for stage in stages:
                 score = dict(stage).get('score') or dict(stage).get('result')
                 score = score if score is not None else 0
-                html_content += f'<td>{score}</td>'
+                html_content += f'<td>{html_mod.escape(str(score))}</td>'
 
-            html_content += f'<td>{total_score}</td></tr>'
+            html_content += f'<td>{html_mod.escape(str(total_score))}</td></tr>'
 
         html_content += '''
             </tbody>

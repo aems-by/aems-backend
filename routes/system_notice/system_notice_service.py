@@ -7,7 +7,8 @@ from managers.token import TokenManager
 from starlette.responses import Response
 from sqlalchemy.orm import Session
 
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, HTTPException
+from starlette import status
 
 from managers.participant import ParticipantManager
 from managers.reset_token_manager import ResetTokenManager
@@ -95,7 +96,14 @@ class SystemNoticeService:
 
     async def send_reset_password_link(self, user_email: str):
         reset_token_manager = ResetTokenManager(self.__db)
-        token = reset_token_manager.create_reset_token(user_email)
+        try:
+            token = reset_token_manager.create_reset_token(user_email)
+        except HTTPException as exc:
+            # не раскрываем, существует ли почта (защита от перебора
+            # пользователей): ответ такой же, как для существующего
+            if exc.status_code == status.HTTP_404_NOT_FOUND:
+                return {"message": self.__confirmation_message}
+            raise
 
         await self.__system_notice_manager.send_reset_password_link(user_email, token)
         return {"message": self.__confirmation_message}

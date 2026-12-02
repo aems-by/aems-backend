@@ -29,6 +29,7 @@ from db.crud.webhook.webhook import (
     set_webhook_delivery_db,
 )
 from db.models.webhook import Webhook
+from utils.ssrf import safe_url_error
 
 _TIMEOUT_SECONDS = 10.0
 _ATTEMPTS = 3
@@ -152,10 +153,18 @@ class WebhookManager:
             last_status: int | None = None
             last_error: str | None = None
 
+            # SSRF: URL мог измениться после создания (DNS-rebinding) —
+            # проверяем адрес в момент отправки; редиректы не следуем
+            url_error = safe_url_error(url)
+            if url_error is not None:
+                set_webhook_delivery_db(db, webhook_db, None, url_error[:250])
+                return
+
             for attempt in range(_ATTEMPTS):
                 try:
                     async with httpx.AsyncClient(
-                        timeout=_TIMEOUT_SECONDS
+                        timeout=_TIMEOUT_SECONDS,
+                        follow_redirects=False,
                     ) as client:
                         response = await client.post(
                             url, content=body, headers=headers
