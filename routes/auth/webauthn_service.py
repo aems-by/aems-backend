@@ -4,12 +4,16 @@
 в настройках аккаунта и затем используется вместо пароля: браузер отдаёт
 подпись, сервер проверяет её публичным ключом и выпускает обычный JWT.
 
-Состояние (challenge) хранится в памяти процесса с TTL — как и rate-limit:
-один uvicorn-воркер, рестарт сервиса сбрасывает незавершённые сессии.
+Состояние (challenge) хранится в Redis с TTL (одноразовое, достаётся
+и удаляется в одном действии) — общий склад для всех uvicorn-воркеров:
+options-запрос и verify могут попасть в разные процессы. При
+недоступности Redis — откат в память процесса (вход по ключу может
+временно не работать между воркерами, но приложение живёт).
 """
 
 import base64
 import json
+import logging
 import time
 from urllib.parse import urlparse
 
@@ -50,7 +54,13 @@ _rp_id = urlparse(_origin).hostname or "aems.by"
 _server = Fido2Server(rp={"id": _rp_id, "name": "AEMS"})
 
 _CHALLENGE_TTL_SECONDS = 300
+_CHALLENGE_KEY_PREFIX = "aems:webauthn:challenge:"
+_redis_client = None
+_redis_broken = False
+# fallback: память процесса, когда Redis недоступен
 _challenges: dict[str, tuple[dict, float]] = {}
+
+logger = logging.getLogger(__name__)
 
 _MAX_CREDENTIALS_PER_USER = 10
 
@@ -58,7 +68,78 @@ _MAX_CREDENTIALS_PER_USER = 10
 _DEFAULT_CREDENTIAL_NAME = "Ключ"
 
 
+def _get_redis():
+    """Ленивое подключение к Redis; None — недоступен."""
+    global _redis_client, _redis_broken
+    if _redis_broken:
+        return None
+    if _redis_client is None:
+        try:
+            import redis as redis_lib
+
+            _redis_client = redis_lib.Redis(
+                host="127.0.0.1",
+                port=6379,
+                db=1,
+                socket_timeout=0.2,
+                socket_connect_timeout=0.2,
+            )
+            _redis_client.ping()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "webauthn: Redis недоступен (%s), challenge в памяти", exc
+            )
+            _redis_broken = True
+            _redis_client = None
+    return _redis_client
+
+
+def _encode_state(state: dict) -> str:
+    """JSON для state от Fido2Server: bytes → base64, enum → имя класса.
+
+    Неизвестные типы не проглатываем (TypeError уводит в fallback
+    в памяти), чтобы молча не потерять проверки register_complete.
+    """
+    import enum
+
+    def _default(obj):
+        if isinstance(obj, bytes):
+            return {"_b64": base64.b64encode(obj).decode()}
+        if isinstance(obj, enum.Enum):
+            return {"_enum": [type(obj).__name__, obj.name]}
+        raise TypeError(f"state не сериализуется: {type(obj)!r}")
+
+    return json.dumps(state, default=_default)
+
+
+def _decode_state(raw: str) -> dict:
+    from fido2 import webauthn as _fido2_webauthn
+
+    def _object_hook(obj: dict) -> object:
+        if set(obj) == {"_b64"}:
+            return base64.b64decode(obj["_b64"])
+        if set(obj) == {"_enum"}:
+            class_name, member = obj["_enum"]
+            enum_cls = getattr(_fido2_webauthn, class_name, None)
+            if enum_cls is None:
+                raise ValueError(f"неизвестный enum {class_name}")
+            return enum_cls[member]
+        return obj
+
+    return json.loads(raw, object_hook=_object_hook)
+
+
 def _save_challenge(key: str, state: dict) -> None:
+    client = _get_redis()
+    if client is not None:
+        try:
+            client.setex(
+                _CHALLENGE_KEY_PREFIX + key, _CHALLENGE_TTL_SECONDS, _encode_state(state)
+            )
+            return
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("webauthn: ошибка Redis (%s), challenge в памяти", exc)
+    # fallback: чистка протухших + сохранение в памяти процесса
     now = time.monotonic()
     for stale_key, (_, expires_at) in list(_challenges.items()):
         if expires_at <= now:
@@ -68,6 +149,15 @@ def _save_challenge(key: str, state: dict) -> None:
 
 def _take_challenge(key: str) -> dict:
     """Достаёт и сразу удаляет challenge (защита от повторного использования)."""
+    client = _get_redis()
+    if client is not None:
+        try:
+            # GETDEL — атомарное «прочитать и удалить» (Redis >= 6.2)
+            raw = client.getdel(_CHALLENGE_KEY_PREFIX + key)
+            if raw is not None:
+                return _decode_state(raw if isinstance(raw, str) else raw.decode())
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("webauthn: ошибка Redis (%s)", exc)
     item = _challenges.pop(key, None)
     if item is None or item[1] <= time.monotonic():
         raise HTTPException(
