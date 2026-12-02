@@ -17,16 +17,30 @@ class ApiKeyService:
     def current(
         self, response: Response, token: str
     ) -> ApiKeySchema | None:
-        """Ключ пользователя или None, если он ещё не выпущен."""
+        """Запись о ключе или None, если он ещё не выпущен.
+
+        Сам ключ не отдаётся повторно: в БД хранится только его хэш
+        (см. ApiKeyManager). Увидеть значение можно лишь один раз —
+        сразу после выпуска/перевыпуска.
+        """
         user_id = self.__token_manager.decode_token(token, response).user_id
         api_key_db = self.__api_key_manager.get_by_user(user_id)
         if not api_key_db:
             return None
-        return ApiKeySchema.model_validate(api_key_db)
+        return ApiKeySchema(
+            api_key=None,
+            created_at=api_key_db.created_at,
+            last_used_at=api_key_db.last_used_at,
+        )
 
     def regenerate(self, response: Response, token: str) -> ApiKeySchema:
         """Выпускает ключ или заменяет его на новый (старый перестаёт
-        работать сразу — это и есть «перевыпуск»)."""
+        работать сразу — это и есть «перевыпуск»). Сырой ключ возвращается
+        один раз; повторно он недоступен — только перевыпуск."""
         user_id = self.__token_manager.decode_token(token, response).user_id
-        api_key_db = self.__api_key_manager.rotate(user_id)
-        return ApiKeySchema.model_validate(api_key_db)
+        api_key_db, raw_key = self.__api_key_manager.rotate(user_id)
+        return ApiKeySchema(
+            api_key=raw_key,
+            created_at=api_key_db.created_at,
+            last_used_at=api_key_db.last_used_at,
+        )

@@ -1,11 +1,13 @@
 """Выпуск, перевыпуск и проверка персональных API-ключей.
 
 Ключ выдаётся в формате ``aems_<случайная строка>`` и передаётся в
-заголовке ``X-API-Key``. Хранится в БД открытым (как JWT в таблице
-tokens): пользователь должен видеть его в настройках, чтобы можно было
-скопировать и передать в свой сервис.
+заголовке ``X-API-Key``. В БД хранится только SHA-256-хэш ключа:
+утечка таблицы api_keys не даёт работоспособных ключей. Сам ключ
+показывается владельцу один раз — при выпуске/перевыпуске (в
+настройках он больше не отдаётся).
 """
 
+import hashlib
 import secrets
 from datetime import datetime, timedelta
 
@@ -37,6 +39,11 @@ class ApiKeyManager:
     def generate(cls) -> str:
         return cls.__KEY_PREFIX + secrets.token_urlsafe(32)
 
+    @staticmethod
+    def hash_key(raw_key: str) -> str:
+        """SHA-256-хэш ключа — то, что хранится в БД."""
+        return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+
     def get_by_user(self, user_id: int) -> ApiKey | None:
         return get_api_key_by_user_db(self.__db, user_id)
 
@@ -44,12 +51,20 @@ class ApiKeyManager:
         api_key_db = self.get_by_user(user_id)
         if api_key_db:
             return api_key_db
-        return create_api_key_db(self.__db, user_id, self.generate())
+        return create_api_key_db(
+            self.__db, user_id, self.hash_key(self.generate())
+        )
 
-    def rotate(self, user_id: int) -> ApiKey:
-        """Заменяет ключ на новый: старый перестаёт работать сразу."""
+    def rotate(self, user_id: int) -> tuple[ApiKey, str]:
+        """Заменяет ключ на новый: старый перестаёт работать сразу.
+
+        Возвращает строку (запись в БД с хэшем, сырой ключ) — сырой
+        ключ отдаётся владельцу один раз и в БД не сохраняется.
+        """
         delete_api_key_by_user_db(self.__db, user_id)
-        return create_api_key_db(self.__db, user_id, self.generate())
+        raw_key = self.generate()
+        api_key_db = create_api_key_db(self.__db, user_id, self.hash_key(raw_key))
+        return api_key_db, raw_key
 
     def delete(self, user_id: int) -> None:
         delete_api_key_by_user_db(self.__db, user_id)
@@ -58,9 +73,16 @@ class ApiKeyManager:
         """Пользователь по ключу из заголовка X-API-Key (или None)."""
         if not raw_key:
             return None
-        api_key_db = get_api_key_by_key_db(self.__db, raw_key.strip())
-        if not api_key_db:
-            return None
+        raw_key = raw_key.strip()
+        api_key_db = get_api_key_by_key_db(self.__db, self.hash_key(raw_key))
+        if api_key_db is None:
+            # миграция: раньше ключи лежали в БД открытым текстом —
+            # при успешной проверке сразу заменяем значение хэшем
+            api_key_db = get_api_key_by_key_db(self.__db, raw_key)
+            if api_key_db is None:
+                return None
+            api_key_db.api_key = self.hash_key(raw_key)
+            self.__db.commit()
         user_db = get_user_by_id_db(self.__db, api_key_db.user_id)
         if not user_db or user_db.is_blocked:
             return None

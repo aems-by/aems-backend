@@ -15,6 +15,19 @@ from email.header import Header
 settings = get_settings()
 
 
+def _safe_attachment_name(filename: str | None) -> str:
+    """Имя файла для заголовка Content-Disposition.
+
+    Убирает управляющие символы (CRLF — подделка заголовков письма)
+    и кавычки (разрыв filename="..."). Без валидируемого имени —
+    возвращаем «attachment».
+    """
+    cleaned = "".join(
+        c for c in (filename or "") if c.isprintable() and c not in '"\\'
+    )
+    return cleaned or "attachment"
+
+
 class MailManager:
 
     def __init__(self):
@@ -94,7 +107,10 @@ class MailManager:
         part = MIMEBase(main_type, sub_type)
         part.set_payload(file_bytes)
         encoders.encode_base64(part)
-        encoded_filename = Header(file.filename, "utf-8").encode()
+        # имя файла попадает в заголовок: убираем управляющие символы
+        # (CRLF — подделка заголовков) и кавычки (разрыв filename="...")
+        safe_filename = _safe_attachment_name(file.filename)
+        encoded_filename = Header(safe_filename, "utf-8").encode()
         part.add_header(
             "Content-Disposition", f'attachment; filename="{encoded_filename}"'
         )

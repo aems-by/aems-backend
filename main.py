@@ -5,12 +5,11 @@ import json
 from contextlib import asynccontextmanager
 import time
 import traceback
-from starlette.concurrency import iterate_in_threadpool
 from fastapi import HTTPException
 from fastapi import Response as fastapiResponse
 from starlette import status
 from starlette.staticfiles import StaticFiles
-from starlette.responses import FileResponse, StreamingResponse
+from starlette.responses import FileResponse
 
 from alembic import command
 from alembic.config import Config
@@ -20,6 +19,7 @@ import uvicorn
 from telegram_bot.bot import send_message_to_telegram, send_file_to_telegram
 
 from generated_code.generate_helper import generate_request
+from utils.log_retention import log_retention_loop
 
 from config import get_settings
 from db import database
@@ -106,7 +106,19 @@ from db.models.public_profile import PublicProfile
 
 settings = get_settings()
 
-app = FastAPI()
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # журнал запросов (requests/responses) растёт с каждым запросом —
+    # чистим старое раз в сутки, иначе диск заполнится неограниченно
+    retention_task = asyncio.create_task(log_retention_loop())
+    yield
+    retention_task.cancel()
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -137,13 +149,12 @@ origins = [
     "http://127.0.0.1:3001",
     "http://127.0.0.1:9000",
     "https://b-cloud.xyz",
-    "http://b-cloud.xyz",
     "https://www.b-cloud.xyz",
     "https://aems.by",
-    "http://aems.by",
     "https://www.aems.by",
     "https://e.catalyst.b-cloud.xyz",
-    "http://e.catalyst.b-cloud.xyz",
+    # прод-домены только по https: http://-варианты убраны —
+    # запрос с незашифрованного origin не должен проходить CORS
 ]
 
 app.add_middleware(
@@ -264,57 +275,106 @@ async def logging_middleware(request: Request, call_next):
 
         traceback_: str = ""
         exception_message = ""
+        response = None
         try:
             response = await call_next(request)
         except Exception as exc:
-            traceback_: str = "".join(
+            exception_message = exc
+            traceback_ = "".join(
                 traceback.format_exception(type(exc), exc, exc.__traceback__)
             )
-            exception_message = exc
-        finally:
-            response_body = ""
-            status_code = ""
-            try:
-                if not isinstance(response, StreamingResponse):
-                    response_body = [chunk async for chunk in response.body_iterator]
-                    response.body_iterator = iterate_in_threadpool(iter(response_body))
-                    response_body = response_body[0].decode()
-                    response_body = _mask_sensitive_response(response_body)
-                    status_code = str(response.status_code)
 
-            except Exception as e:
-                response_body = "no body (INTERNAL SERVER ERROR)"
+        response_body = ""
+        status_code = ""
+        try:
+            if response is None:
                 status_code = "500"
-            response_log: Response = Response(
-                timestamp=str(time.time()),
-                status=status_code,
-                body=response_body,
-                traceback=traceback_,
+            else:
+                status_code = str(response.status_code)
+                iterator = getattr(response, "body_iterator", None)
+                if iterator is not None:
+                    # в журнал пишем только первую порцию тела и тут же
+                    # возвращаем итератор на место: буферизовать целиком
+                    # большие выгрузки/файлы нельзя — съест память
+                    first_chunk = None
+                    async for chunk in iterator:
+                        first_chunk = chunk
+                        break
+                    if first_chunk is not None:
+                        response_body = _mask_sensitive_response(
+                            first_chunk.decode(errors="replace")
+                        )
+
+                        async def _rechain(first, rest):
+                            yield first
+                            async for item in rest:
+                                yield item
+
+                        response.body_iterator = _rechain(first_chunk, iterator)
+        except Exception as exc:
+            response_body = "no body (INTERNAL SERVER ERROR)"
+            status_code = "500"
+            if not exception_message:
+                exception_message = exc
+                traceback_ = "".join(
+                    traceback.format_exception(type(exc), exc, exc.__traceback__)
+                )
+
+        response_log: Response = Response(
+            timestamp=str(time.time()),
+            status=status_code,
+            body=response_body,
+            traceback=traceback_,
+        )
+        db.add(response_log)
+        db.commit()
+
+        request_log.response = response_log
+        request_log.response_id = response_log.id
+
+        # replay-скрипт — только при ошибке: файл на каждый запрос
+        # съел бы диск и inode за считанные часы под нагрузкой
+        if traceback_ or status_code == "500":
+            try:
+                request_log.filename = generate_request(
+                    request_log, exception_message
+                )
+            except Exception:
+                logger.warning(
+                    "не удалось сгенерировать replay-скрипт", exc_info=True
+                )
+        db.add(request_log)
+        db.commit()
+
+        if status_code == "500":
+            title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
+            request_id = f"request_id :: {str(request_log.id)}\n"
+            url = f"url :: {str(request_log.url)}\n"
+            method = f"method :: {str(request_log.method)}\n"
+
+            if request_log.filename:
+                try:
+                    with open(request_log.filename, "rb") as file:
+                        await send_file_to_telegram(
+                            file, f"{title}{request_id}{url}{method}"
+                        )
+                except Exception:
+                    logger.warning(
+                        "не удалось отправить алерт о500 в телеграм",
+                        exc_info=True,
+                    )
+
+            if exception_message:
+                # клиенту — честный500 (его отдаст Starlette), а не
+                # заглушка200 с "error is logged"
+                raise exception_message
+
+            return fastapiResponse(
+                content=json.dumps({"message": "error is logged"}),
+                status_code=500,
             )
-            db.add(response_log)
-            db.commit()
 
-            request_log.response = response_log
-            request_log.response_id = response_log.id
-
-
-            request_log.filename = generate_request(request_log, exception_message)
-            db.add(request_log)
-            db.commit()
-
-            if status_code == "500":
-                title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
-                request_id = f"request_id :: {str(request_log.id)}\n"
-                url = f"url :: {str(request_log.url)}\n"
-                method = f"method :: {str(request_log.method)}\n"
-                filename = f"filename :: {str(request_log.filename)}\n"
-
-                with open(request_log.filename, "rb") as file:
-                    await send_file_to_telegram(file, f"{title}{request_id}{url}{method}")
-
-                return fastapiResponse(content=json.dumps({"message": "error is logged"}))
-
-            return response
+        return response
 
 
 app.include_router(auth)

@@ -9,12 +9,23 @@ from db.schemas.appeal.appeal_get import AppealEventSchema, AppealSchema
 from dependencies.dependencies import authorized_only, get_db
 from routes.appeal.appeal_service import AppealService
 from urls import URLs
+from utils.rate_limit import make_rate_limit
 
 appeal = APIRouter(prefix=URLs.appeal_prefix.value, tags=URLs.appeal_tags.value)
 
+# каждое обращение порождает письма (автору и организаторам) —
+# ограничиваем частоту приёма, чтобы почту нельзя было затопить
+appeal_create_rate_limit = Depends(
+    make_rate_limit("appeal_create", limit=5, window_seconds=600)
+)
+# ответ адресата тоже уходит письмом автору обращения
+appeal_reply_rate_limit = Depends(
+    make_rate_limit("appeal_reply", limit=20, window_seconds=60)
+)
+
 
 # Публичный приём обращений (форма «Обращение» на фронте).
-@appeal.post(URLs.create_appeal.value)
+@appeal.post(URLs.create_appeal.value, dependencies=[appeal_create_rate_limit])
 async def create_appeal(
     data: AppealCreateSchema,
     background_tasks: BackgroundTasks,
@@ -54,7 +65,7 @@ async def get_appeal_by_id(
 
 
 # Ответ адресата (администратора/организатора) на обращение.
-@appeal.post(URLs.reply_appeal.value)
+@appeal.post(URLs.reply_appeal.value, dependencies=[appeal_reply_rate_limit])
 async def reply_to_appeal(
     response: Response,
     appeal_id: Annotated[int, Query()],

@@ -16,6 +16,7 @@ from managers.system_notice_manager import SystemNoticeManager
 from managers.user import UserManager
 
 from managers.verification_token_manager import VerificationTokenManager
+from db.schemas.user.user_role import UserRole
 
 import asyncio
 from utils.ip_access import has_foreign_access
@@ -41,6 +42,25 @@ class SystemNoticeService:
         self.__user_manager.raise_exception_if_user_is_not_admin(decoded_token.role)
         return decoded_token
 
+    def __require_staff(self, response: Response, token: str):
+        """Рассылки писем участникам — только сотрудникам портала.
+
+        Одной проверки «пользователь залогинен» мало: любой участник
+        смог бы слать письма на чужие адреса (email-бомбинг) — раньше
+        здесь стояла только session-проверка.
+        """
+        decoded_token = self.__token_manager.decode_token(token, response)
+        if decoded_token.role not in (
+            UserRole.admin,
+            UserRole.judge,
+            UserRole.specialist,
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"error": "access denied"},
+            )
+        return decoded_token
+
     async def send_user_registration_notice(
         self, response: Response, token: str, user_email: str
     ):
@@ -63,7 +83,7 @@ class SystemNoticeService:
     async def send_participant_registration_notice(
         self, response: Response, token: str, participant_email: str, user_full_name: str
     ):
-        self.__require_valid_session(response, token)
+        self.__require_staff(response, token)
         await self.__send_participant_notice(participant_email, user_full_name)
         return {"message": self.__confirmation_message}
 
@@ -81,7 +101,7 @@ class SystemNoticeService:
         event_id: int,
         nomination_name: str,
     ):
-        self.__require_valid_session(response, token)
+        self.__require_staff(response, token)
         await self.__system_notice_manager.send_judge_added_notice(
             judges_ids, user_full_name, event_name, event_id, nomination_name
         )
@@ -147,7 +167,7 @@ class SystemNoticeService:
     async def send_nomination_event_registration_mail(
         self, response: Response, token: str, participant_id: int, event_id: int, nomination_id: int
     ):
-        self.__require_valid_session(response, token)
+        self.__require_staff(response, token)
         nomination_manager = NominationManager(self.__db)
         event_manager = EventManager(self.__db)
         participant_manager = ParticipantManager(self.__db)

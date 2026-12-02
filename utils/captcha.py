@@ -33,9 +33,10 @@ def verify_turnstile(
 ) -> None:
     """Бросает HTTPException, если капча не пройдена.
 
-    При незаданном секретном ключе проверка пропускается (dev-режим),
-    при недоступности siteverify — тоже (fail-open), чтобы не ломать
-    регистрацию/вход; перебор всё равно сдерживается rate-limit'ом.
+    При незаданном секретном ключе проверка пропускается (dev-режим).
+    Если siteverify недоступен — запрос отклоняется (fail-closed):
+    иначе недоступность Cloudflare открывала бы обход капчи. Перебор
+    и так сдерживается rate-limit'ом.
     """
     settings = get_settings()
     secret = settings.turnstile_secret
@@ -59,7 +60,17 @@ def verify_turnstile(
         data = response.json()
     except Exception:
         logger.warning("turnstile siteverify unavailable", exc_info=True)
-        return
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": "captcha verification unavailable"},
+        )
+
+    if not isinstance(data, dict):
+        logger.warning("turnstile siteverify: unexpected payload")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": "captcha verification unavailable"},
+        )
 
     if not data.get("success"):
         raise HTTPException(

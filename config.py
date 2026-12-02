@@ -40,7 +40,10 @@ class Settings(BaseSettings):
     general_msg_template: str
     telegram_bot_token: str
     telegram_bot_username: str
-    debug: str = "True"
+    # debug=False: продакшен-режим — включён журнал запросов
+    # (таблицы requests/responses, см. logging_middleware в main.py).
+    # True — только локальная отладка без записи журнала.
+    debug: str = "False"
     # Дополнительные разрешённые IP/сети для входа (через запятую)
     allowed_ip_cidrs: str = ""
     # Адрес, с которого администратору доступны чужие участники и

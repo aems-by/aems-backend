@@ -21,8 +21,9 @@ class ApiKey(Base):
         Integer, ForeignKey("users.id"), nullable=False, unique=True, index=True
     )
 
-    # сырой ключ (как JWT в таблице tokens): пользователь видит его
-    # в настройках и должен иметь возможность скопировать повторно
+    # SHA-256-хэш ключа (открытым текстом в БД не хранится — см.
+    # ApiKeyManager.hash_key): значение показывается владельцу только
+    # один раз, при выпуске/перевыпуске
     api_key: str = Column(String, unique=True, nullable=False, index=True)
 
     created_at: datetime = Column(

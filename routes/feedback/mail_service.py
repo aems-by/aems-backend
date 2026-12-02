@@ -35,6 +35,11 @@ async def __attach_file(file: UploadFile, msg: MIMEMultipart):
     part = MIMEBase(main_type, sub_type)
     part.set_payload(file_bytes)
     encoders.encode_base64(part)
-    part.add_header("Content-Disposition", f'attachment; filename="{file.filename}"')
+    # имя файла подставляется в заголовок: убираем управляющие символы
+    # (CRLF — подделка заголовков) и кавычки (разрыв filename="...")
+    safe_filename = "".join(
+        c for c in (file.filename or "") if c.isprintable() and c not in '"\\'
+    ) or "attachment"
+    part.add_header("Content-Disposition", f'attachment; filename="{safe_filename}"')
 
     msg.attach(part)

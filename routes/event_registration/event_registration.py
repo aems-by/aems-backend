@@ -16,6 +16,7 @@ from routes.event_registration.event_registration_service import (
     EventRegistrationService,
 )
 from urls import URLs
+from utils.captcha import verify_turnstile
 from utils.rate_limit import make_rate_limit
 
 event_registration = APIRouter(
@@ -216,6 +217,8 @@ def check_registration_status(
 
 # Отмена заявки участником: та же модель доступа, что и проверка статуса
 # (событие + почта), поэтому rate-limit — общий «проверочный».
+# Капча обязательна: отмена шлёт письмо и вебхук — без неё почту
+# участника можно было бы затопить массовыми отменами по перебору.
 @event_registration.post(
     URLs.cancel_registration.value,
     dependencies=[registration_check_rate_limit],
@@ -224,7 +227,12 @@ async def cancel_registration(
     event_id: Annotated[int, Query()],
     email: Annotated[str, Query()],
     background_tasks: BackgroundTasks,
+    request: Request,
+    captcha_token: Annotated[str | None, Query()] = None,
     db: Session = Depends(get_db),
 ):
+    verify_turnstile(
+        captcha_token, request, expected_action="cancel_registration"
+    )
     service = EventRegistrationService(db)
     return await service.cancel_by_participant(event_id, email, background_tasks)

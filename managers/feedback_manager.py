@@ -6,7 +6,7 @@ import mimetypes
 
 from db.schemas.certificate.get_certificate_info import GetCertificateInfoSchema
 
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from config import get_settings
 from db.models.nomination_event import NominationEvent
 from db.schemas.nomination_event.nomination_event_type import NominationEventType
@@ -72,7 +72,13 @@ class FeedbackManager:
     subject: str
 
     def __init__(self):
-        self.__env = Environment(loader=FileSystemLoader(settings.template_loader))
+        # autoescape: всё, что подставляется в HTML-письмо/протокол
+        # (имена, тексты обращений, сообщения пользователей), экранируется —
+        # иначе пользовательский ввод попадал бы в письмо как разметка (XSS)
+        self.__env = Environment(
+            loader=FileSystemLoader(settings.template_loader),
+            autoescape=select_autoescape(["html", "xml"]),
+        )
         self.__certificate_template = "static/images/certificate_template.png"
         self.subject: str = ""
 
