@@ -105,6 +105,8 @@ from db.models.webauthn_credential import WebauthnCredential
 from db.models.public_profile import PublicProfile
 # токен Яндекс Музыки блока профиля — до create_all
 from db.models.yandex_music import YandexMusicToken
+# одноразовый код передачи участника другому пользователю — до create_all
+from db.models.participant_transfer import ParticipantTransferCode
 
 settings = get_settings()
 

@@ -134,6 +134,36 @@ class FeedbackManager:
         }
         return self.__render_template("email_verification_code_template.html", context)
 
+    def form_participant_transfer_code(
+        self, participant_name: str, recipient_email: str, code: str
+    ) -> str:
+        """Одноразовый код передачи участника другому пользователю."""
+        self.subject = f"Передача участника {self.domain_host}"
+        context = {
+            "participant_name": participant_name,
+            "recipient_email": recipient_email,
+            "code": code,
+            "valid_minutes": 15,
+            "domain_url": self.domain_url,
+        }
+        return self.__render_template(
+            "participant_transfer_code_template.html", context
+        )
+
+    def form_participant_transfer_notice(
+        self, participant_name: str, sender_email: str
+    ) -> str:
+        """Уведомление получателя: участник передан ему."""
+        self.subject = f"Вам передан участник {self.domain_host}"
+        context = {
+            "participant_name": participant_name,
+            "sender_email": sender_email,
+            "domain_url": self.domain_url,
+        }
+        return self.__render_template(
+            "participant_transfer_notice_template.html", context
+        )
+
     def form_user_approval_notice(self, user_email: str) -> str:
         """Уведомление: администратор подтвердил данные пользователя."""
         self.subject = f"Учётная запись подтверждена {self.domain_host}"

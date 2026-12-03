@@ -9,6 +9,8 @@ from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
 from managers.participant import ParticipantManager
+from managers.participant_transfer_manager import ParticipantTransferManager
+from managers.system_notice_manager import SystemNoticeManager
 from managers.team import TeamManager
 from managers.team_participant import TeamParticipantManager
 from managers.token import TokenManager
@@ -17,7 +19,6 @@ from utils.validation_util import Validator
 from utils.mappers import base_mapper
 from utils.ip_access import has_foreign_access
 from managers.verification_token_manager import VerificationTokenManager
-from managers.participant import ParticipantManager
 
 class ParticipantsService:
 
@@ -37,6 +38,9 @@ class ParticipantsService:
         self.__participant_updated_message = "participant updated"
         self.__participant_hidden_message = "participant hidden"
         self.__email_verified = 'email verified'
+        self.__transfer_code_sent_message = "transfer code sent"
+        self.__transfer_code_verified_message = "transfer code verified"
+        self.__participant_transferred_message = "participant transferred"
 
     def list_by_owner(
         self,
@@ -148,22 +152,16 @@ class ParticipantsService:
         name: str,
         offset: int,
         limit: int,
-        request: Request,
     ) -> list[ParticipantSearchResultSchema]:
         if not name.strip():
             return []
 
-        decoded_token = self.__token_manager.decode_token(token, response)
-        # администратору без адреса полного доступа отдаются только
-        # собственные участники
-        user_id = (
-            decoded_token.user_id
-            if decoded_token.role == "admin"
-            and not has_foreign_access(request, decoded_token.role)
-            else None
-        )
+        # поиск по всей системе: карточки всех участников, а не только
+        # созданных текущим пользователем (бейдж «создан другим
+        # пользователем» фронт ставит по creator_id)
+        self.__token_manager.decode_token(token, response)
         return self.__participant_manager.get_participants_in_system(
-            name, offset, limit, user_id
+            name, offset, limit, None
         )
 
     def get_participants_in_team(
@@ -278,3 +276,95 @@ class ParticipantsService:
     
     def check_email(self, email: str):
         return self.__participant_manager.check_email(email)
+
+    # --- передача участника другому пользователю ---------------------------
+
+    def transfer_check(
+        self,
+        response: Response,
+        token: str,
+        participant_id: int,
+        recipient_email: str,
+        background_tasks: BackgroundTasks,
+        request: Request,
+    ) -> dict[str, str]:
+        """Шаг 1: проверка получателя и отправка одноразового кода."""
+        decoded_token = self.__token_manager.decode_token(token, response)
+        participant_db = self.__participant_manager.get_by_id_or_raise_if_not_found(
+            participant_id
+        )
+        # передавать может только владелец записи (администратор с
+        # адресом полного доступа — и чужие тоже)
+        user_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        self.__participant_manager.raise_exception_if_owner_wrong(
+            participant_db,
+            user_db,
+            has_foreign_access(request, decoded_token.role),
+        )
+
+        transfer_manager = ParticipantTransferManager(self.__db)
+        recipient_db = transfer_manager.resolve_recipient(
+            decoded_token.user_id, recipient_email
+        )
+        sender_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        code = transfer_manager.create_code(
+            participant_id, decoded_token.user_id, recipient_db.id
+        )
+
+        participant_name = (
+            f"{participant_db.second_name} {participant_db.first_name}"
+            + (f" {participant_db.third_name}" if participant_db.third_name else "")
+        )
+        background_tasks.add_task(
+            SystemNoticeManager(self.__db).send_participant_transfer_code,
+            sender_db.email,
+            participant_name,
+            recipient_db.email,
+            code,
+        )
+        return {
+            "message": self.__transfer_code_sent_message,
+            "recipient_name": f"{recipient_db.second_name} {recipient_db.first_name}",
+        }
+
+    def transfer_verify(
+        self, response: Response, token: str, participant_id: int, code: str
+    ) -> dict[str, str]:
+        """Шаг 2: проверка введённого кода (одноразово, без передачи)."""
+        decoded_token = self.__token_manager.decode_token(token, response)
+        transfer_manager = ParticipantTransferManager(self.__db)
+        transfer_manager.verify_code(participant_id, decoded_token.user_id, code)
+        return {"message": self.__transfer_code_verified_message}
+
+    def transfer_confirm(
+        self,
+        response: Response,
+        token: str,
+        participant_id: int,
+        background_tasks: BackgroundTasks,
+    ) -> dict[str, str]:
+        """Шаг 3: фактическая передача участника после подтверждения."""
+        decoded_token = self.__token_manager.decode_token(token, response)
+        transfer_manager = ParticipantTransferManager(self.__db)
+        participant_db, recipient_db = transfer_manager.transfer(
+            participant_id, decoded_token.user_id
+        )
+
+        sender_db = self.__user_manager.get_user_by_id_or_raise_if_not_found(
+            decoded_token.user_id
+        )
+        participant_name = (
+            f"{participant_db.second_name} {participant_db.first_name}"
+            + (f" {participant_db.third_name}" if participant_db.third_name else "")
+        )
+        background_tasks.add_task(
+            SystemNoticeManager(self.__db).send_participant_transfer_notice,
+            recipient_db.email,
+            participant_name,
+            sender_db.email,
+        )
+        return {"message": self.__participant_transferred_message}

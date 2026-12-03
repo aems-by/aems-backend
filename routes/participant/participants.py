@@ -7,9 +7,15 @@ from starlette.responses import Response
 from db.schemas.participant.participant_create import ParticipantCreateSchema
 from db.schemas.participant.participant_get import ParticipantGetSchema
 from db.schemas.participant.participant_update import ParticipantUpdateSchema
+from db.schemas.participant.participant_transfer import (
+    ParticipantTransferCheckSchema,
+    ParticipantTransferConfirmSchema,
+    ParticipantTransferVerifySchema,
+)
 from dependencies.dependencies import get_db, authorized_only, optional_token
 from routes.participant.participants_service import ParticipantsService
 from urls import URLs
+from utils.rate_limit import make_rate_limit
 
 participants = APIRouter(
     prefix=URLs.participant_prefix.value, tags=URLs.participant_tags.value
@@ -70,7 +76,6 @@ def get_participant_by_name(
 @participants.get(URLs.get_participants_in_system.value)
 def get_participants_in_system(
     response: Response,
-    request: Request,
     name: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
@@ -79,7 +84,7 @@ def get_participants_in_system(
 ):
     service = ParticipantsService(db)
     return service.get_participants_in_system(
-        response, token, name, offset, limit, request
+        response, token, name, offset, limit
     )
 
 
@@ -163,3 +168,59 @@ def check_email(
 ):
     service = ParticipantsService(db)
     return service.check_email(email)
+
+
+# --- передача участника другому пользователю ------------------------------
+# шаг 1: проверка получателя + одноразовый код на почту отправителя
+transfer_code_rate_limit = Depends(
+    make_rate_limit("transfer_code", limit=5, window_seconds=300)
+)
+transfer_verify_rate_limit = Depends(
+    make_rate_limit("transfer_verify", limit=10, window_seconds=300)
+)
+
+
+@participants.post(URLs.transfer_check.value)
+def transfer_check(
+    body: ParticipantTransferCheckSchema,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+    _rate_limit=transfer_code_rate_limit,
+):
+    service = ParticipantsService(db)
+    return service.transfer_check(
+        Response(),
+        token,
+        body.participant_id,
+        body.recipient_email,
+        background_tasks,
+        request,
+    )
+
+
+@participants.post(URLs.transfer_verify.value)
+def transfer_verify(
+    body: ParticipantTransferVerifySchema,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+    _rate_limit=transfer_verify_rate_limit,
+):
+    service = ParticipantsService(db)
+    return service.transfer_verify(
+        Response(), token, body.participant_id, body.code
+    )
+
+
+@participants.post(URLs.transfer_confirm.value)
+def transfer_confirm(
+    body: ParticipantTransferConfirmSchema,
+    background_tasks: BackgroundTasks,
+    token: str = Depends(authorized_only),
+    db: Session = Depends(get_db),
+):
+    service = ParticipantsService(db)
+    return service.transfer_confirm(
+        Response(), token, body.participant_id, background_tasks
+    )

@@ -121,6 +121,10 @@ class URLs(Enum):
     get_participants_in_team = "/get_participants_in_team"
     email_verification = "/email_verification"
     get_is_verified = "/get_is_verified"
+    # передача участника другому пользователю (одноразовый код + подтверждение)
+    transfer_check = "/transfer_check"
+    transfer_verify = "/transfer_verify"
+    transfer_confirm = "/transfer_confirm"
 
     # public profile (публичные профили aems.by/{slug} — отдельная сущность)
     public_profile_prefix = "/api/public_profile"

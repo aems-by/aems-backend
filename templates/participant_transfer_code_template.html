@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, footer %}
+        {{ header("AEMS.BY", "Передача участника") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте!</p>
+            <p class="email-text">
+                Вы инициировали передачу участника
+                <b>{{ participant_name }}</b> пользователю
+                <b>{{ recipient_email }}</b>.
+                Для подтверждения действия введите на сайте одноразовый код:
+            </p>
+            <span class="code-box">{{ code }}</span>
+            <div class="email-hint">
+                Код действует <b>{{ valid_minutes }} минут</b> и может быть
+                использован один раз. Если это были не вы — просто
+                проигнорируйте это письмо и не передавайте участника.
+            </div>
+            <p class="email-text">
+                С уважением,<br>
+                команда Автоматизированной системы управления мероприятиями
+            </p>
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
+</html>

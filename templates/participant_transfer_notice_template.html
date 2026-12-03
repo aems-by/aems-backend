@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_email_styles.html" %}
+</head>
+<body>
+<div class="email-wrapper">
+    <div class="email-card">
+        {% from "_email_layout.html" import header, footer %}
+        {{ header("AEMS.BY", "Вам передан участник") }}
+        <div class="email-body">
+            <p class="email-greeting">Здравствуйте!</p>
+            <p class="email-text">
+                Участник <b>{{ participant_name }}</b> был передан вам
+                пользователем <b>{{ sender_email }}</b>.
+            </p>
+            <p class="email-text">
+                Теперь участник отображается в вашем личном кабинете
+                и доступен для редактирования.
+            </p>
+            <div class="email-hint">
+                Если вы не ожидали этой передачи, обратитесь в службу
+                поддержки платформы.
+            </div>
+            <p class="email-text">
+                С уважением,<br>
+                команда Автоматизированной системы управления мероприятиями
+            </p>
+        </div>
+        {{ footer(domain_url) }}
+    </div>
+</div>
+</body>
+</html>

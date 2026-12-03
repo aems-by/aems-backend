@@ -53,6 +53,36 @@ class SystemNoticeManager:
             # запросить повторную отправку кода на странице подтверждения
             print(f"Error sending verification code to {user_email}: {e}")
 
+    async def send_participant_transfer_code(
+        self, sender_email: str, participant_name: str, recipient_email: str, code: str
+    ):
+        """Письмо с одноразовым кодом передачи участника (отправителю)."""
+        feedback_manager = FeedbackManager()
+        body = feedback_manager.form_participant_transfer_code(
+            participant_name, recipient_email, code
+        )
+
+        try:
+            await self.__send_mail(sender_email, feedback_manager.subject, body)
+        except Exception as e:
+            # письмо уходит в фоне: ошибку SMTP гасим, отправитель может
+            # запросить повторную отправку кода
+            print(f"Error sending transfer code to {sender_email}: {e}")
+
+    async def send_participant_transfer_notice(
+        self, recipient_email: str, participant_name: str, sender_email: str
+    ):
+        """Уведомление получателя о том, что участник передан ему."""
+        feedback_manager = FeedbackManager()
+        body = feedback_manager.form_participant_transfer_notice(
+            participant_name, sender_email
+        )
+
+        try:
+            await self.__send_mail(recipient_email, feedback_manager.subject, body)
+        except Exception as e:
+            print(f"Error sending transfer notice to {recipient_email}: {e}")
+
     async def send_user_approval_notice(self, user_email: str):
         """Уведомление: администратор подтвердил данные пользователя."""
         feedback_manager = FeedbackManager()
