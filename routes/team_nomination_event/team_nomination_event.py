@@ -18,7 +18,7 @@ team_nomination_event = APIRouter(
 
 
 @team_nomination_event.get(URLs.team_nomination_event.value)
-async def list_teams_nomination_event(
+def list_teams_nomination_event(
     response: Response,
     nomination_event: NominationEventSchema = Depends(),
     token: str = Depends(authorized_only),
@@ -29,7 +29,7 @@ async def list_teams_nomination_event(
 
 
 @team_nomination_event.delete(URLs.team_nomination_event.value)
-async def delete_team_from_nomination_event(
+def delete_team_from_nomination_event(
     response: Response,
     team_id: Annotated[int, Query()],
     nomination_event: NominationEventSchema = Depends(),

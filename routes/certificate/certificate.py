@@ -24,7 +24,7 @@ certificate_read_rate_limit = Depends(
 
 
 @certificate.get(URLs.get_all_participants_certificates.value)
-async def get_all_participants_certificates(
+def get_all_participants_certificates(
     participant_email: Annotated[str, Query()],
     db: Session = Depends(get_db),
     _rate_limit=certificate_read_rate_limit,
@@ -36,7 +36,7 @@ async def get_all_participants_certificates(
 
 
 @certificate.get(URLs.get_event_participant_certifiactes.value)
-async def get_event_participant_certifiactes(
+def get_event_participant_certifiactes(
     participant_email: Annotated[str, Query()],
     event_name: Annotated[str, Query()],
     nomination_name: Annotated[str, Query()] | None = None,
@@ -50,7 +50,7 @@ async def get_event_participant_certifiactes(
 
 
 @certificate.get(URLs.get_certificate_by_id.value)
-async def get_certificate_by_id(
+def get_certificate_by_id(
     certificate_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
     _rate_limit=certificate_read_rate_limit,
@@ -60,7 +60,7 @@ async def get_certificate_by_id(
 
 
 @certificate.get(URLs.get_certificate_in_pdf.value)
-async def get_certificate_in_pdf(
+def get_certificate_in_pdf(
     participant_email: Annotated[str, Query()],
     event_name: Annotated[str, Query()],
     background_tasks: BackgroundTasks,
@@ -74,7 +74,7 @@ async def get_certificate_in_pdf(
 
 
 @certificate.get(URLs.get_certificate_pdf_by_id.value)
-async def get_certificate_pdf_by_id(
+def get_certificate_pdf_by_id(
     certificate_id: Annotated[int, Query()],
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
@@ -86,7 +86,7 @@ async def get_certificate_pdf_by_id(
 
 
 @certificate.post(URLs.create_certificate.value)
-async def create_certificate(
+def create_certificate(
     response: Response,
     nomination_event: NominationEventSchema,
     participant_id: Annotated[int, Query()],

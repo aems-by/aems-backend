@@ -33,7 +33,7 @@ nomination_event = APIRouter(
 
 
 @nomination_event.get(URLs.nominations_event_participant_count.value)
-async def get_nominations_event_participant_count(
+def get_nominations_event_participant_count(
     response: Response,
     event_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -44,7 +44,7 @@ async def get_nominations_event_participant_count(
 
 
 @nomination_event.get(URLs.nominations_events_teams_participants.value)
-async def get_nominations_events_teams_participants(
+def get_nominations_events_teams_participants(
     response: Response,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -59,7 +59,7 @@ async def get_nominations_events_teams_participants(
 
 
 @nomination_event.get(URLs.teams_participants_by_nomination_event_id.value)
-async def get_teams_participants_by_nomination_event_id(
+def get_teams_participants_by_nomination_event_id(
     response: Response,
     related: Annotated[bool, Query()],
     event_id: Annotated[int, Query()],
@@ -76,7 +76,7 @@ async def get_teams_participants_by_nomination_event_id(
 
 
 @nomination_event.get(URLs.nomination_event_info_by_nomination_event_id.value)
-async def get_nomination_event_info_by_nomination_event_id(
+def get_nomination_event_info_by_nomination_event_id(
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
@@ -86,7 +86,7 @@ async def get_nomination_event_info_by_nomination_event_id(
 
 
 @nomination_event.patch(URLs.nomination_event_info_by_nomination_event_id.value)
-async def update_nomination_event_info_by_nomination_event_id(
+def update_nomination_event_info_by_nomination_event_id(
     response: Response,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
@@ -101,7 +101,7 @@ async def update_nomination_event_info_by_nomination_event_id(
 
 
 @nomination_event.patch(URLs.update_criteria_in_nomination.value)
-async def update_criteria_in_nomination(
+def update_criteria_in_nomination(
     response: Response,
     nomination_id: Annotated[int, Query()],
     event_id: Annotated[int, Query()],
@@ -116,7 +116,7 @@ async def update_criteria_in_nomination(
 
 
 @nomination_event.patch(URLs.edit_number_of_race_rounds.value)
-async def edit_number_of_race_rounds(
+def edit_number_of_race_rounds(
     response: Response,
     nomination_id: Annotated[int, Query()],
     event_id: Annotated[int, Query()],
@@ -131,7 +131,7 @@ async def edit_number_of_race_rounds(
 
 
 @nomination_event.post(URLs.append_nomination_for_event_time.value)
-async def append_nomination_for_event_time(
+def append_nomination_for_event_time(
     response: Response,
     nomination_event_data: AppendNominationEventTimeSchema,
     token: str = Depends(authorized_only),
@@ -144,7 +144,7 @@ async def append_nomination_for_event_time(
 
 
 @nomination_event.post(URLs.append_nomination_for_event_criteria.value)
-async def append_nomination_for_event_criteria(
+def append_nomination_for_event_criteria(
     response: Response,
     nomination_event_data: AppendNominationEventCriteriaSchema,
     token: str = Depends(authorized_only),
@@ -157,7 +157,7 @@ async def append_nomination_for_event_criteria(
 
 
 @nomination_event.post(URLs.append_nomination_for_event_group.value)
-async def append_nomination_for_event_group(
+def append_nomination_for_event_group(
     response: Response,
     nomination_event_data: AppendNominationEventGroupSchema,
     token: str = Depends(authorized_only),
@@ -170,7 +170,7 @@ async def append_nomination_for_event_group(
 
 
 @nomination_event.post(URLs.append_nomination_for_event_olympic.value)
-async def append_nomination_for_event_olympic(
+def append_nomination_for_event_olympic(
     response: Response,
     nomination_event_data: AppendNominationEventOlympicSchema,
     token: str = Depends(authorized_only),
@@ -183,7 +183,7 @@ async def append_nomination_for_event_olympic(
 
 
 @nomination_event.post(URLs.append_nomination_for_event_swiss.value)
-async def append_nomination_for_event_swiss(
+def append_nomination_for_event_swiss(
     response: Response,
     nomination_event_data: AppendNominationEventSwissSchema,
     token: str = Depends(authorized_only),
@@ -196,7 +196,7 @@ async def append_nomination_for_event_swiss(
 
 
 @nomination_event.delete(URLs.delete_nomination_from_event.value)
-async def delete_nomination_from_event(
+def delete_nomination_from_event(
     response: Response,
     nomination_event_data: NominationEventSchema,
     token: str = Depends(authorized_only),
@@ -207,7 +207,7 @@ async def delete_nomination_from_event(
 
 
 @nomination_event.post(URLs.close_registration.value)
-async def close_registration(
+def close_registration(
     response: Response,
     nomination_event_data: NominationEventSchema,
     token: str = Depends(authorized_only),
@@ -218,7 +218,7 @@ async def close_registration(
 
 
 @nomination_event.post(URLs.open_registration.value)
-async def open_registration(
+def open_registration(
     response: Response,
     nomination_event_data: NominationEventSchema,
     token: str = Depends(authorized_only),
@@ -229,7 +229,7 @@ async def open_registration(
 
 
 @nomination_event.get(URLs.get_nomination_event_protocol.value)
-async def get_nomination_event_protocol(
+def get_nomination_event_protocol(
     background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
@@ -240,7 +240,7 @@ async def get_nomination_event_protocol(
 
 
 @nomination_event.get(URLs.get_teams_participants_excel_by_nomination_event_id.value)
-async def get_teams_participants_excel_by_nomination_event_id(
+def get_teams_participants_excel_by_nomination_event_id(
     background_tasks: BackgroundTasks,
     response: Response,
     event_id: Annotated[int, Query()],
@@ -256,7 +256,7 @@ async def get_teams_participants_excel_by_nomination_event_id(
 
 
 @nomination_event.get(URLs.get_nomination_event_excel_protocol.value)
-async def get_nomination_event_excel_protocol(
+def get_nomination_event_excel_protocol(
     background_tasks: BackgroundTasks,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],

@@ -39,7 +39,7 @@ def _current_user_id(db: Session, response: Response, token: str) -> int:
 
 
 @webauthn.post(URLs.webauthn_register_options.value)
-async def webauthn_register_options(
+def webauthn_register_options(
     response: Response,
     body: WebauthnRegisterOptionsSchema,
     token: str = Depends(authorized_only),
@@ -51,7 +51,7 @@ async def webauthn_register_options(
 
 
 @webauthn.post(URLs.webauthn_register_verify.value)
-async def webauthn_register_verify(
+def webauthn_register_verify(
     response: Response,
     body: WebauthnRegisterVerifySchema,
     token: str = Depends(authorized_only),
@@ -63,7 +63,7 @@ async def webauthn_register_verify(
 
 
 @webauthn.get(URLs.webauthn_credentials.value)
-async def webauthn_credentials(
+def webauthn_credentials(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -73,7 +73,7 @@ async def webauthn_credentials(
 
 
 @webauthn.post(URLs.webauthn_credential_delete.value)
-async def webauthn_credential_delete(
+def webauthn_credential_delete(
     response: Response,
     body: WebauthnCredentialDeleteSchema,
     token: str = Depends(authorized_only),
@@ -84,7 +84,7 @@ async def webauthn_credential_delete(
 
 
 @webauthn.post(URLs.webauthn_login_options.value)
-async def webauthn_login_options(
+def webauthn_login_options(
     body: WebauthnLoginOptionsSchema,
     db: Session = Depends(get_db),
     _rate_limit=login_options_rate_limit,
@@ -93,7 +93,7 @@ async def webauthn_login_options(
 
 
 @webauthn.post(URLs.webauthn_login_verify.value)
-async def webauthn_login_verify(
+def webauthn_login_verify(
     response: Response,
     body: WebauthnLoginVerifySchema,
     request: Request,

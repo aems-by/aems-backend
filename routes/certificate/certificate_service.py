@@ -1,3 +1,5 @@
+import asyncio
+
 from sqlalchemy.orm import Session
 from db.schemas.nomination_event.nomination_event import NominationEventSchema
 from managers.certificate_manager import CertificateManager
@@ -96,9 +98,14 @@ class CertificateService():
 
         nomination_participant_db = tpne_manager.get_team_participants_with_participants_in_nomination_event(nomination_event_db)
 
-        result = self.__certificate_manager.create_certificate_for_each_participant(
-            event_db, nomination_db, nomination_participant_db
-        )       
+        # reportlab — CPU-блокирующая генерация PDF: выполняем в потоке,
+        # чтобы не держать event loop (роут async из-за await ниже)
+        result = await asyncio.to_thread(
+            self.__certificate_manager.create_certificate_for_each_participant,
+            event_db,
+            nomination_db,
+            nomination_participant_db,
+        )
 
         mail_amanager = SystemNoticeManager(self.__db)
         await mail_amanager.send_certificates(event_db, nomination_db, background_tasks)

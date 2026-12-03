@@ -61,7 +61,7 @@ def api_key_user(
 
 
 @open_api.get(URLs.open_me.value)
-async def open_me(
+def open_me(
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
     _rate_limit=open_api_rate_limit,
@@ -70,7 +70,7 @@ async def open_me(
 
 
 @open_api.get(URLs.open_meta.value)
-async def open_meta(
+def open_meta(
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
     _rate_limit=open_api_rate_limit,
@@ -80,7 +80,7 @@ async def open_meta(
 
 
 @open_api.get(URLs.open_stats.value)
-async def open_stats(
+def open_stats(
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
     _rate_limit=open_api_rate_limit,
@@ -93,7 +93,7 @@ async def open_stats(
 
 
 @open_api.get(URLs.open_events.value)
-async def open_events(
+def open_events(
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
     _rate_limit=open_api_rate_limit,
@@ -102,7 +102,7 @@ async def open_events(
 
 
 @open_api.get(URLs.open_event_by_id.value)
-async def open_event(
+def open_event(
     event_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -112,7 +112,7 @@ async def open_event(
 
 
 @open_api.get(URLs.open_event_nominations.value)
-async def open_event_nominations(
+def open_event_nominations(
     event_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -123,7 +123,7 @@ async def open_event_nominations(
 
 
 @open_api.get(URLs.open_event_teams.value)
-async def open_event_teams(
+def open_event_teams(
     event_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -134,7 +134,7 @@ async def open_event_teams(
 
 
 @open_api.get(URLs.open_event_participants.value)
-async def open_event_participants(
+def open_event_participants(
     event_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -145,7 +145,7 @@ async def open_event_participants(
 
 
 @open_api.get(URLs.open_event_standings.value)
-async def open_event_standings(
+def open_event_standings(
     event_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -159,7 +159,7 @@ async def open_event_standings(
 
 
 @open_api.get(URLs.open_event_registrations.value)
-async def open_event_registrations(
+def open_event_registrations(
     event_id: int,
     reg_status: Annotated[str | None, Query()] = None,
     user_db: User = Depends(api_key_user),
@@ -187,7 +187,7 @@ async def open_create_registration(
 
 
 @open_api.get(URLs.open_registrations.value)
-async def open_registrations(
+def open_registrations(
     event_id: Annotated[int | None, Query()] = None,
     reg_status: Annotated[str | None, Query()] = None,
     email: Annotated[str | None, Query()] = None,
@@ -204,7 +204,7 @@ async def open_registrations(
 
 
 @open_api.get(URLs.open_registration_by_id.value)
-async def open_registration(
+def open_registration(
     registration_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -229,7 +229,7 @@ async def open_set_registration_status(
 
 
 @open_api.delete(URLs.open_registration_by_id.value)
-async def open_delete_registration(
+def open_delete_registration(
     registration_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -242,7 +242,7 @@ async def open_delete_registration(
 
 
 @open_api.get(URLs.open_participants.value)
-async def open_participants(
+def open_participants(
     email: Annotated[str | None, Query()] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=1000)] = 100,
@@ -257,7 +257,7 @@ async def open_participants(
 
 
 @open_api.get(URLs.open_participant_by_id.value)
-async def open_participant(
+def open_participant(
     participant_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -268,7 +268,7 @@ async def open_participant(
 
 
 @open_api.get(URLs.open_participant_certificates.value)
-async def open_participant_certificates(
+def open_participant_certificates(
     participant_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -280,7 +280,7 @@ async def open_participant_certificates(
 
 
 @open_api.get(URLs.open_certificates.value)
-async def open_certificates(
+def open_certificates(
     event_name: Annotated[str | None, Query()] = None,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -294,7 +294,7 @@ async def open_certificates(
 
 
 @open_api.get(URLs.open_webhooks.value)
-async def open_webhooks(
+def open_webhooks(
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
     _rate_limit=open_api_rate_limit,
@@ -303,7 +303,7 @@ async def open_webhooks(
 
 
 @open_api.post(URLs.open_webhooks.value, status_code=201)
-async def open_create_webhook(
+def open_create_webhook(
     data: WebhookCreateSchema,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -313,7 +313,7 @@ async def open_create_webhook(
 
 
 @open_api.patch(URLs.open_webhook_by_id.value)
-async def open_update_webhook(
+def open_update_webhook(
     webhook_id: int,
     data: WebhookUpdateSchema,
     user_db: User = Depends(api_key_user),
@@ -324,7 +324,7 @@ async def open_update_webhook(
 
 
 @open_api.post(URLs.open_webhook_rotate.value)
-async def open_rotate_webhook(
+def open_rotate_webhook(
     webhook_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),
@@ -335,7 +335,7 @@ async def open_rotate_webhook(
 
 
 @open_api.delete(URLs.open_webhook_by_id.value, status_code=204)
-async def open_delete_webhook(
+def open_delete_webhook(
     webhook_id: int,
     user_db: User = Depends(api_key_user),
     db: Session = Depends(get_db),

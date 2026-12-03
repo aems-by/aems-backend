@@ -17,7 +17,7 @@ participants = APIRouter(
 
 
 @participants.get(URLs.participant.value)
-async def get_my_participants(
+def get_my_participants(
     response: Response,
     request: Request,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
@@ -30,7 +30,7 @@ async def get_my_participants(
 
 
 @participants.get(URLs.get_participant_stats.value)
-async def get_participant_stats(
+def get_participant_stats(
     response: Response,
     participant_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -42,7 +42,7 @@ async def get_participant_stats(
 
 # Публичная карточка участника (без авторизации; email — только для своих).
 @participants.get(URLs.get_public_participant_card.value)
-async def get_public_participant_card(
+def get_public_participant_card(
     participant_id: Annotated[int, Query()],
     token: Annotated[str | None, Depends(optional_token)] = None,
     db: Session = Depends(get_db),
@@ -52,7 +52,7 @@ async def get_public_participant_card(
 
 
 @participants.get(URLs.get_participant_by_name.value)
-async def get_participant_by_name(
+def get_participant_by_name(
     response: Response,
     request: Request,
     name: Annotated[str, Query()],
@@ -68,7 +68,7 @@ async def get_participant_by_name(
 
 
 @participants.get(URLs.get_participants_in_system.value)
-async def get_participants_in_system(
+def get_participants_in_system(
     response: Response,
     request: Request,
     name: Annotated[str, Query()],
@@ -84,7 +84,7 @@ async def get_participants_in_system(
 
 
 @participants.get(URLs.get_participants_in_team.value)
-async def get_participants_in_team(
+def get_participants_in_team(
     response: Response,
     team_id: Annotated[int, Query()],
     name: Annotated[str, Query()] = None,
@@ -157,7 +157,7 @@ def get_is_verified(
     return service.get_is_verified(response, token, participant_id)
 
 @participants.post(URLs.check_email.value)
-async def check_email(
+def check_email(
     email: str,
     db: Session = Depends(get_db),
 ):

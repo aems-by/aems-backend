@@ -17,7 +17,7 @@ organizers = APIRouter(
 
 
 @organizers.get(URLs.organizer.value)
-async def get_organizers(
+def get_organizers(
     response: Response,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -29,7 +29,7 @@ async def get_organizers(
 
 
 @organizers.get(URLs.get_organizers_related_to_event.value)
-async def get_organizers_related_to_event(
+def get_organizers_related_to_event(
     event_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
 ) -> list[OrganizerGetSchema]:
@@ -38,7 +38,7 @@ async def get_organizers_related_to_event(
 
 
 @organizers.get(URLs.get_organizers_not_related_to_event.value)
-async def get_organizers_not_related_to_event(
+def get_organizers_not_related_to_event(
     event_id: Annotated[int, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -49,7 +49,7 @@ async def get_organizers_not_related_to_event(
 
 
 @organizers.get(URLs.get_organizers_related_to_event_starts_with.value)
-async def get_organizers_related_to_event_starts_with(
+def get_organizers_related_to_event_starts_with(
     event_id: Annotated[int, Query()],
     title: Annotated[str, Query()],
     db: Session = Depends(get_db),
@@ -61,7 +61,7 @@ async def get_organizers_related_to_event_starts_with(
 
 
 @organizers.get(URLs.get_organizers_not_related_to_event_starts_with.value)
-async def get_organizers_not_related_to_event_starts_with(
+def get_organizers_not_related_to_event_starts_with(
     event_id: Annotated[int, Query()],
     title: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
@@ -75,7 +75,7 @@ async def get_organizers_not_related_to_event_starts_with(
 
 
 @organizers.get(URLs.get_organizers_in_system_starts_with.value)
-async def get_organizers_in_system_starts_with(
+def get_organizers_in_system_starts_with(
     title: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -88,7 +88,7 @@ async def get_organizers_in_system_starts_with(
 
 
 @organizers.post(URLs.organizer.value)
-async def create_organizer(
+def create_organizer(
     response: Response,
     organizer_data: OrganizerCreateSchema,
     token: str = Depends(authorized_only),
@@ -99,7 +99,7 @@ async def create_organizer(
 
 
 @organizers.put(URLs.organizer.value)
-async def update_organizer(
+def update_organizer(
     response: Response,
     organizer_data: OrganizerUpdateSchema,
     token: str = Depends(authorized_only),

@@ -14,7 +14,7 @@ race_rounds = APIRouter(
 
 
 @race_rounds.get(URLs.race_round.value)
-async def get_race_rounds(
+def get_race_rounds(
     nomination_event: TimeNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -23,7 +23,7 @@ async def get_race_rounds(
 
 
 @race_rounds.post(URLs.race_round.value)
-async def set_race_round(
+def set_race_round(
     response: Response,
     race_round: RaceRoundSetSchema,
     token: str = Depends(authorized_only),
@@ -34,7 +34,7 @@ async def set_race_round(
 
 
 @race_rounds.post(URLs.set_race_rounds_in_bulk.value)
-async def set_race_rounds_in_bulk(
+def set_race_rounds_in_bulk(
     response: Response,
     races_rounds: list[RaceRoundSetSchema],
     token: str = Depends(authorized_only),

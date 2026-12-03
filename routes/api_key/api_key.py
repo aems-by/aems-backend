@@ -11,7 +11,7 @@ api_key = APIRouter(prefix=URLs.api_key_prefix.value, tags=URLs.api_key_tags.val
 
 
 @api_key.get(URLs.get_api_key.value)
-async def get_api_key(
+def get_api_key(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -20,7 +20,7 @@ async def get_api_key(
 
 
 @api_key.post(URLs.regenerate_api_key.value)
-async def regenerate_api_key(
+def regenerate_api_key(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),

@@ -19,7 +19,7 @@ match = APIRouter(prefix=URLs.match_prefix.value, tags=URLs.match_tags.value)
 
 
 @match.get(URLs.get_group_matches.value)
-async def get_group_matches_of_tournament(
+def get_group_matches_of_tournament(
     nomination_event: NominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -28,7 +28,7 @@ async def get_group_matches_of_tournament(
 
 
 @match.get(URLs.get_bracket_matches.value)
-async def get_bracket_matches_of_tournament(
+def get_bracket_matches_of_tournament(
     nomination_event: OlympicNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -37,7 +37,7 @@ async def get_bracket_matches_of_tournament(
 
 
 @match.get(URLs.get_swiss_matches.value)
-async def get_swiss_matches_of_tournament(
+def get_swiss_matches_of_tournament(
     nomination_event: SwissNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -46,7 +46,7 @@ async def get_swiss_matches_of_tournament(
 
 
 @match.post(URLs.set_group_match_result.value)
-async def set_group_match_result(
+def set_group_match_result(
     response: Response,
     data: SetGroupMatchResultSchema,
     token: str = Depends(authorized_only),
@@ -57,7 +57,7 @@ async def set_group_match_result(
 
 
 @match.post(URLs.set_group_match_result_in_bulk.value)
-async def set_group_match_result_in_bulk(
+def set_group_match_result_in_bulk(
     response: Response,
     data: list[SetGroupMatchResultSchema],
     token: str = Depends(authorized_only),
@@ -68,7 +68,7 @@ async def set_group_match_result_in_bulk(
 
 
 @match.post(URLs.set_swiss_match_result.value)
-async def set_swiss_match_result(
+def set_swiss_match_result(
     response: Response,
     data: SetSwissMatchResultSchema,
     token: str = Depends(authorized_only),
@@ -79,7 +79,7 @@ async def set_swiss_match_result(
 
 
 @match.post(URLs.set_swiss_match_result_in_bulk.value)
-async def set_swiss_match_result_in_bulk(
+def set_swiss_match_result_in_bulk(
     response: Response,
     data: list[SetSwissMatchResultSchema],
     token: str = Depends(authorized_only),
@@ -90,7 +90,7 @@ async def set_swiss_match_result_in_bulk(
 
 
 @match.post(URLs.set_bracket_match_result.value)
-async def set_bracket_match_result(
+def set_bracket_match_result(
     response: Response,
     data: SetBracketMatchResultSchema,
     token: str = Depends(authorized_only),
@@ -101,7 +101,7 @@ async def set_bracket_match_result(
 
 
 @match.post(URLs.set_bracket_match_result_in_bulk.value)
-async def set_bracket_match_result_in_bulk(
+def set_bracket_match_result_in_bulk(
     response: Response,
     data: list[SetBracketMatchResultSchema],
     token: str = Depends(authorized_only),
@@ -112,7 +112,7 @@ async def set_bracket_match_result_in_bulk(
 
 
 @match.get(URLs.get_tournament_status.value)
-async def get_tournament_status(
+def get_tournament_status(
     nomination_event: OlympicNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -121,7 +121,7 @@ async def get_tournament_status(
 
 
 @match.get(URLs.get_playoff_results.value)
-async def get_playoff_results(
+def get_playoff_results(
     nomination_event: OlympicNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -130,7 +130,7 @@ async def get_playoff_results(
 
 
 @match.get(URLs.get_swiss_results.value)
-async def get_swiss_results(
+def get_swiss_results(
     nomination_event: SwissNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):

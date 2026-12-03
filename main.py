@@ -246,154 +246,180 @@ async def logging_middleware(request: Request, call_next):
     if "no_logging" in request.headers or settings.debug == "True":
         response = await call_next(request)
         return response
-    with SessionLocal() as db:
-        # Не пишем в лог учётные данные: куки/заголовки авторизации маскируются,
-        # иначе JWT всех пользователей оседают в таблицах requests/responses
-        # и в сгенерированных replay-скриптах (generated_code/).
-        sensitive_headers = {
-            b"cookie",
-            b"authorization",
-            b"set-cookie",
-            b"x-api-key",
-        }
-        masked_headers = [
-            (key, b"***" if key.lower() in sensitive_headers else value)
-            for key, value in request.headers.raw
-        ]
-        # Тела запросов тоже маскируем: без этого пароли, одноразовые
-        # коды и токены оседают в таблице requests и в replay-скриптах
-        masked_body = await _mask_sensitive_body(request)
-        request_log: Request = Request(
-            timestamp=str(time.time()),
-            url=str(request.url),
-            method=request.method,
-            headers=str(masked_headers),
-            query_params=str(_mask_sensitive_params(request.query_params)),
-            path_params=str(request.path_params),
-            body=masked_body,
-        )
-        db.add(request_log)
-        db.commit()
 
-        traceback_: str = ""
-        exception_message = ""
-        response = None
-        try:
-            response = await call_next(request)
-        except Exception as exc:
+    # Не пишем в лог учётные данные: куки/заголовки авторизации маскируются,
+    # иначе JWT всех пользователей оседают в таблицах requests/responses
+    # и в сгенерированных replay-скриптах (generated_code/).
+    sensitive_headers = {
+        b"cookie",
+        b"authorization",
+        b"set-cookie",
+        b"x-api-key",
+    }
+    masked_headers = [
+        (key, b"***" if key.lower() in sensitive_headers else value)
+        for key, value in request.headers.raw
+    ]
+    # Тела запросов тоже маскируем: без этого пароли, одноразовые
+    # коды и токены оседают в таблице requests и в replay-скриптах
+    masked_body = await _mask_sensitive_body(request)
+    request_info = {
+        "timestamp": str(time.time()),
+        "url": str(request.url),
+        "method": request.method,
+        "headers": str(masked_headers),
+        "query_params": str(_mask_sensitive_params(request.query_params)),
+        "path_params": str(request.path_params),
+        "body": masked_body,
+    }
+
+    traceback_: str = ""
+    exception_message = ""
+    response = None
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        exception_message = exc
+        traceback_ = "".join(
+            traceback.format_exception(type(exc), exc, exc.__traceback__)
+        )
+
+    response_body = ""
+    status_code = ""
+    try:
+        if response is None:
+            status_code = "500"
+        else:
+            status_code = str(response.status_code)
+            iterator = getattr(response, "body_iterator", None)
+            if iterator is not None:
+                # в журнал пишем только первую порцию тела и тут же
+                # возвращаем итератор на место: буферизовать целиком
+                # большие выгрузки/файлы нельзя — съест память
+                first_chunk = None
+                async for chunk in iterator:
+                    first_chunk = chunk
+                    break
+                if first_chunk is not None:
+                    media_type = (response.media_type or "").lower()
+                    if media_type.startswith(
+                        ("image/", "audio/", "video/", "font/")
+                    ) or media_type in (
+                        "application/octet-stream",
+                        "application/pdf",
+                        "application/zip",
+                    ):
+                        # бинарные ответы (обложки, файлы) в журнал
+                        # не пишем: NUL-байты не проходят в PostgreSQL,
+                        # а мусор из картинок в логах не нужен
+                        response_body = f"<binary: {media_type or 'unknown'}>"
+                    else:
+                        # текст: убираем NUL — PostgreSQL не принимает
+                        # строковые литералы с \x00
+                        response_body = _mask_sensitive_response(
+                            first_chunk.decode(errors="replace").replace(
+                                "\x00", ""
+                            )
+                        )
+
+                    async def _rechain(first, rest):
+                        yield first
+                        async for item in rest:
+                            yield item
+
+                    response.body_iterator = _rechain(first_chunk, iterator)
+    except Exception as exc:
+        response_body = "no body (INTERNAL SERVER ERROR)"
+        status_code = "500"
+        if not exception_message:
             exception_message = exc
             traceback_ = "".join(
                 traceback.format_exception(type(exc), exc, exc.__traceback__)
             )
 
-        response_body = ""
-        status_code = ""
-        try:
-            if response is None:
-                status_code = "500"
-            else:
-                status_code = str(response.status_code)
-                iterator = getattr(response, "body_iterator", None)
-                if iterator is not None:
-                    # в журнал пишем только первую порцию тела и тут же
-                    # возвращаем итератор на место: буферизовать целиком
-                    # большие выгрузки/файлы нельзя — съест память
-                    first_chunk = None
-                    async for chunk in iterator:
-                        first_chunk = chunk
-                        break
-                    if first_chunk is not None:
-                        media_type = (response.media_type or "").lower()
-                        if media_type.startswith(
-                            ("image/", "audio/", "video/", "font/")
-                        ) or media_type in (
-                            "application/octet-stream",
-                            "application/pdf",
-                            "application/zip",
-                        ):
-                            # бинарные ответы (обложки, файлы) в журнал
-                            # не пишем: NUL-байты не проходят в PostgreSQL,
-                            # а мусор из картинок в логах не нужен
-                            response_body = f"<binary: {media_type or 'unknown'}>"
-                        else:
-                            # текст: убираем NUL — PostgreSQL не принимает
-                            # строковые литералы с \x00
-                            response_body = _mask_sensitive_response(
-                                first_chunk.decode(errors="replace").replace(
-                                    "\x00", ""
-                                )
-                            )
+    # Вся синхронная работа с БД (insert в requests/responses, replay-скрипт)
+    # вынесена из event loop в отдельный поток: раньше на каждый запрос в цикле
+    # делалось 3 коммита — это сериализовало запросы воркера и тормозило ответы
+    # при большом числе одновременных пользователей.
+    def _persist_log() -> tuple:
+        with SessionLocal() as db:
+            request_log: Request = Request(**request_info)
+            db.add(request_log)
+            db.flush()
 
-                        async def _rechain(first, rest):
-                            yield first
-                            async for item in rest:
-                                yield item
+            response_log: Response = Response(
+                timestamp=str(time.time()),
+                status=status_code,
+                body=response_body,
+                traceback=traceback_,
+            )
+            db.add(response_log)
+            db.flush()
 
-                        response.body_iterator = _rechain(first_chunk, iterator)
-        except Exception as exc:
-            response_body = "no body (INTERNAL SERVER ERROR)"
-            status_code = "500"
-            if not exception_message:
-                exception_message = exc
-                traceback_ = "".join(
-                    traceback.format_exception(type(exc), exc, exc.__traceback__)
-                )
+            request_log.response = response_log
+            request_log.response_id = response_log.id
 
-        response_log: Response = Response(
-            timestamp=str(time.time()),
-            status=status_code,
-            body=response_body,
-            traceback=traceback_,
-        )
-        db.add(response_log)
-        db.commit()
-
-        request_log.response = response_log
-        request_log.response_id = response_log.id
-
-        # replay-скрипт — только при ошибке: файл на каждый запрос
-        # съел бы диск и inode за считанные часы под нагрузкой
-        if traceback_ or status_code == "500":
-            try:
-                request_log.filename = generate_request(
-                    request_log, exception_message
-                )
-            except Exception:
-                logger.warning(
-                    "не удалось сгенерировать replay-скрипт", exc_info=True
-                )
-        db.add(request_log)
-        db.commit()
-
-        if status_code == "500":
-            title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
-            request_id = f"request_id :: {str(request_log.id)}\n"
-            url = f"url :: {str(request_log.url)}\n"
-            method = f"method :: {str(request_log.method)}\n"
-
-            if request_log.filename:
+            # replay-скрипт — только при ошибке: файл на каждый запрос
+            # съел бы диск и inode за считанные часы под нагрузкой
+            if traceback_ or status_code == "500":
                 try:
-                    with open(request_log.filename, "rb") as file:
-                        await send_file_to_telegram(
-                            file, f"{title}{request_id}{url}{method}"
-                        )
+                    request_log.filename = generate_request(
+                        request_log, exception_message
+                    )
                 except Exception:
                     logger.warning(
-                        "не удалось отправить алерт о500 в телеграм",
-                        exc_info=True,
+                        "не удалось сгенерировать replay-скрипт", exc_info=True
                     )
-
-            if exception_message:
-                # клиенту — честный500 (его отдаст Starlette), а не
-                # заглушка200 с "error is logged"
-                raise exception_message
-
-            return fastapiResponse(
-                content=json.dumps({"message": "error is logged"}),
-                status_code=500,
+            db.add(request_log)
+            db.commit()
+            return (
+                request_log.id,
+                request_log.filename,
+                request_log.url,
+                request_log.method,
             )
 
-        return response
+    # сбой журнала не должен ронять запрос: сайт продолжает работать под
+    # нагрузкой, даже если таблицы requests/responses временно недоступны
+    try:
+        request_id, request_filename, request_url, request_method = (
+            await asyncio.to_thread(_persist_log)
+        )
+    except Exception:
+        logger.warning("не удалось записать журнал запроса", exc_info=True)
+        request_id, request_filename = 0, None
+        request_url = request_info["url"]
+        request_method = request_info["method"]
+
+    if status_code == "500":
+        title = "ВНИМАНИЕ ВСЕМ ТЕРПЕТЬ и ВЕРИТЬ\nАШЫБКА 500 АХТУНГ\n"
+        request_id_str = f"request_id :: {str(request_id)}\n"
+        url = f"url :: {str(request_url)}\n"
+        method = f"method :: {str(request_method)}\n"
+
+        if request_filename:
+            try:
+                with open(request_filename, "rb") as file:
+                    await send_file_to_telegram(
+                        file, f"{title}{request_id_str}{url}{method}"
+                    )
+            except Exception:
+                logger.warning(
+                    "не удалось отправить алерт о500 в телеграм",
+                    exc_info=True,
+                )
+
+        if exception_message:
+            # клиенту — честный500 (его отдаст Starlette), а не
+            # заглушка200 с "error is logged"
+            raise exception_message
+
+        return fastapiResponse(
+            content=json.dumps({"message": "error is logged"}),
+            status_code=500,
+        )
+
+    return response
 
 
 app.include_router(auth)

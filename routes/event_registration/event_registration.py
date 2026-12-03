@@ -1,5 +1,6 @@
 from typing import Annotated
 
+import asyncio
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.orm import Session
 from starlette.responses import Response
@@ -231,8 +232,13 @@ async def cancel_registration(
     captcha_token: Annotated[str | None, Query()] = None,
     db: Session = Depends(get_db),
 ):
-    verify_turnstile(
-        captcha_token, request, expected_action="cancel_registration"
+    # капча — сетевой вызов до 10 с: выполняем в потоке, чтобы не
+    # блокировать event loop (роут остаётся async из-за await ниже)
+    await asyncio.to_thread(
+        verify_turnstile,
+        captcha_token,
+        request,
+        expected_action="cancel_registration",
     )
     service = EventRegistrationService(db)
     return await service.cancel_by_participant(event_id, email, background_tasks)

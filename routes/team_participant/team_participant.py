@@ -17,7 +17,7 @@ team_participant = APIRouter(
 
 
 @team_participant.post(URLs.team_participant.value)
-async def append_participant_to_team(
+def append_participant_to_team(
     response: Response,
     participants_ids: Annotated[list[int], Body()],
     team_id: Annotated[int, Body()],
@@ -29,7 +29,7 @@ async def append_participant_to_team(
 
 
 @team_participant.get(URLs.participants_by_relation_to_nomination_event_team.value)
-async def participants_by_relation_to_nomination_event_team(
+def participants_by_relation_to_nomination_event_team(
     response: Response,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
@@ -45,7 +45,7 @@ async def participants_by_relation_to_nomination_event_team(
 
 
 @team_participant.delete(URLs.delete_team_participant.value)
-async def delete_team_participant(
+def delete_team_participant(
     response: Response,
     team_id: Annotated[int, Query()],
     participants_ids: Annotated[list[int], Query()],

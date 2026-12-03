@@ -37,14 +37,14 @@ async def create_appeal(
 
 # Публичный справочник мероприятий для выбора получателя.
 @appeal.get(URLs.get_appeal_events.value)
-async def get_appeal_events(db: Session = Depends(get_db)) -> list[AppealEventSchema]:
+def get_appeal_events(db: Session = Depends(get_db)) -> list[AppealEventSchema]:
     service = AppealService(db)
     return service.list_events()
 
 
 # Список обращений видимых пользователю (admin -> администрация, judge -> свои мероприятия).
 @appeal.get(URLs.get_appeals.value)
-async def get_appeals(
+def get_appeals(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -54,7 +54,7 @@ async def get_appeals(
 
 
 @appeal.get(URLs.get_appeal_by_id.value)
-async def get_appeal_by_id(
+def get_appeal_by_id(
     response: Response,
     appeal_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),

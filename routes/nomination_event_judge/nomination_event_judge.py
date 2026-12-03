@@ -22,7 +22,7 @@ nomination_event_judge = APIRouter(
 
 
 @nomination_event_judge.post(URLs.nomination_event_judge.value)
-async def crete_nomination_event_judge(
+def crete_nomination_event_judge(
     response: Response,
     request: Request,
     data: NominationEventJudgeDataSchema,
@@ -34,7 +34,7 @@ async def crete_nomination_event_judge(
 
 
 @nomination_event_judge.get(URLs.nomination_event_judge.value)
-async def get_nomination_event_judges(
+def get_nomination_event_judges(
     response: Response,
     data: GetNominationEventJudgeSchema = Depends(),
     token: str = Depends(authorized_only),
@@ -45,7 +45,7 @@ async def get_nomination_event_judges(
 
 
 @nomination_event_judge.delete(URLs.nomination_event_judge.value)
-async def delete_nomination_event_judge(
+def delete_nomination_event_judge(
     response: Response,
     request: Request,
     data: NominationEventJudgeDataSchema,
@@ -57,7 +57,7 @@ async def delete_nomination_event_judge(
 
 
 @nomination_event_judge.get(URLs.check_if_user_is_judge.value)
-async def check_if_user_is_judge(
+def check_if_user_is_judge(
     response: Response,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],

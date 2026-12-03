@@ -12,7 +12,7 @@ equipment = APIRouter(
 
 
 @equipment.patch(URLs.equipment_update.value)
-async def update_equipment(
+def update_equipment(
     equipment_data: EquipmentUpdateSchema,
     db: Session = Depends(get_db),
 ):

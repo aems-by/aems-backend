@@ -17,7 +17,7 @@ webhook = APIRouter(
 
 
 @webhook.get(URLs.webhook_list.value)
-async def list_webhooks(
+def list_webhooks(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -26,7 +26,7 @@ async def list_webhooks(
 
 
 @webhook.post(URLs.webhook_create.value, status_code=201)
-async def create_webhook(
+def create_webhook(
     response: Response,
     data: WebhookCreateSchema,
     token: str = Depends(authorized_only),
@@ -36,7 +36,7 @@ async def create_webhook(
 
 
 @webhook.patch(URLs.webhook_item.value)
-async def update_webhook(
+def update_webhook(
     response: Response,
     webhook_id: int,
     data: WebhookUpdateSchema,
@@ -47,7 +47,7 @@ async def update_webhook(
 
 
 @webhook.post(URLs.webhook_rotate.value)
-async def rotate_webhook_secret(
+def rotate_webhook_secret(
     response: Response,
     webhook_id: int,
     token: str = Depends(authorized_only),
@@ -57,7 +57,7 @@ async def rotate_webhook_secret(
 
 
 @webhook.delete(URLs.webhook_item.value)
-async def delete_webhook(
+def delete_webhook(
     response: Response,
     webhook_id: int,
     token: str = Depends(authorized_only),

@@ -33,7 +33,7 @@ block_reauth_rate_limit = Depends(
 
 
 @users.get(URLs.profile.value)
-async def get_my_profile(
+def get_my_profile(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -43,7 +43,7 @@ async def get_my_profile(
 
 
 @users.get(URLs.my_analytics.value)
-async def get_my_analytics(
+def get_my_analytics(
     response: Response,
     period: str = "all",
     token: str = Depends(authorized_only),
@@ -60,7 +60,7 @@ async def get_my_analytics(
 
 
 @users.get(URLs.users.value)
-async def list_users(
+def list_users(
     response: Response,
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
@@ -73,7 +73,7 @@ async def list_users(
 
 
 @users.get(URLs.get_judges.value)
-async def list_judges(
+def list_judges(
     response: Response,
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 49,
@@ -85,7 +85,7 @@ async def list_judges(
 
 
 @users.get(URLs.get_users_by_name.value)
-async def get_users_by_name(
+def get_users_by_name(
     response: Response,
     name: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0)] = 0,
@@ -98,7 +98,7 @@ async def get_users_by_name(
 
 
 @users.get(URLs.get_judges_full_names_by_name_part.value)
-async def get_judges_full_names_by_name_part(
+def get_judges_full_names_by_name_part(
     response: Response,
     name: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0)] = 0,
@@ -127,7 +127,7 @@ def get_my_ip(
 
 
 @users.patch(URLs.profile.value)
-async def edit_profile(
+def edit_profile(
     response: Response,
     user_data: EditProfileSchema,
     token: str = Depends(authorized_only),
@@ -138,7 +138,7 @@ async def edit_profile(
 
 
 @users.get(URLs.user_data.value)
-async def get_user_by_id(
+def get_user_by_id(
     response: Response,
     user_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -149,7 +149,7 @@ async def get_user_by_id(
 
 
 @users.patch(URLs.user_data.value)
-async def edit_user_by_id(
+def edit_user_by_id(
     response: Response,
     user_id: Annotated[int, Query()],
     user_data: EditUserSchema,
@@ -161,7 +161,7 @@ async def edit_user_by_id(
 
 
 @users.post(URLs.create_user.value)
-async def create_user(
+def create_user(
     response: Response,
     user: UserCreateSchema,
     token: str = Depends(authorized_only),
@@ -172,7 +172,7 @@ async def create_user(
 
 
 @users.post(URLs.register.value)
-async def register(
+def register(
     background_tasks: BackgroundTasks,
     user: UserRegisterSchema,
     request: Request,
@@ -185,7 +185,7 @@ async def register(
 
 
 @users.post(URLs.check_email.value)
-async def check_email(
+def check_email(
     email: str,
     db: Session = Depends(get_db),
     _rate_limit=check_email_rate_limit,
@@ -196,7 +196,7 @@ async def check_email(
     
 
 @users.patch(URLs.user_approve.value)
-async def approve_user_by_id(
+def approve_user_by_id(
     response: Response,
     background_tasks: BackgroundTasks,
     user_id: Annotated[int, Query()],
@@ -208,7 +208,7 @@ async def approve_user_by_id(
 
 
 @users.delete(URLs.delete_user_not_approved.value)
-async def delete_user_not_approved(
+def delete_user_not_approved(
     response: Response,
     user_id: int,
     token: str = Depends(authorized_only),
@@ -221,7 +221,7 @@ async def delete_user_not_approved(
 
 
 @users.post(URLs.block_user.value)
-async def block_user(
+def block_user(
     response: Response,
     data: UserBlockSchema,
     token: str = Depends(authorized_only),
@@ -234,7 +234,7 @@ async def block_user(
 
 
 @users.post(URLs.unblock_user.value)
-async def unblock_user(
+def unblock_user(
     response: Response,
     data: UserUnblockSchema,
     token: str = Depends(authorized_only),
@@ -246,7 +246,7 @@ async def unblock_user(
 
 
 @users.post(URLs.change_user_role.value)
-async def change_user_role(
+def change_user_role(
     response: Response,
     data: UserRoleChangeSchema,
     token: str = Depends(authorized_only),

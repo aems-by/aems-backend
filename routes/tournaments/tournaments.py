@@ -24,7 +24,7 @@ tournaments = APIRouter(
 
 
 @tournaments.get(URLs.get_finish_time.value)
-async def get_finish_time(
+def get_finish_time(
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
@@ -34,7 +34,7 @@ async def get_finish_time(
 
 
 @tournaments.get(URLs.get_groups_of_tournament.value)
-async def get_groups_of_tournament(
+def get_groups_of_tournament(
     response: Response,
     nomination_event: OlympicNominationEventSchema = Depends(),
     token: str = Depends(authorized_only),
@@ -45,7 +45,7 @@ async def get_groups_of_tournament(
 
 
 @tournaments.post(URLs.start_group_stage.value)
-async def start_group_stage(
+def start_group_stage(
     response: Response,
     nomination_event: NominationEventSchema,
     group_count: int = Body(gt=0),
@@ -57,7 +57,7 @@ async def start_group_stage(
 
 
 @tournaments.post(URLs.finish_group_stage.value)
-async def finish_group_stage(
+def finish_group_stage(
     response: Response,
     nomination_event: NominationEventSchema,
     token: str = Depends(authorized_only),
@@ -68,7 +68,7 @@ async def finish_group_stage(
 
 
 @tournaments.post(URLs.start_play_off_stage.value)
-async def start_play_off_stage(
+def start_play_off_stage(
     response: Response,
     nomination_event: OlympicNominationEventSchema,
     teams: list[TeamSchema],
@@ -80,7 +80,7 @@ async def start_play_off_stage(
 
 
 @tournaments.post(URLs.finish_play_off_stage.value)
-async def finish_play_off_stage(
+def finish_play_off_stage(
     response: Response,
     nomination_event: OlympicNominationEventSchema,
     token: str = Depends(authorized_only),
@@ -91,7 +91,7 @@ async def finish_play_off_stage(
 
 
 @tournaments.post(URLs.start_time_stage.value)
-async def start_time_stage(
+def start_time_stage(
     response: Response,
     nomination_event: TimeNominationEventSchema,
     token: str = Depends(authorized_only),
@@ -102,7 +102,7 @@ async def start_time_stage(
 
 
 @tournaments.post(URLs.finish_time_stage.value)
-async def finish_time_stage(
+def finish_time_stage(
     response: Response,
     nomination_event: TimeNominationEventSchema,
     token: str = Depends(authorized_only),
@@ -113,7 +113,7 @@ async def finish_time_stage(
 
 
 @tournaments.post(URLs.start_criteria_stage.value)
-async def start_criteria_stage(
+def start_criteria_stage(
     response: Response,
     nomination_event: CriteriaNominationEventSchema,
     token: str = Depends(authorized_only),
@@ -124,7 +124,7 @@ async def start_criteria_stage(
 
 
 @tournaments.post(URLs.finish_criteria_stage.value)
-async def finish_criteria_stage(
+def finish_criteria_stage(
     response: Response,
     nomination_event: CriteriaNominationEventSchema,
     token: str = Depends(authorized_only),
@@ -135,7 +135,7 @@ async def finish_criteria_stage(
 
 
 @tournaments.post(URLs.start_swiss_stage.value)
-async def start_swiss_stage(
+def start_swiss_stage(
     response: Response,
     nomination_event: SwissNominationEventSchema,
     rounds_count: int = Body(gt=0),
@@ -147,7 +147,7 @@ async def start_swiss_stage(
 
 
 @tournaments.post(URLs.finish_swiss_stage.value)
-async def finish_swiss_stage(
+def finish_swiss_stage(
     response: Response,
     nomination_event: SwissNominationEventSchema,
     token: str = Depends(authorized_only),

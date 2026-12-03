@@ -25,7 +25,7 @@ resend_rate_limit = Depends(
 
 
 @auth.get(URLs.authenticate.value)
-async def authenticate(
+def authenticate(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -35,7 +35,7 @@ async def authenticate(
 
 
 @auth.post(URLs.login.value)
-async def login(
+def login(
     response: Response,
     user: UserLoginSchema,
     request: Request,
@@ -49,7 +49,7 @@ async def login(
 
 
 @auth.post(URLs.verify_email_code.value)
-async def verify_email_code(
+def verify_email_code(
     response: Response,
     email: Annotated[str, Query()],
     code: Annotated[str, Query()],
@@ -61,7 +61,7 @@ async def verify_email_code(
 
 
 @auth.post(URLs.resend_verification_code.value)
-async def resend_verification_code(
+def resend_verification_code(
     background_tasks: BackgroundTasks,
     email: Annotated[str, Query()],
     db: Session = Depends(get_db),
@@ -72,7 +72,7 @@ async def resend_verification_code(
 
 
 @auth.post(URLs.logout.value)
-async def logout(
+def logout(
     response: Response,
     token: str = Depends(authorized_only),
     db: Session = Depends(get_db),
@@ -82,7 +82,7 @@ async def logout(
 
 
 @auth.get(URLs.first_login.value)
-async def login_by_token(
+def login_by_token(
     response: Response,
     token: str,
     db: Session = Depends(get_db),
@@ -92,7 +92,7 @@ async def login_by_token(
 
 
 @auth.post(URLs.reset_password.value)
-async def reset_password(
+def reset_password(
     reset_token: Annotated[str, Query()],
     new_password: str,
     new_password_retyped: str,

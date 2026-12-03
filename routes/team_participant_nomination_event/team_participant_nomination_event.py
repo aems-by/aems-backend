@@ -30,7 +30,7 @@ team_participant_nomination_event = APIRouter(
 
 
 @team_participant_nomination_event.get(URLs.team_participant.value)
-async def get_team_participant_nomination_event(
+def get_team_participant_nomination_event(
     response: Response,
     event_id: Annotated[int, Query()],
     nomination_id: Annotated[int, Query()],
@@ -44,7 +44,7 @@ async def get_team_participant_nomination_event(
 
 
 @team_participant_nomination_event.post(URLs.team_participant.value)
-async def append_team_participant_nomination_event(
+def append_team_participant_nomination_event(
     response: Response,
     team_participant_nomination_event_data: TeamParticipantNominationEventAppendSchema,
     token: str = Depends(authorized_only),
@@ -57,7 +57,7 @@ async def append_team_participant_nomination_event(
 
 
 @team_participant_nomination_event.patch(URLs.team_participant.value)
-async def update_team_participant_nomination_event(
+def update_team_participant_nomination_event(
     response: Response,
     team_participant_nomination_event_data: UpdateTeamParticipantNominationEventSchema,
     token: str = Depends(authorized_only),
@@ -70,7 +70,7 @@ async def update_team_participant_nomination_event(
 
 
 @team_participant_nomination_event.delete(URLs.team_participant.value)
-async def delete_team_participant_nomination_event(
+def delete_team_participant_nomination_event(
     response: Response,
     team_participant: TeamParticipantSchema,
     nomination_event: NominationEventSchema,

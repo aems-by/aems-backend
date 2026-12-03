@@ -14,7 +14,7 @@ criteria = APIRouter(prefix=URLs.criteria.value, tags=URLs.criteria_tags.value)
 
 
 @criteria.get(URLs.get_nomination_event_criterias.value)
-async def get_nomination_event_criterias(
+def get_nomination_event_criterias(
     nomination_event: CriteriaNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -23,7 +23,7 @@ async def get_nomination_event_criterias(
 
 
 @criteria.get(URLs.get_criteria_results.value)
-async def get_nomination_event_teams_criteria_results(
+def get_nomination_event_teams_criteria_results(
     nomination_event: CriteriaNominationEventSchema = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -32,7 +32,7 @@ async def get_nomination_event_teams_criteria_results(
 
 
 @criteria.post(URLs.set_criteria_result.value)
-async def set_nomination_event_teams_criteria_result(
+def set_nomination_event_teams_criteria_result(
     response: Response,
     nomination_event_criteria: CriteriaSetResultSchema,
     token: str = Depends(authorized_only),
@@ -45,7 +45,7 @@ async def set_nomination_event_teams_criteria_result(
 
 
 @criteria.post(URLs.set_criteria_result_in_bulk.value)
-async def set_nomination_event_teams_criteria_result_in_bulk(
+def set_nomination_event_teams_criteria_result_in_bulk(
     response: Response,
     nomination_event_criterias: list[CriteriaSetResultSchema],
     token: str = Depends(authorized_only),

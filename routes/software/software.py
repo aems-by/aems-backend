@@ -10,7 +10,7 @@ software = APIRouter(prefix=URLs.software_prefix.value, tags=URLs.software_tags.
 
 
 @software.patch(URLs.software_update.value)
-async def update_software(
+def update_software(
     software_data: SoftwareUpdateSchema,
     db: Session = Depends(get_db),
 ):

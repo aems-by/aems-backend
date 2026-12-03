@@ -17,7 +17,7 @@ nominations = APIRouter(
 
 
 @nominations.get(URLs.nomination.value)
-async def get_nominations(
+def get_nominations(
     response: Response,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -29,7 +29,7 @@ async def get_nominations(
 
 
 @nominations.get(URLs.get_nominations_related_to_event.value)
-async def get_nominations_related_to_event(
+def get_nominations_related_to_event(
     event_id: Annotated[int, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -40,7 +40,7 @@ async def get_nominations_related_to_event(
 
 
 @nominations.get(URLs.get_nominations_not_related_to_event.value)
-async def get_nominations_not_related_to_event(
+def get_nominations_not_related_to_event(
     event_id: Annotated[int, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -51,7 +51,7 @@ async def get_nominations_not_related_to_event(
 
 
 @nominations.get(URLs.get_nominations_related_to_event_starts_with.value)
-async def get_nominations_related_to_event_starts_with(
+def get_nominations_related_to_event_starts_with(
     event_id: Annotated[int, Query()],
     title: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
@@ -65,7 +65,7 @@ async def get_nominations_related_to_event_starts_with(
 
 
 @nominations.get(URLs.get_nominations_not_related_to_event_starts_with.value)
-async def get_nominations_not_related_to_event_starts_with(
+def get_nominations_not_related_to_event_starts_with(
     event_id: Annotated[int, Query()],
     title: Annotated[str, Query()],
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
@@ -79,7 +79,7 @@ async def get_nominations_not_related_to_event_starts_with(
 
 
 @nominations.post(URLs.nomination.value)
-async def create_nomination(
+def create_nomination(
     response: Response,
     nomination_data: NominationCreateSchema,
     token: str = Depends(authorized_only),
@@ -90,7 +90,7 @@ async def create_nomination(
 
 
 @nominations.put(URLs.nomination.value)
-async def update_nomination(
+def update_nomination(
     response: Response,
     nomination_data: NominationUpdateSchema,
     token: str = Depends(authorized_only),

@@ -15,7 +15,7 @@ annotation = APIRouter(prefix="/api/annotation", tags=["annotation"])
 
 
 @annotation.get("/read")
-async def read_annotations(
+def read_annotations(
     offset: Annotated[int, Query(gte=0)] = 0,
     limit: Annotated[int, Query(lt=50)] = 49,
     db: Session = Depends(get_db),
@@ -25,7 +25,7 @@ async def read_annotations(
 
 
 @annotation.post("/create")
-async def create_annotation(
+def create_annotation(
     response: Response,
     annotation_data: AnnotationCreateSchema,
     token: str = Depends(authorized_only),
@@ -36,7 +36,7 @@ async def create_annotation(
 
 
 @annotation.patch("/update")
-async def update_annotation(
+def update_annotation(
     response: Response,
     annotation_data: AnnotationUpdateSchema,
     token: str = Depends(authorized_only),
@@ -47,7 +47,7 @@ async def update_annotation(
 
 
 @annotation.delete("/delete")
-async def delete_annotation(
+def delete_annotation(
     response: Response,
     annotation_data: AnnotationDeleteSchema,
     token: str = Depends(authorized_only),

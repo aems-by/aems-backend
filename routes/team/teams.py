@@ -15,7 +15,7 @@ teams = APIRouter(prefix=URLs.team_prefix.value, tags=URLs.team_tags.value)
 
 
 @teams.post(URLs.teams.value)
-async def create_team(
+def create_team(
     response: Response,
     team: TeamCreateSchema,
     token: str = Depends(authorized_only),
@@ -26,7 +26,7 @@ async def create_team(
 
 
 @teams.get(URLs.get_team_by_id.value)
-async def get_team_by_id(
+def get_team_by_id(
     response: Response,
     team_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -37,7 +37,7 @@ async def get_team_by_id(
 
 
 @teams.get(URLs.teams.value)
-async def get_teams(
+def get_teams(
     response: Response,
     offset: Annotated[int, Query(gte=0, lt=50)] = 0,
     limit: Annotated[int, Query(lt=50, gt=0)] = 10,
@@ -49,7 +49,7 @@ async def get_teams(
 
 
 @teams.put(URLs.teams.value)
-async def update_team(
+def update_team(
     response: Response,
     team_data: TeamUpdateSchema,
     token: str = Depends(authorized_only),
@@ -60,7 +60,7 @@ async def update_team(
 
 
 @teams.delete(URLs.delete_event_team_not_related.value)
-async def delete_event_team_not_related(
+def delete_event_team_not_related(
     response: Response,
     team_id: int,
     token: str = Depends(authorized_only),

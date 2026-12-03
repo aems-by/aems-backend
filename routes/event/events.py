@@ -15,7 +15,7 @@ events = APIRouter(prefix=URLs.event_prefix.value, tags=URLs.event.event_tags.va
 
 
 @events.get(URLs.get_event_by_id.value)
-async def get_event_by_id(
+def get_event_by_id(
     event_id: Annotated[int, Query()],
     db: Session = Depends(get_db),
 ) -> EventWithNominationsSchema:
@@ -26,7 +26,7 @@ async def get_event_by_id(
 @events.get(
     URLs.get_event_with_nominations.value,
 )
-async def get_events_with_nominations(
+def get_events_with_nominations(
     levels: Annotated[list[str], Query()],
     event_name_chars: Annotated[str | None, Query()] = None,
     published: Annotated[bool | None, Query()] = None,
@@ -41,7 +41,7 @@ async def get_events_with_nominations(
 
 
 @events.get(URLs.get_all_events_judged_nominations.value)
-async def get_all_events_judged_nominations(
+def get_all_events_judged_nominations(
     response: Response,
     event_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -54,7 +54,7 @@ async def get_all_events_judged_nominations(
 @events.get(
     URLs.get_events_related_to_date.value,
 )
-async def get_events_related_to_date(
+def get_events_related_to_date(
     levels: Annotated[list[str], Query()],
     event_name_chars: Annotated[str | None, Query()] = None,
     published: Annotated[bool | None, Query()] = None,
@@ -72,7 +72,7 @@ async def get_events_related_to_date(
 @events.get(
     URLs.get_event_with_nominations_by_owner.value,
 )
-async def get_event_with_nominations_by_owner(
+def get_event_with_nominations_by_owner(
     response: Response,
     request: Request,
     levels: Annotated[list[str], Query()],
@@ -99,7 +99,7 @@ async def get_event_with_nominations_by_owner(
 
 
 @events.get(URLs.get_event_teams_not_related.value)
-async def get_event_teams_not_related(
+def get_event_teams_not_related(
     response: Response,
     event_id: Annotated[int, Query()],
     offset: Annotated[int, Query(gte=0)] = 0,
@@ -114,7 +114,7 @@ async def get_event_teams_not_related(
 @events.get(
     URLs.get_event_with_nominations_by_judge_in_command.value,
 )
-async def get_event_with_nominations_by_judge_in_command(
+def get_event_with_nominations_by_judge_in_command(
     response: Response,
     levels: Annotated[list[str], Query()],
     event_name_chars: Annotated[str | None, Query()] = None,
@@ -133,7 +133,7 @@ async def get_event_with_nominations_by_judge_in_command(
 @events.get(
     URLs.get_event_with_nominations_and_team_participants.value,
 )
-async def get_event_with_nominations_and_team_participants(
+def get_event_with_nominations_and_team_participants(
     response: Response,
     event_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -146,7 +146,7 @@ async def get_event_with_nominations_and_team_participants(
 
 
 @events.get(URLs.get_event_with_team_participants.value)
-async def get_event_with_team_participants(
+def get_event_with_team_participants(
     response: Response,
     event_id: Annotated[int, Query()],
     token: str = Depends(authorized_only),
@@ -174,7 +174,7 @@ async def create_event(
 
 
 @events.patch(URLs.event.value)
-async def update_event(
+def update_event(
     response: Response,
     request: Request,
     event_data: str = Form(...),
@@ -233,7 +233,7 @@ async def upload_event_photos(
 
 
 @events.get(URLs.get_event_photos.value)
-async def get_event_photos(
+def get_event_photos(
     event_id: int,     
     db: Session = Depends(get_db),    
 ):
@@ -242,7 +242,7 @@ async def get_event_photos(
 
 
 @events.delete(URLs.delete_event_photos.value)
-async def delete_event_photos(
+def delete_event_photos(
     response: Response,
     request: Request,
     background_tasks: BackgroundTasks,
@@ -258,7 +258,7 @@ async def delete_event_photos(
 
 
 @events.delete(URLs.delete_event.value)
-async def delete_event(
+def delete_event(
     response: Response,
     request: Request,
     event_id: int,

@@ -154,8 +154,10 @@ class WebhookManager:
             last_error: str | None = None
 
             # SSRF: URL мог измениться после создания (DNS-rebinding) —
-            # проверяем адрес в момент отправки; редиректы не следуем
-            url_error = safe_url_error(url)
+            # проверяем адрес в момент отправки; редиректы не следуем.
+            # getaddrinfo — синхронный DNS до нескольких секунд: в потоке,
+            # чтобы не блокировать event loop
+            url_error = await asyncio.to_thread(safe_url_error, url)
             if url_error is not None:
                 set_webhook_delivery_db(db, webhook_db, None, url_error[:250])
                 return
